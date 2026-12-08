@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { describe, it } from 'node:test'
 import { getCharacterArt } from '@/lib/character-art'
+import { GUILD_BANNER, GUILD_SCENES, HERO_FADE_MS, HERO_INTERVAL_MS, HERO_SLIDES } from '@/lib/guild-scenes'
 import { extractGuildMembers } from '@/lib/grm-parse'
 import {
   RACE_CLASSES,
@@ -258,5 +259,23 @@ describe('removed scene art', () => {
     }
     for (const dir of roots) walk(dir)
     assert.deepEqual(hits, [])
+  })
+})
+
+describe('guild scene gallery', () => {
+  it('crossfades optimized stills and does not ship the PNG originals', () => {
+    assert.ok(HERO_INTERVAL_MS >= 4000 && HERO_INTERVAL_MS <= 8000)
+    assert.ok(HERO_FADE_MS >= 1600 && HERO_FADE_MS < HERO_INTERVAL_MS)
+    assert.ok(HERO_SLIDES.length >= 6)
+    const page = readFileSync(path.join(ROOT, 'app/(public)/page.tsx'), 'utf8')
+    assert.equal(page.includes('.limit(60)'), false)
+    assert.equal(page.includes('<HeroSlideshow />'), true)
+    const files = [GUILD_BANNER.src, ...Object.values(GUILD_SCENES).flatMap((still) => [still.src, still.src.replace('.webp', '-960.webp')])]
+    for (const file of files) {
+      assert.equal(file.endsWith('.webp'), true, file)
+      assert.equal(existsSync(path.join(ROOT, 'public', file)), true, file)
+    }
+    const deployed = readdirSync(path.join(ROOT, 'public/images/guild'))
+    assert.equal(deployed.some((name) => name.endsWith('.png') || name.endsWith('.jpg')), false)
   })
 })

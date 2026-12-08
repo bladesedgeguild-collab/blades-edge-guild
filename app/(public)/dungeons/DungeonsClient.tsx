@@ -6,6 +6,7 @@ import { DUNGEONS, opensOnLabel } from '@/data/dungeons/index'
 import type { Dungeon, DungeonContinent } from '@/data/dungeons/types'
 import LFGMiniBox from '@/components/LFGMiniBox'
 import { GUILD } from '@/lib/guild-config'
+import { GUILD_SCENES } from '@/lib/guild-scenes'
 import { levelFit, levelFitLabel, type LevelFit } from '@/lib/level-fit'
 import './dungeons.css'
 
@@ -40,11 +41,23 @@ export default function DungeonsClient({ playerLevel }: Props) {
 
   return (
     <>
-      <div className="df-header">
-        <h1 className="df-title">Dungeon Finder</h1>
-        <p className="df-subtitle">
-          WoW: Forever instances for Alliance, with the level ranges from the Group Finder.
-        </p>
+      <div className="df-scene">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={GUILD_SCENES.dawn.src}
+          srcSet={GUILD_SCENES.dawn.srcSet}
+          sizes="100vw"
+          width={GUILD_SCENES.dawn.width}
+          height={GUILD_SCENES.dawn.height}
+          alt=""
+          style={{ objectPosition: GUILD_SCENES.dawn.position }}
+        />
+        <div className="df-header">
+          <h1 className="df-title">Dungeon Finder</h1>
+          <p className="df-subtitle">
+            WoW: Forever instances for Alliance, with the level ranges from the Group Finder.
+          </p>
+        </div>
       </div>
 
       <LFGMiniBox title="Active LFG Calls" columns={4} maxRows={2} className="df-lfg-full-section" />

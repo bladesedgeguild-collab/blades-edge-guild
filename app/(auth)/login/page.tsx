@@ -1,18 +1,9 @@
 'use client'
 
 import { createClient } from '@/lib/supabase/client'
+import { GUILD_BANNER, GUILD_SCENES } from '@/lib/guild-scenes'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
-
-const GuildCrest = () => (
-  <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Guild crest">
-    <path d="M32 4L8 16V36C8 48.15 18.4 59.45 32 62C45.6 59.45 56 48.15 56 36V16L32 4Z" fill="#1a1208" stroke="#c9961a" strokeWidth="2" />
-    <path d="M32 12V52" stroke="#c9961a" strokeWidth="2" strokeLinecap="round" />
-    <path d="M22 22H42" stroke="#c9961a" strokeWidth="2" strokeLinecap="round" />
-    <path d="M26 32L32 20L38 32" stroke="#c9961a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M24 42H40" stroke="#c9961a" strokeWidth="1.5" strokeLinecap="round" />
-  </svg>
-)
 
 const DiscordIcon = () => (
   <svg width="20" height="20" viewBox="0 0 71 55" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -98,19 +89,17 @@ function LoginCard() {
 
   return (
     <div
-      className="w-full max-w-sm rounded-xl border p-8 flex flex-col items-center gap-5"
+      className="w-full rounded-xl border p-8 flex flex-col items-center gap-5"
       style={{
-        backgroundColor: '#1a1208',
+        backgroundColor: 'rgba(26,18,8,0.92)',
         borderColor: '#3d2e15',
         boxShadow: '0 0 40px rgba(201,150,26,0.12), 0 0 0 1px #3d2e15',
       }}
     >
-      <GuildCrest />
-
       <div className="text-center">
         <h1
           className="text-2xl font-bold mb-1"
-          style={{ fontFamily: "'Cinzel Decorative', serif", color: '#c9961a' }}
+          style={{ fontFamily: "'Cinzel Decorative', serif", color: '#c9961a', textWrap: 'balance', lineHeight: 1.25 }}
         >
           Welcome to Blades Edge
         </h1>
@@ -241,12 +230,27 @@ function LoginCard() {
 export default function LoginPage() {
   return (
     <div
-      className="min-h-screen flex items-center justify-center px-4"
-      style={{ backgroundColor: '#0d0b07' }}
+      className="min-h-screen flex flex-col px-4 py-8"
+      style={{
+        backgroundColor: '#0d0b07',
+        backgroundImage: `linear-gradient(rgba(13,11,7,0.78), rgba(13,11,7,0.86)), url('${GUILD_SCENES.campfire.src}')`,
+        backgroundSize: 'cover',
+        backgroundPosition: GUILD_SCENES.campfire.position,
+      }}
     >
-      <Suspense>
-        <LoginCard />
-      </Suspense>
+      <div className="m-auto flex w-full max-w-md flex-col items-center gap-5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={GUILD_BANNER.src}
+          width={GUILD_BANNER.width}
+          height={GUILD_BANNER.height}
+          alt={GUILD_BANNER.alt}
+          style={{ width: '100%', height: 'auto', borderRadius: 8 }}
+        />
+        <Suspense>
+          <LoginCard />
+        </Suspense>
+      </div>
     </div>
   )
 }

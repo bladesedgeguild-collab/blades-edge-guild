@@ -2,11 +2,91 @@ export const dynamic = 'force-dynamic'
 
 import { CinematicRoster, type RosterChar } from '@/components/landing/CinematicRoster'
 import { CtaLoginPanel } from '@/components/landing/CtaLoginPanel'
+import { HeroSlideshow } from '@/components/landing/HeroSlideshow'
 import { LaunchCountdown } from '@/components/landing/LaunchCountdown'
 import { FoundersMeter } from '@/components/roster/FoundersMeter'
 import { createClient } from '@supabase/supabase-js'
 import GMCorner from '@/components/GMCorner'
 import { GUILD } from '@/lib/guild-config'
+import { GUILD_SCENES, HERO_SLIDES } from '@/lib/guild-scenes'
+import { preload } from 'react-dom'
+
+function GuildGallery() {
+  const pair = [GUILD_SCENES.dwarf, GUILD_SCENES.squadron]
+  return (
+    <div className="guild-gallery">
+      <div className="text-center mb-8 mt-16">
+        <p
+          className="mb-3"
+          style={{
+            fontFamily: "'Cinzel', serif",
+            fontSize: '0.72rem',
+            letterSpacing: '0.22em',
+            textTransform: 'uppercase',
+            color: '#c9961a',
+          }}
+        >
+          The company abroad
+        </p>
+        <h2
+          className="text-3xl sm:text-4xl font-bold mb-3"
+          style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8' }}
+        >
+          Between Adventures
+        </h2>
+        <p className="text-lg italic" style={{ fontFamily: "'Spectral', serif", color: '#8a7a5a' }}>
+          The charter is carried by people. Here they are, out in the world.
+        </p>
+      </div>
+
+      <figure>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={GUILD_SCENES.guildies.src}
+          srcSet={GUILD_SCENES.guildies.srcSet}
+          sizes="(min-width: 1152px) 1152px, 100vw"
+          width={GUILD_SCENES.guildies.width}
+          height={GUILD_SCENES.guildies.height}
+          alt={GUILD_SCENES.guildies.alt}
+          loading="lazy"
+          decoding="async"
+        />
+      </figure>
+
+      <div className="guild-gallery-pair">
+        {pair.map((still) => (
+          <figure key={still.id}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={still.src}
+              srcSet={still.srcSet}
+              sizes="(min-width: 700px) 560px, 100vw"
+              width={still.width}
+              height={still.height}
+              alt={still.alt}
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+        ))}
+      </div>
+
+      <figure>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={GUILD_SCENES.draste.src}
+          srcSet={GUILD_SCENES.draste.srcSet}
+          sizes="(min-width: 1152px) 1152px, 100vw"
+          width={GUILD_SCENES.draste.width}
+          height={GUILD_SCENES.draste.height}
+          alt={GUILD_SCENES.draste.alt}
+          loading="lazy"
+          decoding="async"
+        />
+      </figure>
+    </div>
+  )
+}
 
 function SectionDivider() {
   return (
@@ -39,8 +119,7 @@ export default async function LandingPage() {
       .eq('hide_from_roster', false)
       .is('left_guild_at', null)
       .order('rank_index', { ascending: true, nullsFirst: false })
-      .order('level', { ascending: false })
-      .limit(60),
+      .order('level', { ascending: false }),
   ])
 
   const swornCount = swornResult.count ?? 0
@@ -56,6 +135,9 @@ export default async function LandingPage() {
   }
   const liveChars: LiveChar[] = (charsResult.data ?? []) as LiveChar[]
 
+  // Every active character scrolls here. A previous cap of 60 hid the rest of
+  // the roster. Levels and ranks still come from the database; officers bring
+  // them current by applying a GRM upload on /officers.
   const rosterEntries: RosterChar[] = liveChars.map((c) => ({
     name: c.name,
     last_name: c.last_name,
@@ -67,33 +149,35 @@ export default async function LandingPage() {
     professions: c.professions ?? [],
   }))
 
+  const opening = HERO_SLIDES[0]
+  preload(opening.src, {
+    as: 'image',
+    fetchPriority: 'high',
+    imageSrcSet: opening.srcSet,
+    imageSizes: '100vw',
+  })
+
   return (
     <div style={{ backgroundColor: '#1a1208' }}>
 
       {/* ── Hero ── */}
       <section
         className="hero-section relative min-h-screen"
-        style={{
-          // Avatar Odys <Blades Edge> nameplate sits ~53% across, ~58% down.
-          // Keep it centered in the crop on wide desktops and tall phones.
-          backgroundColor: '#0d0b07',
-          backgroundImage: "url('/images/home-hero-avatar-odys.webp')",
-          backgroundSize: 'cover',
-          backgroundPosition: '53% 45%',
-        }}
+        style={{ backgroundColor: '#0d0b07' }}
       >
+        <HeroSlideshow />
         <div
           className="hero-overlay absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(to bottom, rgba(26,18,8,0.2) 0%, transparent 30%, transparent 62%, rgba(26,18,8,0.75) 82%, #1a1208 100%)',
+              'linear-gradient(to bottom, rgba(13,11,7,0.5) 0%, rgba(13,11,7,0.08) 16%, transparent 34%, transparent 56%, rgba(26,18,8,0.62) 76%, rgba(26,18,8,0.9) 90%, #1a1208 100%)',
           }}
         />
         <div
           className="hero-overlay absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(to right, rgba(13,11,7,0.7) 0%, transparent 20%, transparent 80%, rgba(13,11,7,0.7) 100%)',
+              'linear-gradient(to right, rgba(13,11,7,0.62) 0%, transparent 24%, transparent 66%, rgba(13,11,7,0.4) 84%, rgba(13,11,7,0.8) 100%)',
           }}
         />
 
@@ -216,6 +300,8 @@ export default async function LandingPage() {
               </p>
             )}
           </div>
+
+          <GuildGallery />
 
         </div>
       </section>

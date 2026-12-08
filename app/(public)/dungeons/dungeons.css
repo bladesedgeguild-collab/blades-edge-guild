@@ -9,6 +9,55 @@
   margin-bottom: 2rem;
 }
 
+.df-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(201, 150, 26, 0.28);
+  min-height: 210px;
+  margin-bottom: 1.75rem;
+  display: flex;
+  align-items: flex-end;
+  background: #0d0b07;
+}
+
+.df-scene img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+}
+
+.df-scene .df-header {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  width: 100%;
+  padding: 3.25rem 1.4rem 1.2rem;
+  background: linear-gradient(to top, rgba(13, 11, 7, 0.94) 0%, rgba(13, 11, 7, 0.62) 48%, rgba(13, 11, 7, 0.18) 100%);
+}
+
+.df-scene .df-title {
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);
+}
+
+.df-scene .df-subtitle {
+  color: rgba(240, 230, 200, 0.86);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8);
+}
+
+@media (max-width: 639px) {
+  .df-scene {
+    min-height: 168px;
+  }
+  .df-scene .df-header {
+    padding: 2.4rem 1rem 1rem;
+  }
+}
+
 .df-title {
   font-family: 'Cinzel Decorative', serif;
   font-size: clamp(1.5rem, 4vw, 2.25rem);

@@ -6,6 +6,7 @@ import Link from 'next/link'
 import GMCorner from '@/components/GMCorner'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { GUILD } from '@/lib/guild-config'
+import { GUILD_SCENES } from '@/lib/guild-scenes'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -15,13 +16,12 @@ const MAX_SCORE = 12
 const LETTERS = ['A', 'B', 'C', 'D']
 
 const CYCLING_IMAGES = [
-  '/images/Summon_toBlastedLands.jpg',
-  '/images/Summon_toMaraudon.jpg',
-  '/images/Summon_toMaraudon2.jpg',
-  '/images/Summon_toStormwind.jpg',
-  '/images/Summon_toWinterspring.jpg',
-  '/images/Recruiting_TophinDarkshire.jpg',
-  '/images/Recruiting_TophInKharanos.jpg',
+  GUILD_SCENES.squadron,
+  GUILD_SCENES.dwarf,
+  GUILD_SCENES.caravan,
+  GUILD_SCENES.forest,
+  GUILD_SCENES.gryphon,
+  GUILD_SCENES.campfire,
 ]
 
 const AVATAR_PER_Q = [
@@ -36,7 +36,7 @@ const AVATAR_PER_Q = [
 const PERK_IMAGES: Record<string, string> = {
   bags:    '/images/Recruiting_TophBagsFullofBags.jpg',
   summons: '/images/Summon_toMaraudon2.jpg',
-  fam:     '/images/GuildiesGroup.jpg',
+  fam:     GUILD_SCENES.guildies.src,
   guild:   '/images/Summon_toStormwind.jpg',
 }
 
@@ -273,9 +273,11 @@ export function RecruitPage() {
 
   const isPinned = bgMode !== 'cycling'
 
-  // Fix 2: Cycling timer 14000ms
+  // Intro scenes crossfade every 14s. Reduced motion stays on the first still.
   useEffect(() => {
     if (isPinned) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (reduce.matches) return
     const id = setInterval(() => setBgStep(s => s + 1), 14000)
     return () => clearInterval(id)
   }, [isPinned])
@@ -363,10 +365,18 @@ export function RecruitPage() {
 
       {/* ── Background ── */}
       <div className="rc-bg-layer">
-        {bgMode === 'cycling' && CYCLING_IMAGES.map((src, i) => (
-          <div key={src} className={`rc-hero-slide${i === curCycleIdx ? ' is-active' : ''}`}>
+        {bgMode === 'cycling' && CYCLING_IMAGES.map((still, i) => (
+          <div key={still.id} className={`rc-hero-slide${i === curCycleIdx ? ' is-active' : ''}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt="" />
+            <img
+              src={still.src}
+              srcSet={still.srcSet}
+              sizes="100vw"
+              alt=""
+              width={still.width}
+              height={still.height}
+              style={{ objectPosition: still.position }}
+            />
           </div>
         ))}
         {bgMode === 'summon' && (
@@ -376,7 +386,7 @@ export function RecruitPage() {
           <div className="rc-bg-pinned" style={{ backgroundImage: 'url(/images/Recruiting_TophInKharanos.jpg)' }} />
         )}
         {bgMode === 'banner' && (
-          <div className="rc-bg-pinned" style={{ backgroundImage: 'url(/images/GuildiesGroup.jpg)' }} />
+          <div className="rc-bg-pinned" style={{ backgroundImage: `url(${GUILD_SCENES.guildies.src})`, backgroundPosition: GUILD_SCENES.guildies.position }} />
         )}
       </div>
 
