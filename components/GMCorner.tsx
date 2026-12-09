@@ -73,9 +73,9 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           className="gm-corner-quote"
           style={{
             position: 'absolute',
-            top: '38%',
-            right: '5%',
-            width: '36%',
+            top: '22%',
+            right: '6%',
+            width: '30%',
             textAlign: 'center',
             fontFamily: 'Spectral, serif',
             fontStyle: 'italic',
@@ -92,16 +92,16 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           className="gm-corner-byline"
           style={{
             position: 'absolute',
-            left: '17%',
-            bottom: '12%',
-            width: '20%',
+            left: '26%',
+            bottom: '13%',
+            width: '24%',
             textAlign: 'left',
             lineHeight: 1.25,
           }}
         >
           <div style={{
             fontFamily: 'Cinzel, serif',
-            fontSize: '1.9cqw',
+            fontSize: '0.78rem',
             fontWeight: 700,
             color: '#c9961a',
             letterSpacing: '0.02em',
@@ -111,7 +111,7 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           </div>
           <div style={{
             fontFamily: 'Cinzel, serif',
-            fontSize: '2cqw',
+            fontSize: '0.72rem',
             fontWeight: 400,
             color: '#f0e6c8',
             letterSpacing: '0.03em',
@@ -121,7 +121,7 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           </div>
           <div style={{
             fontFamily: 'Cinzel, serif',
-            fontSize: '1.8cqw',
+            fontSize: '0.64rem',
             fontWeight: 400,
             color: '#a07820',
             letterSpacing: '0.04em',

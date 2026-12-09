@@ -120,31 +120,7 @@ export default async function LandingPage() {
           }}
         />
 
-        <div
-          className="hero-countdown-panel absolute z-10 w-full"
-          style={{
-            bottom: 'calc(var(--navbar-height, 56px) + 24px)',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            maxWidth: 960,
-            backgroundColor: 'rgba(13,11,7,0.82)',
-            backdropFilter: 'blur(6px)',
-            borderTop: '1px solid rgba(201,150,26,0.3)',
-            borderRadius: 0,
-            padding: '20px 32px 24px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 16,
-          }}
-        >
-          <LaunchCountdown memberCount={CURRENT_GUILDIE_COUNT} asOf={ROSTER_AS_OF} />
-          <FoundersMeter swornCount={swornCount} memberCount={CURRENT_GUILDIE_COUNT} />
-          <a href="#sign-the-charter" className="hero-recruit-btn hero-swear-btn">
-            Swear in by registering below
-          </a>
-        </div>
-
-        {/* Mobile hero text — stacked in flow above the countdown (see .hero-section in globals.css) */}
+        {/* Mobile hero text — stacked in flow (see .hero-section in globals.css) */}
         <div
           className="hero-title-wrapper flex sm:hidden relative z-20 flex-col"
           style={{ alignItems: 'flex-end', paddingBottom: 8, paddingRight: 16, paddingLeft: 16, gap: 8 }}
@@ -210,8 +186,29 @@ export default async function LandingPage() {
         </div>
       </section>
 
+      <section className="hero-live-panel px-4" style={{ backgroundColor: '#1a1208' }}>
+        <div
+          className="mx-auto"
+          style={{
+            maxWidth: 960,
+            backgroundColor: 'rgba(13,11,7,0.82)',
+            borderTop: '1px solid rgba(201,150,26,0.3)',
+            padding: '20px 32px 24px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 16,
+          }}
+        >
+          <LaunchCountdown memberCount={CURRENT_GUILDIE_COUNT} asOf={ROSTER_AS_OF} />
+          <FoundersMeter swornCount={swornCount} memberCount={CURRENT_GUILDIE_COUNT} />
+          <a href="#sign-the-charter" className="hero-recruit-btn hero-swear-btn">
+            Swear in by registering below
+          </a>
+        </div>
+      </section>
+
       {/* ── Guildies ── */}
-      <section className="guild-brown pt-24 pb-20 px-4" style={{ backgroundColor: '#1a1208' }}>
+      <section className="guild-brown pt-16 pb-20 px-4" style={{ backgroundColor: '#1a1208' }}>
         <GuildWatermark />
         <div className="max-w-6xl mx-auto">
 
@@ -233,6 +230,10 @@ export default async function LandingPage() {
           <RosterBoard sworn={sworn} members={rosterEntries} swornCount={swornCount} />
 
           <GuildGallery />
+          <div className="guild-crest-sharp">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/guild-crest_Alpha.png" alt="" width={180} height={180} />
+          </div>
           <GuildChronicles />
 
         </div>
