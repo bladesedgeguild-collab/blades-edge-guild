@@ -25,7 +25,13 @@ function Unit({ value, label }: { value: number; label: string }) {
   )
 }
 
-export function LaunchCountdown() {
+export function LaunchCountdown({
+  memberCount,
+  asOf,
+}: {
+  memberCount: number
+  asOf: string
+}) {
   const [remaining, setRemaining] = useState<{ days: number; hours: number; minutes: number } | null | undefined>(undefined)
 
   useEffect(() => {
@@ -39,9 +45,10 @@ export function LaunchCountdown() {
 
   if (remaining === null) {
     return (
-      <p className="text-center text-sm" style={{ fontFamily: "'Cinzel', serif", letterSpacing: '0.1em', color: '#1aff6e' }}>
-        Now live in {GUILD.game}
-      </p>
+      <div className="hero-live-line">
+        <p className="hero-live-title">Now live in {GUILD.game}</p>
+        <p className="hero-live-total">Total members {memberCount} · updated as of {asOf}</p>
+      </div>
     )
   }
 

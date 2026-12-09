@@ -193,6 +193,96 @@
   100% { transform: translateY(-50%); }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .scroll-names-track { animation: none !important; }
+}
+
+/* Homepage roster: pills a name wider than the old column, with room outside the side lists. */
+.roster-stage {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: 18px 22px;
+  align-items: stretch;
+  width: min(128rem, calc(100vw - 5rem));
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  padding: 0 0 8px;
+}
+
+.roster-pills {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: center;
+}
+
+.roster-col {
+  --scroll-names-height: 224px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  max-width: none;
+  padding-top: 4px;
+  text-align: center;
+}
+
+.roster-col-count {
+  margin: 0;
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 2.4rem;
+  line-height: 1;
+  color: #e2b34a;
+  text-shadow: 0 0 18px rgba(201, 150, 26, 0.45);
+}
+
+.roster-col-heading,
+.roster-col-sub {
+  margin: 4px 0 8px;
+  font-family: 'Cinzel', serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: #f0e6c8;
+  max-width: 16rem;
+  text-align: center;
+}
+
+.roster-col-open .roster-col-heading,
+.roster-col-open .roster-col-sub,
+.roster-col-open .roster-col-count {
+  color: #8a7a5a;
+  text-shadow: none;
+}
+
+.roster-col-sub {
+  margin-top: 0;
+  text-transform: lowercase;
+}
+
+.roster-empty {
+  margin: 0;
+  text-align: center;
+  font-family: 'Spectral', serif;
+  font-style: italic;
+  color: #8a7a5a;
+}
+
+@media (max-width: 1100px) {
+  .roster-stage {
+    grid-template-columns: 1fr;
+    width: 100%;
+    left: auto;
+    transform: none;
+    padding-inline: 0;
+  }
+  .roster-col {
+    width: auto;
+  }
+}
+
 @keyframes be-aura-pulse {
   0%, 100% { opacity: 0.55; transform: scale(0.96); }
   50%      { opacity: 0.95; transform: scale(1.06); }
@@ -288,6 +378,12 @@
 }
 
 /* CinematicRoster row animation classes — duration driven by CSS variables above */
+/* Names fade out at the row edges instead of vanishing on a hard clip. */
+.roster-row-fade {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 140px, #000 calc(100% - 140px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 140px, #000 calc(100% - 140px), transparent);
+}
+
 .cinematic-row-left-active    { animation: scroll-left  var(--scroll-active-week) linear infinite; }
 .cinematic-row-right-active   { animation: scroll-right var(--scroll-active-week) linear infinite; }
 .cinematic-row-left-originals  { animation: scroll-left  var(--scroll-originals)   linear infinite; }
@@ -2635,6 +2731,13 @@ input[type=number] { -moz-appearance: textfield; }
   opacity: 1;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .campaign-bg-slide {
+    animation: none;
+    transition: none;
+  }
+}
+
 @keyframes campaign-kenburns {
   from { transform: scale(1.0); }
   to   { transform: scale(1.06); }
@@ -2785,6 +2888,442 @@ input[type=number] { -moz-appearance: textfield; }
   white-space: nowrap;
 }
 
+/* ── Homepage hero crossfade ── */
+.hero-slides {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #0d0b07;
+}
+
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  z-index: 0;
+  transition: opacity 2.4s ease-in-out;
+}
+
+.hero-slide.is-on {
+  opacity: 1;
+  z-index: 1;
+}
+
+.hero-slide.is-top {
+  z-index: 2;
+}
+
+.hero-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hero-section .hero-overlay {
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide {
+    transition: none;
+  }
+}
+
+.guild-brown {
+  position: relative;
+  /* Clip only the sliver that sits past the screen edge, so the page does not scroll sideways. */
+  overflow-x: clip;
+}
+
+.guild-watermark {
+  position: absolute;
+  height: auto;
+  max-width: none;
+  opacity: 0.34;
+  filter: blur(28px);
+  pointer-events: none;
+  z-index: 0;
+  user-select: none;
+}
+
+/* Top-left flourish. Just under half the screen. A little of the left edge sits past the screen. */
+.guild-watermark-home {
+  top: 0;
+  left: -1.6vw;
+  width: 48vw;
+}
+
+/* Right side of the dungeon list, below the scene banner, fully on the page. */
+.guild-watermark-dungeons {
+  top: 24rem;
+  right: 0;
+  width: 32vw;
+}
+
+/* Lower left of a dungeon page, clear of the title bar, fully on the page. */
+.guild-watermark-detail {
+  top: 22rem;
+  left: 0;
+  width: 38vw;
+}
+
+.guild-brown > .max-w-6xl {
+  position: relative;
+  z-index: 1;
+}
+
+/* Framed guild stills under the scrolling names. Pictures stay full width of this column. */
+.guild-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.guild-gallery-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.guild-card {
+  position: relative;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.guild-card figcaption {
+  text-align: center;
+  margin-top: 12px;
+  container-type: inline-size;
+}
+
+.guild-float-below figcaption {
+  max-width: 46rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+@media (min-width: 1700px) {
+  .guild-float-right figcaption,
+  .guild-float-left figcaption {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: min(17.5rem, calc((100vw - 72rem) / 2 - 3rem));
+    margin-top: 0;
+  }
+
+  .guild-float-right figcaption { left: calc(100% + 1.75rem); }
+  .guild-float-left figcaption { right: calc(100% + 1.75rem); }
+}
+
+.guild-compare {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(201, 150, 26, 0.28);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.guild-compare-after,
+.guild-compare-before {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.guild-compare-before {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+.guild-compare.is-showing-before .guild-compare-before {
+  opacity: 1;
+}
+
+.guild-compare:focus-visible {
+  outline: 2px solid #c9961a;
+  outline-offset: -4px;
+}
+
+.guild-compare-tag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 150, 26, 0.45);
+  background: rgba(13, 11, 7, 0.78);
+  color: #f0e6c8;
+  font-family: 'Cinzel', serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.guild-caption {
+  margin: 0;
+  padding: 0;
+  font-family: 'Spectral', serif;
+  font-style: italic;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: #f0e6c8;
+  text-wrap: pretty;
+  background: transparent;
+}
+
+.guild-caption a {
+  color: #e2b34a;
+  text-underline-offset: 3px;
+}
+
+.guild-caption-hint {
+  margin: 10px 0 0;
+  padding: 0;
+  font-family: 'Cinzel', serif;
+  font-size: min(0.68rem, 3.2cqi);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #c9961a;
+  background: transparent;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guild-compare-before { transition: none; }
+}
+
+@media (max-width: 700px) {
+  .guild-gallery-pair { grid-template-columns: 1fr; }
+}
+
+.guild-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.guild-viewer-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(8, 6, 3, 0.86);
+  cursor: pointer;
+}
+
+.guild-viewer-panel {
+  position: relative;
+  z-index: 1;
+  width: min(1100px, 100%);
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.guild-viewer-panel img {
+  width: 100%;
+  height: auto;
+  max-height: calc(100vh - 120px);
+  object-fit: contain;
+  background: #0d0b07;
+}
+
+.guild-viewer-choices {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.guild-viewer-choices button {
+  font-family: 'Cinzel', serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: #f0e6c8;
+  background: transparent;
+  border: 1px solid rgba(201, 150, 26, 0.45);
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+.guild-viewer-choices button.is-on {
+  background: #c9961a;
+  color: #1a1208;
+}
+
+.guild-chronicles {
+  margin-top: 56px;
+}
+
+.chronicle-kicker,
+.guild-chronicles > .chronicle-kicker {
+  font-family: 'Cinzel', serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #c9961a;
+  margin: 0 0 8px;
+}
+
+.guild-chronicles h2 {
+  font-family: 'Cinzel', serif;
+  color: #f0e6c8;
+  font-size: clamp(2.6rem, 5.5vw, 4rem);
+  line-height: 1.1;
+  margin: 0 0 12px;
+}
+
+.chronicle-lead,
+.chronicle-invite {
+  font-family: 'Spectral', serif;
+  font-style: italic;
+  color: #f0e6c8;
+  line-height: 1.55;
+}
+
+.chronicle {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 36px;
+}
+
+.chronicle-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
+  gap: 22px;
+  align-items: stretch;
+}
+
+.chronicle-copy {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.chronicle-frame {
+  position: relative;
+  height: 100%;
+  background: #0d0b07;
+  border: 1px solid rgba(201, 150, 26, 0.28);
+}
+
+.chronicle-frame::before {
+  content: "";
+  display: block;
+  padding-top: 56.25%;
+}
+
+.chronicle-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.chronicle-pitch p {
+  margin: 0 0 12px;
+  font-family: 'Spectral', serif;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: #f0e6c8;
+}
+
+.chronicle-dropcap::first-letter {
+  font-family: 'Cinzel Decorative', serif;
+  float: left;
+  font-size: 6.6rem;
+  line-height: 0.8;
+  font-weight: 700;
+  color: #c9961a;
+  padding-right: 0.12em;
+}
+
+.chronicle-quotes {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chronicle-quotes li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.chronicle-quotes button {
+  font-family: 'Cinzel', serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: #1a1208;
+  background: #c9961a;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.chronicle-quotes p,
+.chronicle-transcript p {
+  margin: 0 0 10px;
+  font-family: 'Spectral', serif;
+  color: #f0e6c8;
+  line-height: 1.5;
+}
+
+.chronicle-watch a {
+  font-family: 'Cinzel', serif;
+  color: #c9961a;
+  font-size: 0.78rem;
+}
+
+.chronicle-transcript {
+  max-height: 280px;
+  overflow: auto;
+  padding-right: 8px;
+  margin-top: 8px;
+}
+
+.chronicle-transcript-label {
+  font-family: 'Cinzel', serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  color: #c9961a;
+}
+
+@media (max-width: 800px) {
+  .chronicle-stage { grid-template-columns: 1fr; }
+}
+
 /* ── Recruit CTA — hero button + nav link ── */
 .hero-recruit-btn {
   display: inline-block;
@@ -2804,6 +3343,48 @@ input[type=number] { -moz-appearance: textfield; }
   background: rgba(26, 255, 110, 0.1);
   border-color: #1aff6e;
   box-shadow: 0 0 16px rgba(26, 255, 110, 0.2);
+}
+
+.hero-live-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+}
+
+.hero-live-title,
+.hero-live-total {
+  margin: 0;
+  font-family: 'Cinzel', serif;
+}
+
+.hero-live-title {
+  color: #1aff6e;
+  letter-spacing: 0.04em;
+  font-size: 1.45rem;
+  text-align: left;
+}
+
+.hero-live-total {
+  margin-left: auto;
+  color: #f0e6c8;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+  text-align: right;
+}
+
+@media (min-width: 768px) {
+  .hero-live-line { flex-wrap: nowrap; }
+}
+
+.hero-swear-btn {
+  align-self: center;
+  margin-top: 4px;
+}
+
+#sign-the-charter {
+  scroll-margin-top: 72px;
 }
 
 /* ── Mobile hero title — right-aligned, pinned to bottom ── */
@@ -2832,19 +3413,19 @@ input[type=number] { -moz-appearance: textfield; }
 }
 
 /* ── Mobile hero stack (< sm / 640px) ──
-   Image band on top (Avatar Odys nameplate stays in view), then title,
-   tagline and Start Here, then the countdown panel, all in normal flow.
-   !important overrides the desktop inline positioning; desktop untouched. */
+   Image band on top, then title, tagline and Start Here, then the countdown
+   panel, all in normal flow. Desktop positioning is untouched. */
 @media (max-width: 639px) {
   .hero-section {
     min-height: auto !important;
     display: flex;
     flex-direction: column;
     padding-top: var(--hero-m-img);
-    background-size: auto var(--hero-m-img) !important;
-    background-position: 53% top !important;
-    background-repeat: no-repeat;
     --hero-m-img: 560px;
+  }
+  .hero-section .hero-slides {
+    bottom: auto;
+    height: var(--hero-m-img);
   }
   .hero-section .hero-overlay {
     bottom: auto !important;

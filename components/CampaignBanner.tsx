@@ -4,12 +4,14 @@ import { useState, useEffect } from 'react'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import { GUILD } from '@/lib/guild-config'
+import { GUILD_SCENES } from '@/lib/guild-scenes'
 
 const CAMPAIGN_IMAGES = [
+  GUILD_SCENES.guildies.src,
+  GUILD_SCENES.squadron.src,
+  GUILD_SCENES.caravan.src,
+  GUILD_SCENES.campfire.src,
   '/images/GuildiesGroup.jpg',
-  '/images/Recruiting_TophinDarkshire.jpg',
-  '/images/Summon_toBlastedLands.jpg',
-  '/images/Summon_toWinterspring.jpg',
 ]
 
 const eyebrow: CSSProperties = {
@@ -24,6 +26,8 @@ export default function CampaignBanner() {
   const [activeBg, setActiveBg] = useState(0)
 
   useEffect(() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (reduce.matches) return
     const t = setInterval(() => setActiveBg(i => (i + 1) % CAMPAIGN_IMAGES.length), 12000)
     return () => clearInterval(t)
   }, [])

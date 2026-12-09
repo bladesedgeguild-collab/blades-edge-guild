@@ -1,12 +1,19 @@
 export const dynamic = 'force-dynamic'
 
-import { CinematicRoster, type RosterChar } from '@/components/landing/CinematicRoster'
 import { CtaLoginPanel } from '@/components/landing/CtaLoginPanel'
+import { GuildChronicles } from '@/components/landing/GuildChronicles'
+import { GuildWatermark } from '@/components/landing/GuildWatermark'
+import { GuildGallery } from '@/components/landing/GuildGallery'
+import { HeroSlideshow } from '@/components/landing/HeroSlideshow'
 import { LaunchCountdown } from '@/components/landing/LaunchCountdown'
+import { RosterBoard } from '@/components/landing/RosterBoard'
 import { FoundersMeter } from '@/components/roster/FoundersMeter'
 import { createClient } from '@supabase/supabase-js'
 import GMCorner from '@/components/GMCorner'
 import { GUILD } from '@/lib/guild-config'
+import { HERO_SLIDES } from '@/lib/guild-scenes'
+import { activeSwornKeys, CURRENT_GUILDIE_COUNT, mergeHomepageRoster, ROSTER_AS_OF, splitSwornRoster, type SiteRosterChar } from '@/lib/homepage-roster'
+import { preload } from 'react-dom'
 
 function SectionDivider() {
   return (
@@ -28,10 +35,10 @@ export default async function LandingPage() {
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   )
 
-  const [swornResult, charsResult] = await Promise.all([
+  const [swornUsersResult, charsResult] = await Promise.all([
     supabase
       .from('users')
-      .select('*', { count: 'exact', head: true })
+      .select('claimed_character_id')
       .eq('has_completed_onboarding', true),
     supabase
       .from('characters')
@@ -39,11 +46,22 @@ export default async function LandingPage() {
       .eq('hide_from_roster', false)
       .is('left_guild_at', null)
       .order('rank_index', { ascending: true, nullsFirst: false })
-      .order('level', { ascending: false })
-      .limit(60),
+      .order('level', { ascending: false }),
   ])
 
-  const swornCount = swornResult.count ?? 0
+  const claimedIds = (swornUsersResult.data ?? [])
+    .map((user) => user.claimed_character_id)
+    .filter((id): id is string => typeof id === 'string' && id.length > 0)
+
+  const { data: claimedChars } = claimedIds.length > 0
+    ? await supabase
+      .from('characters')
+      .select('name, last_name')
+      .in('id', claimedIds)
+    : { data: [] as { name: string; last_name: string | null }[] }
+
+  const swornKeys = activeSwornKeys(claimedChars ?? [])
+  const swornCount = swornKeys.size
 
   type LiveChar = {
     name: string
@@ -56,16 +74,27 @@ export default async function LandingPage() {
   }
   const liveChars: LiveChar[] = (charsResult.data ?? []) as LiveChar[]
 
-  const rosterEntries: RosterChar[] = liveChars.map((c) => ({
+  // Snapshot levels and ranks for the 233 current members, plus every active
+  // site character whose name is not in that snapshot. Nothing is written back.
+  const rosterEntries = mergeHomepageRoster(liveChars as SiteRosterChar[]).map((c) => ({
     name: c.name,
     last_name: c.last_name,
     class: c.class,
     level: c.level,
     rank_name: c.rank_name,
-    status: 'new',
-    race: c.race ?? null,
-    professions: c.professions ?? [],
+    status: 'new' as const,
+    race: c.race,
+    professions: c.professions,
   }))
+  const { sworn } = splitSwornRoster(rosterEntries, swornKeys)
+
+  const opening = HERO_SLIDES[0]
+  preload(opening.src, {
+    as: 'image',
+    fetchPriority: 'high',
+    imageSrcSet: opening.srcSet,
+    imageSizes: '100vw',
+  })
 
   return (
     <div style={{ backgroundColor: '#1a1208' }}>
@@ -73,37 +102,31 @@ export default async function LandingPage() {
       {/* ── Hero ── */}
       <section
         className="hero-section relative min-h-screen"
-        style={{
-          // Avatar Odys <Blades Edge> nameplate sits ~53% across, ~58% down.
-          // Keep it centered in the crop on wide desktops and tall phones.
-          backgroundColor: '#0d0b07',
-          backgroundImage: "url('/images/home-hero-avatar-odys.webp')",
-          backgroundSize: 'cover',
-          backgroundPosition: '53% 45%',
-        }}
+        style={{ backgroundColor: '#0d0b07' }}
       >
+        <HeroSlideshow />
         <div
           className="hero-overlay absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(to bottom, rgba(26,18,8,0.2) 0%, transparent 30%, transparent 62%, rgba(26,18,8,0.75) 82%, #1a1208 100%)',
+              'linear-gradient(to bottom, rgba(13,11,7,0.5) 0%, rgba(13,11,7,0.08) 16%, transparent 34%, transparent 56%, rgba(26,18,8,0.62) 76%, rgba(26,18,8,0.9) 90%, #1a1208 100%)',
           }}
         />
         <div
           className="hero-overlay absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(to right, rgba(13,11,7,0.7) 0%, transparent 20%, transparent 80%, rgba(13,11,7,0.7) 100%)',
+              'linear-gradient(to right, rgba(13,11,7,0.62) 0%, transparent 24%, transparent 66%, rgba(13,11,7,0.4) 84%, rgba(13,11,7,0.8) 100%)',
           }}
         />
 
         <div
           className="hero-countdown-panel absolute z-10 w-full"
           style={{
-            bottom: -55,
+            bottom: 'calc(var(--navbar-height, 56px) + 24px)',
             left: '50%',
             transform: 'translateX(-50%)',
-            maxWidth: 680,
+            maxWidth: 960,
             backgroundColor: 'rgba(13,11,7,0.82)',
             backdropFilter: 'blur(6px)',
             borderTop: '1px solid rgba(201,150,26,0.3)',
@@ -114,8 +137,11 @@ export default async function LandingPage() {
             gap: 16,
           }}
         >
-          <LaunchCountdown />
-          <FoundersMeter swornCount={swornCount} />
+          <LaunchCountdown memberCount={CURRENT_GUILDIE_COUNT} asOf={ROSTER_AS_OF} />
+          <FoundersMeter swornCount={swornCount} memberCount={CURRENT_GUILDIE_COUNT} />
+          <a href="#sign-the-charter" className="hero-recruit-btn hero-swear-btn">
+            Swear in by registering below
+          </a>
         </div>
 
         {/* Mobile hero text — stacked in flow above the countdown (see .hero-section in globals.css) */}
@@ -153,7 +179,7 @@ export default async function LandingPage() {
         {/* Desktop hero text — right-aligned */}
         <div
           className="absolute z-20 text-right hidden sm:block"
-          style={{ bottom: 180, right: 0, paddingRight: 32 }}
+          style={{ bottom: 'calc(var(--navbar-height, 56px) + 248px)', right: 0, paddingRight: 32 }}
         >
           <p
             style={{
@@ -185,7 +211,8 @@ export default async function LandingPage() {
       </section>
 
       {/* ── Guildies ── */}
-      <section className="pt-24 pb-20 px-4" style={{ backgroundColor: '#1a1208' }}>
+      <section className="guild-brown pt-24 pb-20 px-4" style={{ backgroundColor: '#1a1208' }}>
+        <GuildWatermark />
         <div className="max-w-6xl mx-auto">
 
           <div className="text-center mb-10">
@@ -203,19 +230,10 @@ export default async function LandingPage() {
             </p>
           </div>
 
-          {/* Roster scroll sections */}
-          <div className="mt-4 flex flex-col gap-14">
-            {rosterEntries.length >= 8 ? (
-              <CinematicRoster chars={rosterEntries} rowCount={3} variant="active" />
-            ) : (
-              <p
-                className="text-center text-lg italic"
-                style={{ fontFamily: "'Spectral', serif", color: '#8a7a5a' }}
-              >
-                The charter awaits its first signatures.
-              </p>
-            )}
-          </div>
+          <RosterBoard sworn={sworn} members={rosterEntries} swornCount={swornCount} />
+
+          <GuildGallery />
+          <GuildChronicles />
 
         </div>
       </section>
@@ -224,6 +242,7 @@ export default async function LandingPage() {
 
       {/* ── CTA ── */}
       <section
+        id="sign-the-charter"
         className="py-20 px-4 text-center"
         style={{ background: 'linear-gradient(to bottom, #1a1208, #0d0b07)' }}
       >
@@ -257,7 +276,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <GMCorner quote="Thanks for coming to the guild website! I am currently working on it so let me know of issues!" scrollActivate />
+      <GMCorner scrollActivate quote="Thanks for coming to the guild website! I am currently working on it so let me know of issues!" />
     </div>
   )
 }

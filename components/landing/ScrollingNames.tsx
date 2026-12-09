@@ -6,12 +6,14 @@ interface ScrollingNamesProps {
   entries: NameEntry[]
   speed?: number
   emptyMessage?: string
+  fullNames?: boolean
 }
 
 export function ScrollingNames({
   entries,
   speed = 25,
   emptyMessage = 'Be the first to answer.',
+  fullNames = false,
 }: ScrollingNamesProps) {
   if (entries.length === 0) {
     return (
@@ -33,8 +35,8 @@ export function ScrollingNames({
   const doubled = [...padded, ...padded]
 
   return (
-    <div style={{ height: '280px', overflow: 'hidden' }}>
-      <div style={{ animation: `scroll-names ${speed}s linear infinite`, willChange: 'transform' }}>
+    <div className="scroll-names" style={{ height: 'var(--scroll-names-height, 280px)', overflow: 'hidden' }}>
+      <div className="scroll-names-track" style={{ animation: `scroll-names ${speed}s linear infinite`, willChange: 'transform' }}>
         {doubled.map((e, i) => (
           <div
             key={i}
@@ -44,8 +46,8 @@ export function ScrollingNames({
               fontSize: '0.78rem',
               color: e.color,
               whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
+              overflow: fullNames ? 'visible' : 'hidden',
+              textOverflow: fullNames ? 'clip' : 'ellipsis',
             }}
           >
             {e.name}

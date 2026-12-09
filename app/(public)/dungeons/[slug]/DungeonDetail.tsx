@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { opensOnLabel } from '@/data/dungeons/index'
 import type { Dungeon, WoWClass } from '@/data/dungeons/types'
+import { GuildWatermark } from '@/components/landing/GuildWatermark'
 import { GroupBoard } from '@/components/lfg/GroupBoard'
 import { ScheduleFields } from '@/components/lfg/ScheduleFields'
 import { normalizeGroup, partyXpWarning, resolveNeeds, type Needs } from '@/lib/lfg-group'
@@ -203,6 +204,7 @@ export default function DungeonDetail({
 
   return (
     <div className="dd-page">
+      <GuildWatermark place="detail" />
       <div className="dd-hero">
         <div className="dd-hero-inner">
           <Link href="/dungeons" className="dd-back">← All Dungeons</Link>

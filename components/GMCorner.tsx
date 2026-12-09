@@ -23,10 +23,15 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
   )
   const avatarImg = image ?? randomImg
   const [visible, setVisible] = useState(!scrollActivate)
+  const quoteWords = quote.trim().split(/\s+/)
+  const spoken = quoteWords.length > 6
+    ? `${quoteWords.slice(0, -5).join(' ')} ${quoteWords.slice(-5).join('\u00A0')}`
+    : quote.trim()
 
   useEffect(() => {
     if (!scrollActivate) return
     const handleScroll = () => setVisible(window.scrollY > window.innerHeight * 0.8)
+    handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [scrollActivate])
@@ -45,6 +50,7 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           pointerEvents: 'none',
           opacity: visible ? 1 : 0,
           transition: scrollActivate ? 'opacity 0.6s ease' : undefined,
+          containerType: 'size',
         }}
       >
         {/* Combined character and scroll graphic (1254x1254 square) */}
@@ -64,57 +70,62 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
 
         {/* Quote -- parchment area */}
         <div
+          className="gm-corner-quote"
           style={{
             position: 'absolute',
-            bottom: '37.5%',
-            right: '6.25%',
-            width: '31.25%',
+            top: '38%',
+            right: '5%',
+            width: '36%',
             textAlign: 'center',
             fontFamily: 'Spectral, serif',
             fontStyle: 'italic',
-            fontSize: '0.82rem',
-            lineHeight: '1.55',
+            fontSize: '2.73cqw',
+            lineHeight: 1.55,
             color: '#f0e6c8',
           }}
         >
-          &ldquo;{quote}&rdquo;
+          &ldquo;{spoken}&rdquo;
         </div>
 
-        {/* Byline -- three lines, right-aligned */}
+        {/* Byline sits low in the triangle, left of the character. */}
         <div
+          className="gm-corner-byline"
           style={{
             position: 'absolute',
-            bottom: '7.9%',
-            right: '61.5%',
-            textAlign: 'right',
-            lineHeight: '1.4',
-            whiteSpace: 'nowrap',
+            left: '17%',
+            bottom: '12%',
+            width: '20%',
+            textAlign: 'left',
+            lineHeight: 1.25,
           }}
         >
           <div style={{
             fontFamily: 'Cinzel, serif',
-            fontSize: '0.9rem',
+            fontSize: '1.9cqw',
             fontWeight: 700,
             color: '#c9961a',
-            letterSpacing: '0.05em',
+            letterSpacing: '0.02em',
+            whiteSpace: 'nowrap',
           }}>
             {GUILD.guildMaster}
           </div>
           <div style={{
             fontFamily: 'Cinzel, serif',
-            fontSize: '0.78rem',
+            fontSize: '2cqw',
             fontWeight: 400,
             color: '#f0e6c8',
-            letterSpacing: '0.05em',
+            letterSpacing: '0.03em',
+            whiteSpace: 'nowrap',
           }}>
             Blades Edge
           </div>
           <div style={{
             fontFamily: 'Cinzel, serif',
-            fontSize: '0.68rem',
+            fontSize: '1.8cqw',
             fontWeight: 400,
             color: '#a07820',
-            letterSpacing: '0.06em',
+            letterSpacing: '0.04em',
+            whiteSpace: 'nowrap',
           }}>
             Guild Master
           </div>
