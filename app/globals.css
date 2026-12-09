@@ -2933,8 +2933,8 @@ input[type=number] { -moz-appearance: textfield; }
 
 .guild-brown {
   position: relative;
-  /* Clip only the sliver that sits past the screen edge, so the page does not scroll sideways. */
-  overflow-x: clip;
+  /* The flourish hangs off the top and left of this section. Clip at the section edge so it does not paint over the hero. */
+  overflow: clip;
 }
 
 .guild-watermark {
@@ -2948,11 +2948,25 @@ input[type=number] { -moz-appearance: textfield; }
   user-select: none;
 }
 
-/* Top-left flourish. Just under half the screen. A little of the left edge sits past the screen. */
+/* Top-left flourish. Pommel sits above this section; shield and blade remain. */
 .guild-watermark-home {
-  top: 0;
-  left: -1.6vw;
+  top: -11vw;
+  left: -9vw;
   width: 48vw;
+}
+
+.guild-crest-sharp {
+  display: flex;
+  justify-content: flex-end;
+  margin: 8px 0 40px;
+  /* Right side of the column, just clear of the fixed Guild Master corner. */
+  padding-right: max(24px, calc(min(480px, 35vw) - (100vw - min(72rem, 100vw)) / 2 + 36px));
+}
+
+.guild-crest-sharp img {
+  width: 180px;
+  height: auto;
+  display: block;
 }
 
 /* Right side of the dungeon list, below the scene banner, fully on the page. */
