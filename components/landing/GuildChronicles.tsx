@@ -2,54 +2,49 @@
 
 import { useState } from 'react'
 import { CHRONICLES, type Chronicle } from '@/data/chronicles'
-
-function cleanTranscript(paragraphs: string[]): string[] {
-  return paragraphs
-    .map((paragraph) => paragraph.replace(/\[music\]/gi, '').replace(/\s{2,}/g, ' ').trim())
-    .filter(Boolean)
-}
+import { BalancedText } from '@/components/landing/BalancedText'
 
 function ChroniclePiece({ chronicle }: { chronicle: Chronicle }) {
   const [start, setStart] = useState<number | null>(null)
   const src = start == null
     ? `https://www.youtube.com/embed/${chronicle.videoId}`
     : `https://www.youtube.com/embed/${chronicle.videoId}?start=${start}&autoplay=1`
-  const transcript = cleanTranscript(chronicle.transcript)
 
   return (
     <article className="chronicle">
-      <div className="chronicle-frame">
-        <iframe
-          key={src}
-          src={src}
-          title={chronicle.title}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-        />
-      </div>
-      <div className="chronicle-copy">
-        <p className="chronicle-kicker">JTG Gaming · Beardy Shorttank</p>
-        <h3>{chronicle.title}</h3>
-        <p className="chronicle-invite">{chronicle.invite}</p>
-        <ul className="chronicle-quotes">
-          {chronicle.quotes.map((quote) => (
-            <li key={quote.start}>
-              <button type="button" onClick={() => setStart(quote.start)}>
-                Play {quote.label}
-              </button>
-              <p>{quote.text}</p>
-            </li>
-          ))}
-        </ul>
-        <p className="chronicle-watch">
-          <a href={chronicle.watchUrl}>Watch on YouTube</a>
-        </p>
-        <div className="chronicle-transcript">
-          <p className="chronicle-transcript-label">Transcript</p>
-          {transcript.map((paragraph) => (
-            <p key={paragraph.slice(0, 48)}>{paragraph}</p>
-          ))}
+      <div className="chronicle-stage">
+        <div className="chronicle-frame">
+          <iframe
+            key={src}
+            src={src}
+            title={chronicle.title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+          />
         </div>
+        <div className="chronicle-copy">
+          <p className="chronicle-kicker">JTG Gaming · Beardy Shorttank</p>
+          <h3>{chronicle.title}</h3>
+          <BalancedText className="chronicle-invite" text={chronicle.invite} />
+          <ul className="chronicle-quotes">
+            {chronicle.quotes.map((quote) => (
+              <li key={quote.start}>
+                <button type="button" onClick={() => setStart(quote.start)}>
+                  Play {quote.label}
+                </button>
+                <BalancedText text={quote.text} />
+              </li>
+            ))}
+          </ul>
+          <p className="chronicle-watch">
+            <a href={chronicle.watchUrl}>Watch on YouTube</a>
+          </p>
+        </div>
+      </div>
+      <div className="chronicle-pitch">
+        {chronicle.pitch.map((paragraph) => (
+          <BalancedText key={paragraph.slice(0, 32)} text={paragraph} />
+        ))}
       </div>
     </article>
   )
@@ -58,11 +53,9 @@ function ChroniclePiece({ chronicle }: { chronicle: Chronicle }) {
 export function GuildChronicles() {
   return (
     <section id="guild-chronicles" className="guild-chronicles">
-      <p className="chronicle-kicker">Guild chronicles</p>
-      <h2>Told by the company</h2>
-      <p className="chronicle-lead">
-        Beardy Shorttank set these nights to film. The sleeping bag road, and the hunt for Nightveiled Rotheap.
-      </p>
+      <p className="chronicle-kicker">As told by the members</p>
+      <h2>Guild Chronicles</h2>
+      <BalancedText className="chronicle-lead" text="Beardy Shorttank chronicled our adventures as a guild and put them to YouTube. The sleeping bag quest and the hunt for Nightveiled Rotheap are our first two episodes of the Positive Guild, Blades Edge." />
       {CHRONICLES.map((chronicle) => (
         <ChroniclePiece key={chronicle.id} chronicle={chronicle} />
       ))}

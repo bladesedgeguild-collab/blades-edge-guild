@@ -11,6 +11,8 @@ export type Chronicle = {
   watchUrl: string
   invite: string
   quotes: ChronicleQuote[]
+  /** Two short paragraphs. The transcript stays in the data as source material and is not shown. */
+  pitch: [string, string]
   transcript: string[]
 }
 
@@ -21,6 +23,10 @@ export const CHRONICLES: Chronicle[] = [
     videoId: 'rFasq2JxjZ4',
     watchUrl: 'https://youtu.be/rFasq2JxjZ4',
     invite: 'Beardy Shorttank, filming as JTG Gaming, walked with the company on the sleeping bag expedition and named what he saw. Pull up a chair.',
+    pitch: [
+      'Beardy Shorttank followed Blades Edge on the sleeping bag quest and filmed a guild that celebrates every small victory, keeps its younger adventurers together, and goes back when one of their own goes missing. The road runs from Westfall to Stormwind, through Dustwallow Marsh and the Barrens, with the company looking out for one another the whole way.',
+      'Watch the first episode of the Positive Guild to see that expedition as Beardy tells it, from the first steps of the sleeping bag quest to a guild that waits for every guildie to arrive.',
+    ],
     quotes: [
       { start: 120, label: '2:00', text: 'They were almost toxically positive, celebrating every little achievement their guild mates managed, no matter how insignificant.' },
       { start: 235, label: '3:55', text: 'Rather than leaving their young to face the wilderness alone, they undertake the expedition together.' },
@@ -49,6 +55,10 @@ export const CHRONICLES: Chronicle[] = [
     videoId: 'NwjFQilGGF4',
     watchUrl: 'https://youtu.be/NwjFQilGGF4',
     invite: 'The same chronicle follows the company into the Wetlands, where Rethiel the Greenwarden asked for Nightveiled Rotheap. Stay for the hunt.',
+    pitch: [
+      'Rethiel the Greenwarden set a bounty on Nightveiled Rotheap, and Avatar Odys called Blades Edge into the Wetlands to hunt it. The guild searched the swamp together, and when some members had earned their reward while others had not, they stayed until everyone had a chance at the prize.',
+      'The second episode follows that hunt to the gathering at Rethiel, where the remains of the creature became the Malignant Root rings. Watch it to see a guild that does not leave any member wanting.',
+    ],
     quotes: [
       { start: 223, label: '3:43', text: 'When I last spoke to you, I had just finished following the most positive guild in Azeroth, Blades Edge, on an adventure across the world to acquire sleeping bags for its members.' },
       { start: 286, label: '4:46', text: 'Rethiel the green warden has placed a bounty on the night veiled rot heap. Using his elemental magics, he intends to bind the creature\'s very innards into an item of power, a ring.' },

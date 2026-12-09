@@ -11,7 +11,7 @@ import { createClient } from '@supabase/supabase-js'
 import GMCorner from '@/components/GMCorner'
 import { GUILD } from '@/lib/guild-config'
 import { HERO_SLIDES } from '@/lib/guild-scenes'
-import { activeSwornKeys, mergeHomepageRoster, splitSwornRoster, type SiteRosterChar } from '@/lib/homepage-roster'
+import { activeSwornKeys, CURRENT_GUILDIE_COUNT, mergeHomepageRoster, ROSTER_AS_OF, splitSwornRoster, type SiteRosterChar } from '@/lib/homepage-roster'
 import { preload } from 'react-dom'
 
 function SectionDivider() {
@@ -122,10 +122,10 @@ export default async function LandingPage() {
         <div
           className="hero-countdown-panel absolute z-10 w-full"
           style={{
-            bottom: -55,
+            bottom: 16,
             left: '50%',
             transform: 'translateX(-50%)',
-            maxWidth: 680,
+            maxWidth: 960,
             backgroundColor: 'rgba(13,11,7,0.82)',
             backdropFilter: 'blur(6px)',
             borderTop: '1px solid rgba(201,150,26,0.3)',
@@ -136,8 +136,11 @@ export default async function LandingPage() {
             gap: 16,
           }}
         >
-          <LaunchCountdown />
-          <FoundersMeter swornCount={swornCount} />
+          <LaunchCountdown memberCount={CURRENT_GUILDIE_COUNT} asOf={ROSTER_AS_OF} />
+          <FoundersMeter swornCount={swornCount} memberCount={CURRENT_GUILDIE_COUNT} />
+          <a href="#sign-the-charter" className="hero-recruit-btn hero-swear-btn">
+            Swear in by registering below
+          </a>
         </div>
 
         {/* Mobile hero text — stacked in flow above the countdown (see .hero-section in globals.css) */}
@@ -237,6 +240,7 @@ export default async function LandingPage() {
 
       {/* ── CTA ── */}
       <section
+        id="sign-the-charter"
         className="py-20 px-4 text-center"
         style={{ background: 'linear-gradient(to bottom, #1a1208, #0d0b07)' }}
       >

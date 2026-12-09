@@ -159,10 +159,10 @@ function RosterRow({
         style={{
           display: 'flex',
           gap: 16,
-          animationDuration: `${duration}s`,
-          animationPlayState: paused ? 'paused' : 'running',
           width: 'max-content',
           alignItems: 'center',
+          animation: `${direction === 'left' ? 'scroll-left' : 'scroll-right'} ${duration}s linear infinite`,
+          animationPlayState: paused ? 'paused' : 'running',
         }}
       >
         {doubled.map((char, i) => (

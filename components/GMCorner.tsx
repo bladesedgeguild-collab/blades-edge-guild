@@ -27,6 +27,7 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
   useEffect(() => {
     if (!scrollActivate) return
     const handleScroll = () => setVisible(window.scrollY > window.innerHeight * 0.8)
+    handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [scrollActivate])
@@ -67,31 +68,30 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           className="gm-corner-quote"
           style={{
             position: 'absolute',
-            top: '11%',
-            right: '8%',
-            width: '34%',
+            top: '28%',
+            right: '6%',
+            width: '26%',
             textAlign: 'center',
             fontFamily: 'Spectral, serif',
             fontStyle: 'italic',
-            fontSize: '0.68rem',
-            lineHeight: 1.4,
+            fontSize: '0.82rem',
+            lineHeight: 1.55,
             color: '#f0e6c8',
           }}
         >
           &ldquo;{quote}&rdquo;
         </div>
 
-        {/* Byline -- three lines, right-aligned */}
+        {/* Byline sits low in the triangle, left of the character. */}
         <div
           className="gm-corner-byline"
           style={{
             position: 'absolute',
-            top: '1%',
-            left: '1%',
-            maxWidth: '46%',
+            left: '18%',
+            bottom: '10%',
+            width: '26%',
             textAlign: 'left',
-            lineHeight: '1.35',
-            whiteSpace: 'nowrap',
+            lineHeight: 1.25,
           }}
         >
           <div style={{
@@ -99,25 +99,28 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
             fontSize: '0.78rem',
             fontWeight: 700,
             color: '#c9961a',
-            letterSpacing: '0.05em',
+            letterSpacing: '0.02em',
+            whiteSpace: 'nowrap',
           }}>
             {GUILD.guildMaster}
           </div>
           <div style={{
             fontFamily: 'Cinzel, serif',
-            fontSize: '0.78rem',
+            fontSize: '0.72rem',
             fontWeight: 400,
             color: '#f0e6c8',
-            letterSpacing: '0.05em',
+            letterSpacing: '0.03em',
+            whiteSpace: 'nowrap',
           }}>
             Blades Edge
           </div>
           <div style={{
             fontFamily: 'Cinzel, serif',
-            fontSize: '0.68rem',
+            fontSize: '0.64rem',
             fontWeight: 400,
             color: '#a07820',
-            letterSpacing: '0.06em',
+            letterSpacing: '0.04em',
+            whiteSpace: 'nowrap',
           }}>
             Guild Master
           </div>

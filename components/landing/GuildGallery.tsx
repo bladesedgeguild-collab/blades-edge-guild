@@ -3,50 +3,51 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { GUILD_ORIGINALS, GUILD_SCENES, type GuildOriginal, type GuildStill } from '@/lib/guild-scenes'
+import { BalancedText } from '@/components/landing/BalancedText'
 
-type Placement = 'right' | 'left' | 'below'
+type Float = 'right' | 'left' | 'below'
 
 type Card = {
   id: string
   still: GuildStill
   before: GuildOriginal
-  placement: Placement
+  float: Float
   caption: 'rethiel' | 'barrens' | 'gryphons' | 'draste'
+  sizes: string
 }
 
-const CARDS: Card[] = [
-  { id: 'greenwarden', still: GUILD_SCENES.guildies, before: GUILD_ORIGINALS.greenwarden, placement: 'right', caption: 'rethiel' },
-  { id: 'barrens', still: GUILD_SCENES.caravan, before: GUILD_ORIGINALS.barrens, placement: 'left', caption: 'barrens' },
-  { id: 'gryphons', still: GUILD_SCENES.squadron, before: GUILD_ORIGINALS.gryphons, placement: 'right', caption: 'gryphons' },
-  { id: 'draste', still: GUILD_SCENES.draste, before: GUILD_ORIGINALS.draste, placement: 'below', caption: 'draste' },
+const FULL = '(min-width: 1152px) 1152px, 100vw'
+const HALF = '(min-width: 700px) 560px, 100vw'
+
+const TOP: Card = { id: 'greenwarden', still: GUILD_SCENES.guildies, before: GUILD_ORIGINALS.greenwarden, float: 'right', caption: 'rethiel', sizes: FULL }
+const PAIR: Card[] = [
+  { id: 'barrens', still: GUILD_SCENES.caravan, before: GUILD_ORIGINALS.barrens, float: 'left', caption: 'barrens', sizes: HALF },
+  { id: 'gryphons', still: GUILD_SCENES.squadron, before: GUILD_ORIGINALS.gryphons, float: 'right', caption: 'gryphons', sizes: HALF },
 ]
+const BOTTOM: Card = { id: 'draste', still: GUILD_SCENES.draste, before: GUILD_ORIGINALS.draste, float: 'below', caption: 'draste', sizes: FULL }
 
 function Caption({ kind }: { kind: Card['caption'] }) {
   if (kind === 'rethiel') {
     return (
-      <p className="guild-caption">
-        Blades Edge went out after Nightveiled Rotheap and brought his innards to Rethiel, the Greenwarden. Rethiel took them in and awarded them all the Malignant Root ring.
-      </p>
+      <BalancedText className="guild-caption" text="Blades Edge went out after Nightveiled Rotheap and brought his innards to Rethiel, the Greenwarden. Rethiel took them in and awarded them all the Malignant Root ring." />
     )
   }
   if (kind === 'barrens') {
     return (
-      <p className="guild-caption">
-        Guildies of <a href="#guild-chronicles">the positive guild</a> run the Barrens road together. Low-level guildies keeping each other safe on the way through the Barrens, seeking out the fabled sleeping bag.
-      </p>
+      <BalancedText
+        className="guild-caption"
+        link={{ phrase: 'the positive guild', href: '#guild-chronicles' }}
+        text="Guildies of the positive guild run the Barrens road together. Low-level guildies keeping each other safe on the way through the Barrens, seeking out the fabled sleeping bag."
+      />
     )
   }
   if (kind === 'gryphons') {
     return (
-      <p className="guild-caption">
-        Blades Edge takes to the skies, a whole flock of gryphons lifting off from Sentinel Hill at Westfall, all at once, bound for Stormwind, which marked with great fanfare the first steps of the sleeping bag quest together as a guild.
-      </p>
+      <BalancedText className="guild-caption" text="Blades Edge takes to the skies, a whole flock of gryphons lifting off from Sentinel Hill at Westfall, all at once, bound for Stormwind, which marked with great fanfare the first steps of the sleeping bag quest together as a guild." />
     )
   }
   return (
-    <p className="guild-caption">
-      Draste Borgicca pauses on the hill to enjoy a gorgeous sunrise, and they shared that picture with the guild over on our Discord. We all absolutely adore the environment improvements in WoW Forever!
-    </p>
+    <BalancedText className="guild-caption" text="Draste Borgicca pauses on the hill to enjoy a gorgeous sunrise, and they shared that picture with the guild over on our Discord. We all absolutely adore the environment improvements in WoW Forever!" />
   )
 }
 
@@ -98,7 +99,7 @@ function GalleryCard({ card, onOpen }: { card: Card; onOpen: (card: Card, mode: 
   const [showingBefore, setShowingBefore] = useState(false)
 
   return (
-    <figure className={`guild-card guild-card-${card.placement}`}>
+    <figure className={`guild-card guild-float-${card.float}`}>
       <button
         type="button"
         className={`guild-compare${showingBefore ? ' is-showing-before' : ''}`}
@@ -116,7 +117,7 @@ function GalleryCard({ card, onOpen }: { card: Card; onOpen: (card: Card, mode: 
           className="guild-compare-after"
           src={card.still.src}
           srcSet={card.still.srcSet}
-          sizes="(min-width: 900px) 70vw, 100vw"
+          sizes={card.sizes}
           width={card.still.width}
           height={card.still.height}
           alt={card.still.alt}
@@ -128,7 +129,7 @@ function GalleryCard({ card, onOpen }: { card: Card; onOpen: (card: Card, mode: 
           className="guild-compare-before"
           src={card.before.src}
           srcSet={card.before.srcSet}
-          sizes="(min-width: 900px) 70vw, 100vw"
+          sizes={card.sizes}
           width={card.before.width}
           height={card.before.height}
           alt=""
@@ -174,9 +175,13 @@ export function GuildGallery() {
         </p>
       </div>
 
-      {CARDS.map((card) => (
-        <GalleryCard key={card.id} card={card} onOpen={(next, mode) => setOpen({ card: next, mode })} />
-      ))}
+      <GalleryCard card={TOP} onOpen={(next, mode) => setOpen({ card: next, mode })} />
+      <div className="guild-gallery-pair">
+        {PAIR.map((card) => (
+          <GalleryCard key={card.id} card={card} onOpen={(next, mode) => setOpen({ card: next, mode })} />
+        ))}
+      </div>
+      <GalleryCard card={BOTTOM} onOpen={(next, mode) => setOpen({ card: next, mode })} />
 
       {open && (
         <Viewer
