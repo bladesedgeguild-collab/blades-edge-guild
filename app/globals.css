@@ -2925,6 +2925,29 @@ input[type=number] { -moz-appearance: textfield; }
   }
 }
 
+.guild-brown {
+  position: relative;
+  overflow: hidden;
+}
+
+.guild-watermark {
+  position: absolute;
+  top: -5vh;
+  left: 50%;
+  width: 108vw;
+  height: auto;
+  transform: translateX(-50%);
+  color: #c6b27a;
+  opacity: 0.2;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.guild-brown > .max-w-6xl {
+  position: relative;
+  z-index: 1;
+}
+
 /* Framed guild stills under the scrolling names. Pictures stay full width of this column. */
 .guild-gallery {
   display: flex;
@@ -2950,6 +2973,7 @@ input[type=number] { -moz-appearance: textfield; }
 .guild-card figcaption {
   text-align: center;
   margin-top: 12px;
+  container-type: inline-size;
 }
 
 .guild-float-below figcaption {
@@ -3049,11 +3073,12 @@ input[type=number] { -moz-appearance: textfield; }
   margin: 10px 0 0;
   padding: 0;
   font-family: 'Cinzel', serif;
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
+  font-size: min(0.68rem, 3.2cqi);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #c9961a;
   background: transparent;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3197,8 +3222,18 @@ input[type=number] { -moz-appearance: textfield; }
   margin: 0 0 12px;
   font-family: 'Spectral', serif;
   font-size: 1.05rem;
-  line-height: 1.6;
+  line-height: 1.65;
   color: #f0e6c8;
+}
+
+.chronicle-dropcap::first-letter {
+  font-family: 'Cinzel Decorative', serif;
+  float: left;
+  font-size: 4.4rem;
+  line-height: 0.72;
+  font-weight: 700;
+  color: #c9961a;
+  padding: 0.06em 0.14em 0.02em 0;
 }
 
 .chronicle-quotes {
@@ -3300,17 +3335,21 @@ input[type=number] { -moz-appearance: textfield; }
 
 .hero-live-title {
   color: #1aff6e;
-  letter-spacing: 0.06em;
-  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  font-size: 1.45rem;
   text-align: left;
 }
 
 .hero-live-total {
   margin-left: auto;
   color: #f0e6c8;
-  font-size: 0.82rem;
-  letter-spacing: 0.03em;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
   text-align: right;
+}
+
+@media (min-width: 768px) {
+  .hero-live-line { flex-wrap: nowrap; }
 }
 
 .hero-swear-btn {

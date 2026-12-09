@@ -42,8 +42,12 @@ function ChroniclePiece({ chronicle }: { chronicle: Chronicle }) {
         </div>
       </div>
       <div className="chronicle-pitch">
-        {chronicle.pitch.map((paragraph) => (
-          <BalancedText key={paragraph.slice(0, 32)} text={paragraph} />
+        {chronicle.pitch.map((paragraph, index) => (
+          <BalancedText
+            key={paragraph.slice(0, 32)}
+            className={index === 0 ? 'chronicle-dropcap' : undefined}
+            text={paragraph}
+          />
         ))}
       </div>
     </article>

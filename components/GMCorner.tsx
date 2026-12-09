@@ -23,6 +23,10 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
   )
   const avatarImg = image ?? randomImg
   const [visible, setVisible] = useState(!scrollActivate)
+  const quoteWords = quote.trim().split(/\s+/)
+  const spoken = quoteWords.length > 6
+    ? `${quoteWords.slice(0, -5).join(' ')} ${quoteWords.slice(-5).join('\u00A0')}`
+    : quote.trim()
 
   useEffect(() => {
     if (!scrollActivate) return
@@ -46,6 +50,7 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           pointerEvents: 'none',
           opacity: visible ? 1 : 0,
           transition: scrollActivate ? 'opacity 0.6s ease' : undefined,
+          containerType: 'size',
         }}
       >
         {/* Combined character and scroll graphic (1254x1254 square) */}
@@ -68,18 +73,18 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           className="gm-corner-quote"
           style={{
             position: 'absolute',
-            top: '28%',
-            right: '6%',
-            width: '26%',
+            top: '38%',
+            right: '5%',
+            width: '36%',
             textAlign: 'center',
             fontFamily: 'Spectral, serif',
             fontStyle: 'italic',
-            fontSize: '0.82rem',
+            fontSize: '2.73cqw',
             lineHeight: 1.55,
             color: '#f0e6c8',
           }}
         >
-          &ldquo;{quote}&rdquo;
+          &ldquo;{spoken}&rdquo;
         </div>
 
         {/* Byline sits low in the triangle, left of the character. */}
@@ -87,16 +92,16 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           className="gm-corner-byline"
           style={{
             position: 'absolute',
-            left: '18%',
-            bottom: '10%',
-            width: '26%',
+            left: '17%',
+            bottom: '12%',
+            width: '20%',
             textAlign: 'left',
             lineHeight: 1.25,
           }}
         >
           <div style={{
             fontFamily: 'Cinzel, serif',
-            fontSize: '0.78rem',
+            fontSize: '1.9cqw',
             fontWeight: 700,
             color: '#c9961a',
             letterSpacing: '0.02em',
@@ -106,7 +111,7 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           </div>
           <div style={{
             fontFamily: 'Cinzel, serif',
-            fontSize: '0.72rem',
+            fontSize: '2cqw',
             fontWeight: 400,
             color: '#f0e6c8',
             letterSpacing: '0.03em',
@@ -116,7 +121,7 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           </div>
           <div style={{
             fontFamily: 'Cinzel, serif',
-            fontSize: '0.64rem',
+            fontSize: '1.8cqw',
             fontWeight: 400,
             color: '#a07820',
             letterSpacing: '0.04em',

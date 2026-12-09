@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 
 import { CtaLoginPanel } from '@/components/landing/CtaLoginPanel'
 import { GuildChronicles } from '@/components/landing/GuildChronicles'
+import { GuildWatermark } from '@/components/landing/GuildWatermark'
 import { GuildGallery } from '@/components/landing/GuildGallery'
 import { HeroSlideshow } from '@/components/landing/HeroSlideshow'
 import { LaunchCountdown } from '@/components/landing/LaunchCountdown'
@@ -122,7 +123,7 @@ export default async function LandingPage() {
         <div
           className="hero-countdown-panel absolute z-10 w-full"
           style={{
-            bottom: 16,
+            bottom: 'calc(var(--navbar-height, 56px) + 24px)',
             left: '50%',
             transform: 'translateX(-50%)',
             maxWidth: 960,
@@ -178,7 +179,7 @@ export default async function LandingPage() {
         {/* Desktop hero text — right-aligned */}
         <div
           className="absolute z-20 text-right hidden sm:block"
-          style={{ bottom: 180, right: 0, paddingRight: 32 }}
+          style={{ bottom: 'calc(var(--navbar-height, 56px) + 248px)', right: 0, paddingRight: 32 }}
         >
           <p
             style={{
@@ -210,7 +211,8 @@ export default async function LandingPage() {
       </section>
 
       {/* ── Guildies ── */}
-      <section className="pt-24 pb-20 px-4" style={{ backgroundColor: '#1a1208' }}>
+      <section className="guild-brown pt-24 pb-20 px-4" style={{ backgroundColor: '#1a1208' }}>
+        <GuildWatermark />
         <div className="max-w-6xl mx-auto">
 
           <div className="text-center mb-10">
