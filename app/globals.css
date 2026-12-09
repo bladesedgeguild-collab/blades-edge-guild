@@ -2725,6 +2725,8 @@ input[type=number] { -moz-appearance: textfield; }
 
 @media (max-width: 767px) {
   .gm-corner-root { display: none; }
+  /* Homepage gallery docks the portrait under the pictures, including on phones. */
+  .gm-corner-root.gm-corner-inline { display: block !important; }
 }
 
 /* ── LFG calendar badge: static on mobile so it sits above the dungeon title ── */
@@ -2842,7 +2844,8 @@ input[type=number] { -moz-appearance: textfield; }
   gap: 14px;
 }
 
-.guild-gallery figure {
+.guild-gallery figure,
+.guild-card {
   margin: 0;
   border-radius: 10px;
   overflow: hidden;
@@ -2851,10 +2854,81 @@ input[type=number] { -moz-appearance: textfield; }
   background: #0d0b07;
 }
 
-.guild-gallery img {
+.guild-compare {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.guild-compare-after,
+.guild-compare-before {
   display: block;
   width: 100%;
   height: auto;
+}
+
+.guild-compare-before {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+.guild-compare.is-showing-before .guild-compare-before {
+  opacity: 1;
+}
+
+.guild-compare:focus-visible {
+  outline: 2px solid #c9961a;
+  outline-offset: -4px;
+}
+
+.guild-compare-tag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 150, 26, 0.45);
+  background: rgba(13, 11, 7, 0.78);
+  color: #f0e6c8;
+  font-family: 'Cinzel', serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.guild-caption {
+  margin: 0;
+  padding: 14px 16px 0;
+  font-family: 'Spectral', serif;
+  font-style: italic;
+  font-size: 1.02rem;
+  line-height: 1.55;
+  color: #f0e6c8;
+}
+
+.guild-caption-hint {
+  margin: 0;
+  padding: 6px 16px 14px;
+  font-family: 'Cinzel', serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #c9961a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guild-compare-before { transition: none; }
 }
 
 .guild-gallery-pair {

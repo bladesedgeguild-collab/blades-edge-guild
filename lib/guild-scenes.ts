@@ -126,6 +126,54 @@ export const HERO_SLIDES: GuildStill[] = [
 export const HERO_INTERVAL_MS = 7000
 export const HERO_FADE_MS = 2400
 
+export type GuildOriginal = {
+  src: string
+  srcSet: string
+  width: number
+  height: number
+  alt: string
+}
+
+function original(file: string, width: number, height: number, alt: string): GuildOriginal {
+  const src = `/images/guild/${file}.webp`
+  const small = `/images/guild/${file}-960.webp`
+  return {
+    src,
+    srcSet: `${small} 960w, ${src} ${width}w`,
+    width,
+    height,
+    alt,
+  }
+}
+
+/** In-game screenshots the gallery paintings were made from. */
+export const GUILD_ORIGINALS = {
+  greenwarden: original(
+    'before-rethiel-gathering',
+    1920,
+    995,
+    'In-game screenshot of Blades Edge gathered around Rethiel the Greenwarden in the rain',
+  ),
+  barrens: original(
+    'before-barrens-road',
+    1920,
+    1080,
+    'In-game screenshot of Blades Edge running the Barrens road on the Sleeping Bag quest',
+  ),
+  gryphons: original(
+    'before-westfall-gryphons',
+    1920,
+    1080,
+    'In-game screenshot of Blades Edge lifting off from Westfall on gryphons, bound for Stormwind',
+  ),
+  draste: original(
+    'before-draste-sunrise',
+    1540,
+    630,
+    'In-game screenshot of Draste Borgicca watching the sunrise from a hill',
+  ),
+}
+
 /** Branding plate. Not a scene, so it is not part of the hero crossfade. */
 export const GUILD_BANNER = {
   src: '/images/guild/blades-edge-banner.webp',

@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { describe, it } from 'node:test'
 import { getCharacterArt } from '@/lib/character-art'
-import { GUILD_BANNER, GUILD_SCENES, HERO_FADE_MS, HERO_INTERVAL_MS, HERO_SLIDES } from '@/lib/guild-scenes'
+import { GUILD_BANNER, GUILD_ORIGINALS, GUILD_SCENES, HERO_FADE_MS, HERO_INTERVAL_MS, HERO_SLIDES } from '@/lib/guild-scenes'
 import { extractGuildMembers } from '@/lib/grm-parse'
 import {
   RACE_CLASSES,
@@ -270,7 +270,11 @@ describe('guild scene gallery', () => {
     const page = readFileSync(path.join(ROOT, 'app/(public)/page.tsx'), 'utf8')
     assert.equal(page.includes('.limit(60)'), false)
     assert.equal(page.includes('<HeroSlideshow />'), true)
-    const files = [GUILD_BANNER.src, ...Object.values(GUILD_SCENES).flatMap((still) => [still.src, still.src.replace('.webp', '-960.webp')])]
+    const files = [
+      GUILD_BANNER.src,
+      ...Object.values(GUILD_SCENES).flatMap((still) => [still.src, still.src.replace('.webp', '-960.webp')]),
+      ...Object.values(GUILD_ORIGINALS).flatMap((still) => [still.src, still.src.replace('.webp', '-960.webp')]),
+    ]
     for (const file of files) {
       assert.equal(file.endsWith('.webp'), true, file)
       assert.equal(existsSync(path.join(ROOT, 'public', file)), true, file)

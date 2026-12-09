@@ -15,9 +15,11 @@ interface GMCornerProps {
   quote: string
   image?: string
   scrollActivate?: boolean
+  /** Fixed over the viewport, or in normal flow so it cannot cover the gallery. */
+  layout?: 'fixed' | 'inline'
 }
 
-export default function GMCorner({ quote, image, scrollActivate = false }: GMCornerProps) {
+export default function GMCorner({ quote, image, scrollActivate = false, layout = 'fixed' }: GMCornerProps) {
   const [randomImg] = useState(
     () => AVATAR_IMAGES[Math.floor(Math.random() * AVATAR_IMAGES.length)]
   )
@@ -34,8 +36,19 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
   return (
     <>
       <div
-        className="gm-corner-root"
-        style={{
+        className={layout === 'inline' ? 'gm-corner-root gm-corner-inline' : 'gm-corner-root'}
+        style={layout === 'inline' ? {
+          position: 'relative',
+          width: 'min(420px, 100%)',
+          aspectRatio: '1',
+          height: 'auto',
+          marginTop: 28,
+          marginLeft: 'auto',
+          zIndex: 1,
+          pointerEvents: 'none',
+          opacity: visible ? 1 : 0,
+          transition: scrollActivate ? 'opacity 0.6s ease' : undefined,
+        } : {
           position: 'fixed',
           bottom: 0,
           right: 0,
@@ -72,7 +85,7 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
             textAlign: 'center',
             fontFamily: 'Spectral, serif',
             fontStyle: 'italic',
-            fontSize: '0.82rem',
+            fontSize: layout === 'inline' ? 'clamp(0.68rem, 2.2vw, 0.82rem)' : '0.82rem',
             lineHeight: '1.55',
             color: '#f0e6c8',
           }}
@@ -121,11 +134,13 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
         </div>
       </div>
 
-      <style>{`
-        @media (max-width: 767px) {
-          .gm-corner-root { display: none !important; }
-        }
-      `}</style>
+      {layout === 'fixed' && (
+        <style>{`
+          @media (max-width: 767px) {
+            .gm-corner-root { display: none !important; }
+          }
+        `}</style>
+      )}
     </>
   )
 }

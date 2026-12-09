@@ -2,91 +2,16 @@ export const dynamic = 'force-dynamic'
 
 import { CinematicRoster, type RosterChar } from '@/components/landing/CinematicRoster'
 import { CtaLoginPanel } from '@/components/landing/CtaLoginPanel'
+import { GuildGallery } from '@/components/landing/GuildGallery'
 import { HeroSlideshow } from '@/components/landing/HeroSlideshow'
 import { LaunchCountdown } from '@/components/landing/LaunchCountdown'
 import { FoundersMeter } from '@/components/roster/FoundersMeter'
 import { createClient } from '@supabase/supabase-js'
 import GMCorner from '@/components/GMCorner'
 import { GUILD } from '@/lib/guild-config'
-import { GUILD_SCENES, HERO_SLIDES } from '@/lib/guild-scenes'
+import { HERO_SLIDES } from '@/lib/guild-scenes'
+import { CURRENT_GUILDIE_COUNT, mergeHomepageRoster, type SiteRosterChar } from '@/lib/homepage-roster'
 import { preload } from 'react-dom'
-
-function GuildGallery() {
-  const pair = [GUILD_SCENES.dwarf, GUILD_SCENES.squadron]
-  return (
-    <div className="guild-gallery">
-      <div className="text-center mb-8 mt-16">
-        <p
-          className="mb-3"
-          style={{
-            fontFamily: "'Cinzel', serif",
-            fontSize: '0.72rem',
-            letterSpacing: '0.22em',
-            textTransform: 'uppercase',
-            color: '#c9961a',
-          }}
-        >
-          The company abroad
-        </p>
-        <h2
-          className="text-3xl sm:text-4xl font-bold mb-3"
-          style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8' }}
-        >
-          Between Adventures
-        </h2>
-        <p className="text-lg italic" style={{ fontFamily: "'Spectral', serif", color: '#8a7a5a' }}>
-          The charter is carried by people. Here they are, out in the world.
-        </p>
-      </div>
-
-      <figure>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={GUILD_SCENES.guildies.src}
-          srcSet={GUILD_SCENES.guildies.srcSet}
-          sizes="(min-width: 1152px) 1152px, 100vw"
-          width={GUILD_SCENES.guildies.width}
-          height={GUILD_SCENES.guildies.height}
-          alt={GUILD_SCENES.guildies.alt}
-          loading="lazy"
-          decoding="async"
-        />
-      </figure>
-
-      <div className="guild-gallery-pair">
-        {pair.map((still) => (
-          <figure key={still.id}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={still.src}
-              srcSet={still.srcSet}
-              sizes="(min-width: 700px) 560px, 100vw"
-              width={still.width}
-              height={still.height}
-              alt={still.alt}
-              loading="lazy"
-              decoding="async"
-            />
-          </figure>
-        ))}
-      </div>
-
-      <figure>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={GUILD_SCENES.draste.src}
-          srcSet={GUILD_SCENES.draste.srcSet}
-          sizes="(min-width: 1152px) 1152px, 100vw"
-          width={GUILD_SCENES.draste.width}
-          height={GUILD_SCENES.draste.height}
-          alt={GUILD_SCENES.draste.alt}
-          loading="lazy"
-          decoding="async"
-        />
-      </figure>
-    </div>
-  )
-}
 
 function SectionDivider() {
   return (
@@ -135,18 +60,17 @@ export default async function LandingPage() {
   }
   const liveChars: LiveChar[] = (charsResult.data ?? []) as LiveChar[]
 
-  // Every active character scrolls here. A previous cap of 60 hid the rest of
-  // the roster. Levels and ranks still come from the database; officers bring
-  // them current by applying a GRM upload on /officers.
-  const rosterEntries: RosterChar[] = liveChars.map((c) => ({
+  // Snapshot levels and ranks for the 233 current members, plus every active
+  // site character whose name is not in that snapshot. Nothing is written back.
+  const rosterEntries: RosterChar[] = mergeHomepageRoster(liveChars as SiteRosterChar[]).map((c) => ({
     name: c.name,
     last_name: c.last_name,
     class: c.class,
     level: c.level,
     rank_name: c.rank_name,
     status: 'new',
-    race: c.race ?? null,
-    professions: c.professions ?? [],
+    race: c.race,
+    professions: c.professions,
   }))
 
   const opening = HERO_SLIDES[0]
@@ -287,6 +211,26 @@ export default async function LandingPage() {
             </p>
           </div>
 
+          <div className="text-center mb-8">
+            <p
+              style={{
+                fontFamily: "'Cinzel', serif",
+                fontSize: 'clamp(1.4rem, 3vw, 1.8rem)',
+                color: '#c9961a',
+                letterSpacing: '0.04em',
+                margin: 0,
+              }}
+            >
+              {CURRENT_GUILDIE_COUNT} guildies in the company
+            </p>
+            <p
+              className="italic mt-2"
+              style={{ fontFamily: "'Spectral', serif", color: '#8a7a5a', fontSize: '0.95rem' }}
+            >
+              Current in-game members of Blades Edge. Founding Members Sworn, up in the hero, counts charters signed on this site.
+            </p>
+          </div>
+
           {/* Roster scroll sections */}
           <div className="mt-4 flex flex-col gap-14">
             {rosterEntries.length >= 8 ? (
@@ -302,6 +246,10 @@ export default async function LandingPage() {
           </div>
 
           <GuildGallery />
+          <GMCorner
+            layout="inline"
+            quote="Thanks for coming to the guild website! I am currently working on it so let me know of issues!"
+          />
 
         </div>
       </section>
@@ -343,7 +291,6 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <GMCorner quote="Thanks for coming to the guild website! I am currently working on it so let me know of issues!" scrollActivate />
     </div>
   )
 }
