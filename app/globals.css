@@ -2932,15 +2932,16 @@ input[type=number] { -moz-appearance: textfield; }
 
 .guild-watermark {
   position: absolute;
-  top: -5vh;
+  top: -6vh;
   left: 50%;
-  width: 108vw;
+  width: 112vw;
+  max-width: none;
   height: auto;
   transform: translateX(-50%);
-  color: #c6b27a;
   opacity: 0.2;
   pointer-events: none;
   z-index: 0;
+  user-select: none;
 }
 
 .guild-brown > .max-w-6xl {
