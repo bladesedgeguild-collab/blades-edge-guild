@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { shouldReactivateOnLogin } from '@/lib/guild-activity'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
@@ -45,6 +46,22 @@ export async function POST() {
     .update({ role: 'member', has_completed_onboarding: false })
     .eq('id', user.id)
     .is('role', null)
+
+  const { data: profile } = await admin
+    .from('users')
+    .select('claimed_character_id')
+    .eq('id', user.id)
+    .single()
+  if (profile?.claimed_character_id) {
+    const { data: claimed } = await admin
+      .from('characters')
+      .select('name, last_name, left_guild_at')
+      .eq('id', profile.claimed_character_id)
+      .single()
+    if (claimed && shouldReactivateOnLogin(claimed.name, claimed.last_name, claimed.left_guild_at)) {
+      await admin.from('characters').update({ left_guild_at: null }).eq('id', profile.claimed_character_id)
+    }
+  }
 
   return NextResponse.json({ success: true })
 }

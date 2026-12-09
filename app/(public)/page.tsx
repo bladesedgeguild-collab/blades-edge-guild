@@ -1,16 +1,16 @@
 export const dynamic = 'force-dynamic'
 
-import { CinematicRoster, type RosterChar } from '@/components/landing/CinematicRoster'
 import { CtaLoginPanel } from '@/components/landing/CtaLoginPanel'
 import { GuildGallery } from '@/components/landing/GuildGallery'
 import { HeroSlideshow } from '@/components/landing/HeroSlideshow'
 import { LaunchCountdown } from '@/components/landing/LaunchCountdown'
+import { RosterBoard } from '@/components/landing/RosterBoard'
 import { FoundersMeter } from '@/components/roster/FoundersMeter'
 import { createClient } from '@supabase/supabase-js'
 import GMCorner from '@/components/GMCorner'
 import { GUILD } from '@/lib/guild-config'
 import { HERO_SLIDES } from '@/lib/guild-scenes'
-import { CURRENT_GUILDIE_COUNT, mergeHomepageRoster, type SiteRosterChar } from '@/lib/homepage-roster'
+import { activeSwornKeys, CURRENT_GUILDIE_COUNT, mergeHomepageRoster, ROSTER_AS_OF, splitSwornRoster, type SiteRosterChar } from '@/lib/homepage-roster'
 import { preload } from 'react-dom'
 
 function SectionDivider() {
@@ -33,10 +33,10 @@ export default async function LandingPage() {
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   )
 
-  const [swornResult, charsResult] = await Promise.all([
+  const [swornUsersResult, charsResult] = await Promise.all([
     supabase
       .from('users')
-      .select('*', { count: 'exact', head: true })
+      .select('claimed_character_id')
       .eq('has_completed_onboarding', true),
     supabase
       .from('characters')
@@ -47,7 +47,19 @@ export default async function LandingPage() {
       .order('level', { ascending: false }),
   ])
 
-  const swornCount = swornResult.count ?? 0
+  const claimedIds = (swornUsersResult.data ?? [])
+    .map((user) => user.claimed_character_id)
+    .filter((id): id is string => typeof id === 'string' && id.length > 0)
+
+  const { data: claimedChars } = claimedIds.length > 0
+    ? await supabase
+      .from('characters')
+      .select('name, last_name')
+      .in('id', claimedIds)
+    : { data: [] as { name: string; last_name: string | null }[] }
+
+  const swornKeys = activeSwornKeys(claimedChars ?? [])
+  const swornCount = swornKeys.size
 
   type LiveChar = {
     name: string
@@ -62,16 +74,17 @@ export default async function LandingPage() {
 
   // Snapshot levels and ranks for the 233 current members, plus every active
   // site character whose name is not in that snapshot. Nothing is written back.
-  const rosterEntries: RosterChar[] = mergeHomepageRoster(liveChars as SiteRosterChar[]).map((c) => ({
+  const rosterEntries = mergeHomepageRoster(liveChars as SiteRosterChar[]).map((c) => ({
     name: c.name,
     last_name: c.last_name,
     class: c.class,
     level: c.level,
     rank_name: c.rank_name,
-    status: 'new',
+    status: 'new' as const,
     race: c.race,
     professions: c.professions,
   }))
+  const { sworn, rest } = splitSwornRoster(rosterEntries, swornKeys)
 
   const opening = HERO_SLIDES[0]
   preload(opening.src, {
@@ -193,7 +206,7 @@ export default async function LandingPage() {
       </section>
 
       {/* ── Guildies ── */}
-      <section className="pt-24 pb-20 px-4" style={{ backgroundColor: '#1a1208' }}>
+      <section className="pt-24 pb-20 px-4" style={{ backgroundColor: '#1a1208', overflowX: 'clip' }}>
         <div className="max-w-6xl mx-auto">
 
           <div className="text-center mb-10">
@@ -215,35 +228,28 @@ export default async function LandingPage() {
             <p
               style={{
                 fontFamily: "'Cinzel', serif",
-                fontSize: 'clamp(1.4rem, 3vw, 1.8rem)',
-                color: '#c9961a',
-                letterSpacing: '0.04em',
+                fontSize: 'clamp(1.15rem, 2.6vw, 1.55rem)',
+                color: '#f0e6c8',
+                letterSpacing: '0.03em',
                 margin: 0,
               }}
             >
-              {CURRENT_GUILDIE_COUNT} guildies in the company
+              Founding Members of Blades Edge · {CURRENT_GUILDIE_COUNT} · updated as of {ROSTER_AS_OF}
             </p>
             <p
-              className="italic mt-2"
-              style={{ fontFamily: "'Spectral', serif", color: '#8a7a5a', fontSize: '0.95rem' }}
+              className="mt-2"
+              style={{
+                fontFamily: "'Cinzel', serif",
+                fontSize: 'clamp(1rem, 2.2vw, 1.25rem)',
+                color: '#c9961a',
+                margin: 0,
+              }}
             >
-              Current in-game members of Blades Edge. Founding Members Sworn, up in the hero, counts charters signed on this site.
+              Number of Members Sworn · {swornCount}
             </p>
           </div>
 
-          {/* Roster scroll sections */}
-          <div className="mt-4 flex flex-col gap-14">
-            {rosterEntries.length >= 8 ? (
-              <CinematicRoster chars={rosterEntries} rowCount={3} variant="active" />
-            ) : (
-              <p
-                className="text-center text-lg italic"
-                style={{ fontFamily: "'Spectral', serif", color: '#8a7a5a' }}
-              >
-                The charter awaits its first signatures.
-              </p>
-            )}
-          </div>
+          <RosterBoard sworn={sworn} rest={rest} />
 
           <GuildGallery />
           <GMCorner

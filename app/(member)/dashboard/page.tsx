@@ -8,6 +8,7 @@ import CampaignBanner from '@/components/CampaignBanner'
 import GMCorner from '@/components/GMCorner'
 import { GUILD, displayRace } from '@/lib/guild-config'
 import { fullName } from '@/lib/names'
+import { isCurrentGuildMember } from '@/lib/homepage-roster'
 
 type MainChar = {
   id: string
@@ -118,10 +119,17 @@ export default async function DashboardPage() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   )
-  const { count: guildieCount } = await adminDb
+  const { data: swornAccounts } = await adminDb
     .from('users')
-    .select('*', { count: 'exact', head: true })
+    .select('claimed_character_id')
     .eq('has_completed_onboarding', true)
+  const swornIds = (swornAccounts ?? [])
+    .map((account) => account.claimed_character_id)
+    .filter((id): id is string => typeof id === 'string' && id.length > 0)
+  const { data: swornChars } = swornIds.length > 0
+    ? await adminDb.from('characters').select('name, last_name').in('id', swornIds)
+    : { data: [] as { name: string; last_name: string | null }[] }
+  const guildieCount = (swornChars ?? []).filter((character) => isCurrentGuildMember(character.name, character.last_name)).length
 
   // Feed: service role bypasses RLS for cross-user read
   const { data: feedUsers } = await adminDb
@@ -147,7 +155,12 @@ export default async function DashboardPage() {
   }
 
   const feedEntries: FeedEntry[] = [
-    ...((feedUsers ?? []) as { id: string; display_name: string | null; updated_at: string; claimed_character_id: string | null }[]).map(u => {
+    ...((feedUsers ?? []) as { id: string; display_name: string | null; updated_at: string; claimed_character_id: string | null }[])
+      .filter((u) => {
+        const char = u.claimed_character_id ? feedCharMap[u.claimed_character_id] : null
+        return char ? isCurrentGuildMember(char.name, char.last_name) : false
+      })
+      .map(u => {
       const char = u.claimed_character_id ? feedCharMap[u.claimed_character_id] : null
       return { key: u.id, who: (char ? fullName(char.name, char.last_name) : null) || u.display_name || '???', what: 'signed the Blades Edge charter.', cls: char?.class ?? null, when: u.updated_at }
     }),

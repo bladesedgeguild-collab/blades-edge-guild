@@ -16,28 +16,28 @@ const CARDS: Card[] = [
     still: GUILD_SCENES.guildies,
     before: GUILD_ORIGINALS.greenwarden,
     caption:
-      'Hear ye, friends! Blades Edge went out after Rot Heap and brought his innards to Rethiel the Greenwarden, there in the middle of the company. He took them in, and gave us the malignant root.',
+      'Blades Edge went out after Rot Heap and brought his innards to Rethiel, the Greenwarden. Rethiel took them in and awarded them all the malignant root.',
   },
   {
     id: 'barrens',
     still: GUILD_SCENES.caravan,
     before: GUILD_ORIGINALS.barrens,
     caption:
-      'Blades Edge runs the Barrens road together, low-level guildies keeping each other safe on the way through the Sleeping Bag quest.',
+      'Guildies of the positive guild run the Barrens road together. Low-level guildies keeping each other safe on the way through the Barrens, seeking out the fabled sleeping bag.',
   },
   {
     id: 'gryphons',
     still: GUILD_SCENES.squadron,
     before: GUILD_ORIGINALS.gryphons,
     caption:
-      'Hear ye! Blades Edge takes to the skies, a whole flock of gryphons lifting off from Westfall at once, bound for Stormwind and the first steps of the Sleeping Bag quest together.',
+      'Blades Edge takes to the skies, a whole flock of gryphons lifting off from Sentinel Hill at Westfall, all at once, bound for Stormwind, which marked with great fanfare the first steps of the sleeping bag quest together as a guild.',
   },
   {
     id: 'draste',
     still: GUILD_SCENES.draste,
     before: GUILD_ORIGINALS.draste,
     caption:
-      'Draste Borgicca pauses on the hill to enjoy a gorgeous sunrise, and she shared that picture with the guild on Discord. We loved it too.',
+      'Draste Borgicca pauses on the hill to enjoy a gorgeous sunrise, and she shared that picture with the guild over on the Discord. We all absolutely adore the environment improvements in WoW Forever!',
   },
 ]
 

@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { RosterClient } from '@/components/roster/RosterClient'
 import { CharacterClass } from '@/types'
+import { isCurrentGuildMember } from '@/lib/homepage-roster'
 
 export default async function RosterPage() {
   const supabase = await createClient()
@@ -13,7 +14,9 @@ export default async function RosterPage() {
     .order('rank_index', { ascending: true })
     .order('name', { ascending: true })
 
-  const chars = (characters ?? []).map((c) => ({ ...c, class: c.class as CharacterClass }))
+  const chars = (characters ?? [])
+    .filter((c) => isCurrentGuildMember(c.name, c.last_name))
+    .map((c) => ({ ...c, class: c.class as CharacterClass }))
 
   return (
     <div>

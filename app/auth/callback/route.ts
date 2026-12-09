@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { shouldReactivateOnLogin } from '@/lib/guild-activity'
 import { createServerClient } from '@supabase/ssr'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -93,6 +94,19 @@ export async function GET(request: NextRequest) {
         }
         if (Object.keys(updates).length > 0) {
           await adminClient.from('users').update(updates).eq('id', user.id)
+        }
+        if (existingUser.claimed_character_id) {
+          const { data: claimed } = await adminClient
+            .from('characters')
+            .select('name, last_name, left_guild_at')
+            .eq('id', existingUser.claimed_character_id)
+            .single()
+          if (claimed && shouldReactivateOnLogin(claimed.name, claimed.last_name, claimed.left_guild_at)) {
+            await adminClient
+              .from('characters')
+              .update({ left_guild_at: null })
+              .eq('id', existingUser.claimed_character_id)
+          }
         }
       } else {
         // Brand-new user — bare row only; onboarding owns display_name exclusively

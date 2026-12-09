@@ -33,8 +33,8 @@ export function ScrollingNames({
   const doubled = [...padded, ...padded]
 
   return (
-    <div style={{ height: '280px', overflow: 'hidden' }}>
-      <div style={{ animation: `scroll-names ${speed}s linear infinite`, willChange: 'transform' }}>
+    <div className="scroll-names" style={{ height: 'var(--scroll-names-height, 280px)', overflow: 'hidden' }}>
+      <div className="scroll-names-track" style={{ animation: `scroll-names ${speed}s linear infinite`, willChange: 'transform' }}>
         {doubled.map((e, i) => (
           <div
             key={i}

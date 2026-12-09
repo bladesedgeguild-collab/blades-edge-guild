@@ -1,9 +1,25 @@
 import { PUBLIC_ROSTER } from '@/data/public-roster'
-import { fullName, splitRosterName } from '@/lib/names'
+import { splitRosterName } from '@/lib/names'
 import { identityKey } from '@/lib/roster-sync'
 
 /** In-game Blades Edge headcount from the public roster snapshot. */
 export const CURRENT_GUILDIE_COUNT = PUBLIC_ROSTER.length
+
+/** Latest date in the roster log this snapshot was taken from. */
+export const ROSTER_AS_OF = 'December 8, 2026'
+
+const CURRENT_KEYS = new Set(
+  PUBLIC_ROSTER.map((member) => {
+    const split = splitRosterName(member.name)
+    return identityKey(split.name, split.last_name)
+  }).filter(Boolean),
+)
+
+/** True when this character is in the current guild snapshot. Departed names are not. */
+export function isCurrentGuildMember(name: string | null | undefined, lastName?: string | null): boolean {
+  const key = identityKey(name, lastName)
+  return key !== '' && CURRENT_KEYS.has(key)
+}
 
 export type HomepageProfession = { name: string; skill_level: number; is_primary: boolean }
 
@@ -29,10 +45,9 @@ export type HomepageRosterChar = {
 }
 
 /**
- * The scrolling homepage list.
- * Names in the public snapshot use that file's level, rank, class, and race.
- * Anyone already on the site whose name is not in the snapshot is kept, so a
- * character does not vanish from the page before an officer sync.
+ * Homepage guild list. Only the current snapshot is shown. Levels, ranks,
+ * class, and race come from that file. Site rows for people who have left
+ * are not added. Professions still come from the site when the name matches.
  */
 export function mergeHomepageRoster(siteChars: SiteRosterChar[]): HomepageRosterChar[] {
   const siteByName = new Map<string, SiteRosterChar>()
@@ -62,24 +77,32 @@ export function mergeHomepageRoster(siteChars: SiteRosterChar[]): HomepageRoster
     })
   }
 
-  const extras = siteChars.filter((char) => {
-    const key = identityKey(char.name, char.last_name)
-    return key && !seen.has(key)
-  })
-  extras.sort((a, b) => b.level - a.level || fullName(a.name, a.last_name).localeCompare(fullName(b.name, b.last_name)))
-  for (const char of extras) {
-    const key = identityKey(char.name, char.last_name)
-    seen.add(key)
-    merged.push({
-      name: char.name,
-      last_name: char.last_name,
-      class: char.class,
-      race: char.race ?? null,
-      level: char.level,
-      rank_name: char.rank_name,
-      professions: char.professions ?? [],
-    })
-  }
-
   return merged
+}
+
+/** Claimed characters of website accounts, split into who is still in the guild. */
+export function activeSwornKeys(
+  claims: { name: string | null; last_name: string | null }[],
+): Set<string> {
+  const keys = new Set<string>()
+  for (const claim of claims) {
+    if (!isCurrentGuildMember(claim.name, claim.last_name)) continue
+    const key = identityKey(claim.name, claim.last_name)
+    if (key) keys.add(key)
+  }
+  return keys
+}
+
+export function splitSwornRoster<T extends { name: string; last_name: string | null }>(
+  roster: T[],
+  swornKeys: Set<string>,
+): { sworn: T[]; rest: T[] } {
+  const sworn: T[] = []
+  const rest: T[] = []
+  for (const char of roster) {
+    const key = identityKey(char.name, char.last_name)
+    if (key && swornKeys.has(key)) sworn.push(char)
+    else rest.push(char)
+  }
+  return { sworn, rest }
 }

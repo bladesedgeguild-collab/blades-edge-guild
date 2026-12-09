@@ -25,7 +25,7 @@ export type RosterChar = {
   professions?: { name: string; skill_level: number; is_primary: boolean }[]
 }
 
-function NameChip({ char }: { char: RosterChar }) {
+function NameChip({ char, trim = 'plain' }: { char: RosterChar; trim?: 'plain' | 'gold' }) {
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null)
   const classColor = CLASS_COLORS[char.class] ?? '#c9961a'
 
@@ -58,8 +58,11 @@ function NameChip({ char }: { char: RosterChar }) {
           flexShrink: 0,
           borderRadius: 9999,
           padding: '8px 20px',
-          backgroundColor: 'rgba(26,18,8,0.7)',
-          border: `1px solid rgba(61,46,21,${isHovered ? 0.9 : 0.6})`,
+          backgroundColor: trim === 'gold' ? 'rgba(36, 26, 8, 0.88)' : 'rgba(26,18,8,0.7)',
+          border: trim === 'gold'
+            ? '1px solid #c9961a'
+            : `1px solid rgba(61,46,21,${isHovered ? 0.9 : 0.6})`,
+          boxShadow: trim === 'gold' ? '0 0 0 1px rgba(201,150,26,0.35), 0 0 16px rgba(201,150,26,0.28)' : undefined,
           height: 52,
           cursor: 'default',
           alignSelf: 'center',
@@ -137,12 +140,14 @@ function RosterRow({
   variant,
   duration,
   paused,
+  trim = 'plain',
 }: {
   chars: RosterChar[]
   direction: 'left' | 'right'
   variant: 'active' | 'originals'
   duration: number
   paused: boolean
+  trim?: 'plain' | 'gold'
 }) {
   const doubled = [...chars, ...chars]
   const rowClass = `cinematic-row-${direction}-${variant}`
@@ -161,7 +166,7 @@ function RosterRow({
         }}
       >
         {doubled.map((char, i) => (
-          <NameChip key={`${char.name}-${i}`} char={char} />
+          <NameChip key={`${char.name}-${i}`} char={char} trim={trim} />
         ))}
       </div>
     </div>
@@ -172,16 +177,20 @@ export function CinematicRoster({
   chars,
   rowCount = 4,
   variant = 'originals',
+  secondsPerChip = SECONDS_PER_CHIP,
+  trim = 'plain',
 }: {
   chars: RosterChar[]
   rowCount?: number
   variant?: 'active' | 'originals'
+  secondsPerChip?: number
+  trim?: 'plain' | 'gold'
 }) {
   const [paused, setPaused] = useState(false)
 
   if (chars.length === 0) return null
 
-  const rowDuration = chars.length * SECONDS_PER_CHIP
+  const rowDuration = chars.length * secondsPerChip
 
   function rotated(offset: number): RosterChar[] {
     const n = offset % chars.length
@@ -207,6 +216,7 @@ export function CinematicRoster({
           variant={variant}
           duration={rowDuration}
           paused={paused}
+          trim={trim}
         />
       ))}
     </div>
