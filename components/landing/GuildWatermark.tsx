@@ -1,10 +1,9 @@
-/** Open riveted shield and sword, traced from the guild crest. */
+/** Guild crest, smoothly enlarged and tinted, used as the brown-page watermark. */
 export function GuildWatermark() {
   return (
-    // The crest is a vector trace. An img keeps the curves sharp at this size.
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src="/images/guild-crest-mark.svg"
+      src="/images/guild-crest-mark.webp"
       alt=""
       aria-hidden="true"
       draggable={false}
