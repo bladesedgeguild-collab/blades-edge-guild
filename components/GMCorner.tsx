@@ -15,11 +15,9 @@ interface GMCornerProps {
   quote: string
   image?: string
   scrollActivate?: boolean
-  /** Fixed over the viewport, or in normal flow so it cannot cover the gallery. */
-  layout?: 'fixed' | 'inline'
 }
 
-export default function GMCorner({ quote, image, scrollActivate = false, layout = 'fixed' }: GMCornerProps) {
+export default function GMCorner({ quote, image, scrollActivate = false }: GMCornerProps) {
   const [randomImg] = useState(
     () => AVATAR_IMAGES[Math.floor(Math.random() * AVATAR_IMAGES.length)]
   )
@@ -36,19 +34,8 @@ export default function GMCorner({ quote, image, scrollActivate = false, layout 
   return (
     <>
       <div
-        className={layout === 'inline' ? 'gm-corner-root gm-corner-inline' : 'gm-corner-root'}
-        style={layout === 'inline' ? {
-          position: 'relative',
-          width: 'min(420px, 100%)',
-          aspectRatio: '1',
-          height: 'auto',
-          marginTop: 28,
-          marginLeft: 'auto',
-          zIndex: 1,
-          pointerEvents: 'none',
-          opacity: visible ? 1 : 0,
-          transition: scrollActivate ? 'opacity 0.6s ease' : undefined,
-        } : {
+        className="gm-corner-root"
+        style={{
           position: 'fixed',
           bottom: 0,
           right: 0,
@@ -77,16 +64,17 @@ export default function GMCorner({ quote, image, scrollActivate = false, layout 
 
         {/* Quote -- parchment area */}
         <div
+          className="gm-corner-quote"
           style={{
             position: 'absolute',
-            bottom: '37.5%',
-            right: '6.25%',
-            width: '31.25%',
+            top: '11%',
+            right: '8%',
+            width: '34%',
             textAlign: 'center',
             fontFamily: 'Spectral, serif',
             fontStyle: 'italic',
-            fontSize: layout === 'inline' ? 'clamp(0.68rem, 2.2vw, 0.82rem)' : '0.82rem',
-            lineHeight: '1.55',
+            fontSize: '0.68rem',
+            lineHeight: 1.4,
             color: '#f0e6c8',
           }}
         >
@@ -95,18 +83,20 @@ export default function GMCorner({ quote, image, scrollActivate = false, layout 
 
         {/* Byline -- three lines, right-aligned */}
         <div
+          className="gm-corner-byline"
           style={{
             position: 'absolute',
-            bottom: '7.9%',
-            right: '61.5%',
-            textAlign: 'right',
-            lineHeight: '1.4',
+            top: '1%',
+            left: '1%',
+            maxWidth: '46%',
+            textAlign: 'left',
+            lineHeight: '1.35',
             whiteSpace: 'nowrap',
           }}
         >
           <div style={{
             fontFamily: 'Cinzel, serif',
-            fontSize: '0.9rem',
+            fontSize: '0.78rem',
             fontWeight: 700,
             color: '#c9961a',
             letterSpacing: '0.05em',
@@ -134,13 +124,11 @@ export default function GMCorner({ quote, image, scrollActivate = false, layout 
         </div>
       </div>
 
-      {layout === 'fixed' && (
-        <style>{`
-          @media (max-width: 767px) {
-            .gm-corner-root { display: none !important; }
-          }
-        `}</style>
-      )}
+      <style>{`
+        @media (max-width: 767px) {
+          .gm-corner-root { display: none !important; }
+        }
+      `}</style>
     </>
   )
 }

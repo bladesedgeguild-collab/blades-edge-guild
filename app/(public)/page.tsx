@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic'
 
 import { CtaLoginPanel } from '@/components/landing/CtaLoginPanel'
+import { GuildChronicles } from '@/components/landing/GuildChronicles'
 import { GuildGallery } from '@/components/landing/GuildGallery'
 import { HeroSlideshow } from '@/components/landing/HeroSlideshow'
 import { LaunchCountdown } from '@/components/landing/LaunchCountdown'
@@ -10,7 +11,7 @@ import { createClient } from '@supabase/supabase-js'
 import GMCorner from '@/components/GMCorner'
 import { GUILD } from '@/lib/guild-config'
 import { HERO_SLIDES } from '@/lib/guild-scenes'
-import { activeSwornKeys, CURRENT_GUILDIE_COUNT, mergeHomepageRoster, ROSTER_AS_OF, splitSwornRoster, type SiteRosterChar } from '@/lib/homepage-roster'
+import { activeSwornKeys, mergeHomepageRoster, splitSwornRoster, type SiteRosterChar } from '@/lib/homepage-roster'
 import { preload } from 'react-dom'
 
 function SectionDivider() {
@@ -84,7 +85,7 @@ export default async function LandingPage() {
     race: c.race,
     professions: c.professions,
   }))
-  const { sworn, rest } = splitSwornRoster(rosterEntries, swornKeys)
+  const { sworn } = splitSwornRoster(rosterEntries, swornKeys)
 
   const opening = HERO_SLIDES[0]
   preload(opening.src, {
@@ -206,7 +207,7 @@ export default async function LandingPage() {
       </section>
 
       {/* ── Guildies ── */}
-      <section className="pt-24 pb-20 px-4" style={{ backgroundColor: '#1a1208', overflowX: 'clip' }}>
+      <section className="pt-24 pb-20 px-4" style={{ backgroundColor: '#1a1208' }}>
         <div className="max-w-6xl mx-auto">
 
           <div className="text-center mb-10">
@@ -224,38 +225,10 @@ export default async function LandingPage() {
             </p>
           </div>
 
-          <div className="text-center mb-8">
-            <p
-              style={{
-                fontFamily: "'Cinzel', serif",
-                fontSize: 'clamp(1.15rem, 2.6vw, 1.55rem)',
-                color: '#f0e6c8',
-                letterSpacing: '0.03em',
-                margin: 0,
-              }}
-            >
-              Founding Members of Blades Edge · {CURRENT_GUILDIE_COUNT} · updated as of {ROSTER_AS_OF}
-            </p>
-            <p
-              className="mt-2"
-              style={{
-                fontFamily: "'Cinzel', serif",
-                fontSize: 'clamp(1rem, 2.2vw, 1.25rem)',
-                color: '#c9961a',
-                margin: 0,
-              }}
-            >
-              Number of Members Sworn · {swornCount}
-            </p>
-          </div>
-
-          <RosterBoard sworn={sworn} rest={rest} />
+          <RosterBoard sworn={sworn} members={rosterEntries} swornCount={swornCount} />
 
           <GuildGallery />
-          <GMCorner
-            layout="inline"
-            quote="Thanks for coming to the guild website! I am currently working on it so let me know of issues!"
-          />
+          <GuildChronicles />
 
         </div>
       </section>
@@ -297,6 +270,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
+      <GMCorner scrollActivate quote="Thanks for coming to the guild website! I am currently working on it so let me know of issues!" />
     </div>
   )
 }

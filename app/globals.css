@@ -197,51 +197,101 @@
   .scroll-names-track { animation: none !important; }
 }
 
-/* Homepage roster: pills widened by about one name, columns in that side space. */
-.roster-board {
-  --roster-side: clamp(7.5rem, 8vw, 11rem);
+/* Homepage roster: widened pills, full-name columns outside them. */
+.roster-stage {
   display: grid;
-  grid-template-columns: var(--roster-side) minmax(0, 1fr) var(--roster-side);
-  gap: 12px;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: 18px 22px;
   align-items: stretch;
-  width: calc(100% + (var(--roster-side) * 2));
-  margin-left: calc(var(--roster-side) * -1);
-  margin-right: calc(var(--roster-side) * -1);
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  padding: 0 16px 8px;
+  box-sizing: border-box;
 }
 
-.roster-side {
-  min-width: 0;
-  padding: 8px 8px 0;
-  border-right: 1px solid rgba(61, 46, 21, 0.85);
-  background: linear-gradient(to right, rgba(26, 18, 8, 0.2), rgba(26, 18, 8, 0.72));
-}
-
-.roster-side-right {
-  border-right: 0;
-  border-left: 1px solid rgba(61, 46, 21, 0.85);
-  background: linear-gradient(to left, rgba(26, 18, 8, 0.2), rgba(26, 18, 8, 0.72));
-  text-align: right;
-}
-
-.roster-side-label {
-  margin: 0 0 8px;
-  font-family: 'Cinzel', serif;
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #c9961a;
-}
-
-.roster-side {
-  --scroll-names-height: 220px;
-}
-
-.roster-board-pills {
+.roster-pills {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   justify-content: center;
+}
+
+.roster-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.roster-meter-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+  font-family: 'Cinzel', serif;
+  font-size: clamp(0.78rem, 1.4vw, 0.95rem);
+  color: #f0e6c8;
+}
+
+.roster-meter-label span:last-child {
+  color: #c9961a;
+}
+
+.roster-meter-track {
+  height: 18px;
+  border-radius: 999px;
+  background: #2a2114;
+  border: 1px solid rgba(201, 150, 26, 0.45);
+  overflow: hidden;
+}
+
+.roster-meter-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8a6410, #e2b34a);
+  box-shadow: inset 0 0 0 1px rgba(255, 230, 160, 0.25);
+}
+
+.roster-col {
+  --scroll-names-height: 224px;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  max-width: none;
+  padding-top: 4px;
+}
+
+.roster-col-count {
+  margin: 0;
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 2.4rem;
+  line-height: 1;
+  color: #e2b34a;
+  text-shadow: 0 0 18px rgba(201, 150, 26, 0.45);
+}
+
+.roster-col-heading,
+.roster-col-sub {
+  margin: 4px 0 8px;
+  font-family: 'Cinzel', serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: #f0e6c8;
+  max-width: 18rem;
+}
+
+.roster-col-open .roster-col-heading,
+.roster-col-open .roster-col-sub,
+.roster-col-open .roster-col-count {
+  color: #8a7a5a;
+  text-shadow: none;
+}
+
+.roster-col-sub {
+  margin-top: 0;
+  text-transform: lowercase;
 }
 
 .roster-empty {
@@ -252,19 +302,15 @@
   color: #8a7a5a;
 }
 
-@media (max-width: 800px) {
-  .roster-board {
+@media (max-width: 1100px) {
+  .roster-stage {
+    grid-template-columns: 1fr;
     width: 100%;
     margin-left: 0;
-    margin-right: 0;
-    grid-template-columns: 1fr 1fr;
+    padding-inline: 0;
   }
-  .roster-board-pills {
-    grid-column: 1 / -1;
-    order: -1;
-  }
-  .roster-side {
-    --scroll-names-height: 160px;
+  .roster-col {
+    width: auto;
   }
 }
 
@@ -2800,8 +2846,6 @@ input[type=number] { -moz-appearance: textfield; }
 
 @media (max-width: 767px) {
   .gm-corner-root { display: none; }
-  /* Homepage gallery docks the portrait under the pictures, including on phones. */
-  .gm-corner-root.gm-corner-inline { display: block !important; }
 }
 
 /* ── LFG calendar badge: static on mobile so it sits above the dungeon title ── */
@@ -2916,17 +2960,37 @@ input[type=number] { -moz-appearance: textfield; }
 .guild-gallery {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 36px;
 }
 
-.guild-gallery figure,
 .guild-card {
   margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.guild-card-right,
+.guild-card-left {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(16rem, 0.7fr);
+  gap: 1.25rem 2rem;
+  align-items: center;
+}
+
+.guild-card-left {
+  grid-template-columns: minmax(16rem, 0.7fr) minmax(0, 1.45fr);
+}
+
+.guild-card-left .guild-compare { order: 2; }
+.guild-card-left figcaption { order: 1; }
+
+.guild-compare {
   border-radius: 10px;
   overflow: hidden;
   border: 1px solid rgba(201, 150, 26, 0.28);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
-  background: #0d0b07;
 }
 
 .guild-compare {
@@ -2984,32 +3048,216 @@ input[type=number] { -moz-appearance: textfield; }
 
 .guild-caption {
   margin: 0;
-  padding: 14px 16px 0;
+  padding: 0;
   font-family: 'Spectral', serif;
   font-style: italic;
-  font-size: 1.02rem;
+  font-size: 1.05rem;
   line-height: 1.55;
   color: #f0e6c8;
+  text-wrap: pretty;
+  background: transparent;
+}
+
+.guild-caption a {
+  color: #e2b34a;
+  text-underline-offset: 3px;
 }
 
 .guild-caption-hint {
-  margin: 0;
-  padding: 6px 16px 14px;
+  margin: 10px 0 0;
+  padding: 0;
   font-family: 'Cinzel', serif;
   font-size: 0.68rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #c9961a;
+  background: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .guild-compare-before { transition: none; }
 }
 
-.guild-gallery-pair {
+@media (max-width: 800px) {
+  .guild-card-right,
+  .guild-card-left {
+    display: flex;
+    flex-direction: column;
+  }
+  .guild-card-left .guild-compare,
+  .guild-card-left figcaption { order: 0; }
+}
+
+.guild-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  place-items: center;
+  padding: 24px;
+}
+
+.guild-viewer-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(8, 6, 3, 0.86);
+  cursor: pointer;
+}
+
+.guild-viewer-panel {
+  position: relative;
+  z-index: 1;
+  width: min(1100px, 100%);
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.guild-viewer-panel img {
+  width: 100%;
+  height: auto;
+  max-height: calc(100vh - 120px);
+  object-fit: contain;
+  background: #0d0b07;
+}
+
+.guild-viewer-choices {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.guild-viewer-choices button {
+  font-family: 'Cinzel', serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: #f0e6c8;
+  background: transparent;
+  border: 1px solid rgba(201, 150, 26, 0.45);
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+.guild-viewer-choices button.is-on {
+  background: #c9961a;
+  color: #1a1208;
+}
+
+.guild-chronicles {
+  margin-top: 56px;
+}
+
+.chronicle-kicker,
+.guild-chronicles > .chronicle-kicker {
+  font-family: 'Cinzel', serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #c9961a;
+  margin: 0 0 8px;
+}
+
+.guild-chronicles h2 {
+  font-family: 'Cinzel', serif;
+  color: #f0e6c8;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  margin: 0 0 8px;
+}
+
+.chronicle-lead,
+.chronicle-invite {
+  font-family: 'Spectral', serif;
+  font-style: italic;
+  color: #f0e6c8;
+  line-height: 1.55;
+}
+
+.chronicle {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
+  gap: 22px;
+  margin-top: 28px;
+  align-items: start;
+}
+
+.chronicle-frame {
+  position: relative;
+  padding-top: 56.25%;
+  background: #0d0b07;
+  border: 1px solid rgba(201, 150, 26, 0.28);
+}
+
+.chronicle-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.chronicle-quotes {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chronicle-quotes li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.chronicle-quotes button {
+  font-family: 'Cinzel', serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: #1a1208;
+  background: #c9961a;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.chronicle-quotes p,
+.chronicle-transcript p {
+  margin: 0 0 10px;
+  font-family: 'Spectral', serif;
+  color: #f0e6c8;
+  line-height: 1.5;
+}
+
+.chronicle-watch a {
+  font-family: 'Cinzel', serif;
+  color: #c9961a;
+  font-size: 0.78rem;
+}
+
+.chronicle-transcript {
+  max-height: 280px;
+  overflow: auto;
+  padding-right: 8px;
+  margin-top: 8px;
+}
+
+.chronicle-transcript-label {
+  font-family: 'Cinzel', serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  color: #c9961a;
+}
+
+@media (max-width: 800px) {
+  .chronicle { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 700px) {
