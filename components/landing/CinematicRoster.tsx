@@ -153,7 +153,7 @@ function RosterRow({
   const rowClass = `cinematic-row-${direction}-${variant}`
 
   return (
-    <div style={{ overflow: 'hidden', width: '100%', height: 68, display: 'flex', alignItems: 'center' }}>
+    <div className="roster-row-fade" style={{ overflow: 'hidden', width: '100%', height: 68, display: 'flex', alignItems: 'center' }}>
       <div
         className={rowClass}
         style={{

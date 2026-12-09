@@ -378,6 +378,12 @@
 }
 
 /* CinematicRoster row animation classes — duration driven by CSS variables above */
+/* Names fade out at the row edges instead of vanishing on a hard clip. */
+.roster-row-fade {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 140px, #000 calc(100% - 140px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 140px, #000 calc(100% - 140px), transparent);
+}
+
 .cinematic-row-left-active    { animation: scroll-left  var(--scroll-active-week) linear infinite; }
 .cinematic-row-right-active   { animation: scroll-right var(--scroll-active-week) linear infinite; }
 .cinematic-row-left-originals  { animation: scroll-left  var(--scroll-originals)   linear infinite; }
@@ -2935,7 +2941,8 @@ input[type=number] { -moz-appearance: textfield; }
   position: absolute;
   height: auto;
   max-width: none;
-  opacity: 0.2;
+  opacity: 0.34;
+  filter: blur(28px);
   pointer-events: none;
   z-index: 0;
   user-select: none;
