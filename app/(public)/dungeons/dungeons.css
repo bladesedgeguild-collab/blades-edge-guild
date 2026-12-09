@@ -1,8 +1,15 @@
 /* ── Dungeon Finder — /dungeons ── */
 
 .df-page {
+  position: relative;
   min-height: 100vh;
+  overflow-x: clip;
   background: var(--be-bg-0, #1a1208);
+}
+
+.df-page > .page-container {
+  position: relative;
+  z-index: 1;
 }
 
 .df-header {
@@ -355,9 +362,17 @@
 /* ── Dungeon Detail Page ── */
 
 .dd-page {
+  position: relative;
   min-height: 100vh;
+  overflow-x: clip;
   background: var(--be-bg-0, #1a1208);
   padding-bottom: 5rem;
+}
+
+.dd-page > .dd-hero,
+.dd-page > .dd-body {
+  position: relative;
+  z-index: 1;
 }
 
 /* Hero Bar */

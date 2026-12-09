@@ -2927,21 +2927,39 @@ input[type=number] { -moz-appearance: textfield; }
 
 .guild-brown {
   position: relative;
-  overflow: hidden;
+  /* Clip only the sliver that sits past the screen edge, so the page does not scroll sideways. */
+  overflow-x: clip;
 }
 
 .guild-watermark {
   position: absolute;
-  top: -6vh;
-  left: 50%;
-  width: 112vw;
-  max-width: none;
   height: auto;
-  transform: translateX(-50%);
+  max-width: none;
   opacity: 0.2;
   pointer-events: none;
   z-index: 0;
   user-select: none;
+}
+
+/* Top-left flourish. Just under half the screen. A little of the left edge sits past the screen. */
+.guild-watermark-home {
+  top: 0;
+  left: -1.6vw;
+  width: 48vw;
+}
+
+/* Right side of the dungeon list, below the scene banner, fully on the page. */
+.guild-watermark-dungeons {
+  top: 24rem;
+  right: 0;
+  width: 32vw;
+}
+
+/* Lower left of a dungeon page, clear of the title bar, fully on the page. */
+.guild-watermark-detail {
+  top: 22rem;
+  left: 0;
+  width: 38vw;
 }
 
 .guild-brown > .max-w-6xl {
@@ -3230,11 +3248,11 @@ input[type=number] { -moz-appearance: textfield; }
 .chronicle-dropcap::first-letter {
   font-family: 'Cinzel Decorative', serif;
   float: left;
-  font-size: 4.4rem;
-  line-height: 0.72;
+  font-size: 6.6rem;
+  line-height: 0.8;
   font-weight: 700;
   color: #c9961a;
-  padding: 0.06em 0.14em 0.02em 0;
+  padding-right: 0.12em;
 }
 
 .chronicle-quotes {

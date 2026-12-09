@@ -1,5 +1,6 @@
 import { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
+import { GuildWatermark } from '@/components/landing/GuildWatermark'
 import DungeonsClient from './DungeonsClient'
 import './dungeons.css'
 
@@ -33,6 +34,7 @@ export default async function DungeonsPage() {
 
   return (
     <div className="df-page">
+      <GuildWatermark place="dungeons" />
       <div className="page-container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
         <DungeonsClient playerLevel={playerLevel} />
       </div>
