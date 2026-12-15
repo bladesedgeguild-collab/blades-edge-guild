@@ -86,10 +86,6 @@ function median(sortedLevels: number[]): number {
   return Math.round(((sortedLevels[lower] + sortedLevels[upper]) / 2) * 10) / 10
 }
 
-function countAtOrAbove(chars: GuildRosterChar[], minLevel: number): number {
-  return chars.filter((c) => (c.level ?? 0) >= minLevel).length
-}
-
 function classTableRows(chars: GuildRosterChar[]): ClassTableRow[] {
   const levels = new Map<string, number[]>()
   const counts = new Map<string, number>()
@@ -191,11 +187,6 @@ export function computeGuildRosterSnapshot(chars: GuildRosterChar[]): GuildRoste
   const averageLevel = active.length > 0 ? Math.round((sum / active.length) * 10) / 10 : 0
 
   const b = ROSTER_BASELINE_NOV_11
-  const at20 = countAtOrAbove(active, 20)
-  const at30 = countAtOrAbove(active, 30)
-  const at40 = countAtOrAbove(active, 40)
-  const at50 = countAtOrAbove(active, 50)
-  const at60 = countAtOrAbove(active, 60)
   const medianVal = median(levels)
   const highest = levels.length > 0 ? levels[levels.length - 1] : 0
 
@@ -215,15 +206,6 @@ export function computeGuildRosterSnapshot(chars: GuildRosterChar[]): GuildRoste
       display: medianVal.toFixed(1),
       growth: formatGrowthDelta(b.medianLevel, medianVal, { decimals: 1 }),
     },
-    { label: 'Lv 20+', display: String(at20), growth: formatGrowthDelta(b.level20Plus, at20) },
-    {
-      label: 'Lv 30+',
-      display: String(at30),
-      growth: formatGrowthDelta(b.level30PlusApprox, at30, { baselineApprox: true }),
-    },
-    { label: 'Lv 40+', display: String(at40), growth: formatGrowthDelta(b.level40Plus, at40) },
-    { label: 'Lv 50+', display: String(at50), growth: formatGrowthDelta(b.level50Plus, at50) },
-    { label: 'Lv 60', display: String(at60), growth: formatGrowthDelta(b.level60, at60) },
     {
       label: 'Highest level',
       display: String(highest),

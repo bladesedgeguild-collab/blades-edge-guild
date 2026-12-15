@@ -1,6 +1,7 @@
 /** GRM customNote bracket tags and WoW profession skill IDs → display names. */
 
 const ABBR_TO_NAME: Record<string, string> = {
+  alc: 'Alchemy',
   alch: 'Alchemy',
   herb: 'Herbalism',
   mine: 'Mining',

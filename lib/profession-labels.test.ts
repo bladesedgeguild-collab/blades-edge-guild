@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { displayProfessionName, formatProfessionNames, professionsFromCustomNote } from './profession-labels'
+import { displayProfessionName, formatProfessionNames, professionsFromCustomNote } from '@/lib/profession-labels'
 
 describe('profession-labels', () => {
   it('parses GRM customNote brackets', () => {
@@ -9,6 +9,7 @@ describe('profession-labels', () => {
 
   it('expands stored abbreviations for display', () => {
     assert.equal(displayProfessionName('Alch'), 'Alchemy')
+    assert.equal(displayProfessionName('ALC'), 'Alchemy')
     assert.equal(displayProfessionName('Herbalism'), 'Herbalism')
   })
 

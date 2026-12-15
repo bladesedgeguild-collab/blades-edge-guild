@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { displayRace } from '@/lib/guild-config'
+import { formatProfessionNames } from '@/lib/profession-labels'
 
 const CLASS_COLORS: Record<string, string> = {
   MAGE: '#3fc7eb', PALADIN: '#f48cba', WARRIOR: '#c69b3a',
@@ -31,7 +32,7 @@ function NameChip({ char, trim = 'plain' }: { char: RosterChar; trim?: 'plain' |
 
   const primaryProfs = (char.professions ?? []).filter((p) => p.is_primary).slice(0, 2)
   const profText = primaryProfs.length > 0
-    ? primaryProfs.map((p) => p.name).join(' · ')
+    ? formatProfessionNames(primaryProfs)
     : 'No professions listed'
 
   const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {

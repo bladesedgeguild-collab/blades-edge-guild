@@ -176,7 +176,7 @@ function applyFilter<T extends AnyChar>(list: T[], sort: SortKey, filter: string
     case 'class':      return list.filter(c => c.class === filter)
     case 'race':       return list.filter(c => displayRace(c.race) === filter)
     case 'rank':       return list.filter(c => c.rank_name && displayRank(c.rank_name) === filter)
-    case 'profession': return list.filter(c => c.professions?.some(p => p.name === filter))
+    case 'profession': return list.filter(c => c.professions?.some(p => displayProfessionName(p.name) === filter))
     default:           return list
   }
 }
