@@ -23,6 +23,7 @@ type DiffResult = {
 type ApplyResult = {
   added: number
   updated: number
+  unchanged?: number
   flaggedLeft?: number
   errors: string[]
   warnings?: string[]
@@ -463,7 +464,9 @@ export function OfficersClient() {
         {step === 'done' && applyResult && (
           <div style={cardStyle}>
             <p style={{ fontFamily: "'Cinzel', serif", color: '#1aff6e', fontSize: '1rem', marginBottom: '0.75rem' }}>
-              Import complete. {applyResult.added} added, {applyResult.updated} updated{applyResult.flaggedLeft ? `, ${applyResult.flaggedLeft} marked as left` : ''}.
+              Import complete. {applyResult.added} added, {applyResult.updated} updated
+              {(applyResult.unchanged ?? 0) > 0 ? `, ${applyResult.unchanged} unchanged` : ''}
+              {applyResult.flaggedLeft ? `, ${applyResult.flaggedLeft} marked as left` : ''}.
             </p>
             {applyResult.errors.length > 0 && (
               <details style={{ marginBottom: '0.75rem' }}>

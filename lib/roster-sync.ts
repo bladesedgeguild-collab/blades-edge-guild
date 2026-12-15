@@ -59,29 +59,51 @@ export function normalizeUploaded(list: UploadedChar[]): UploadedChar[] {
   return out
 }
 
-type Named = { id: string; name: string; last_name: string | null; guid?: string | null }
+type Named = { id: string; name: string; last_name: string | null; realm: string; guid?: string | null }
 
 export type MatchResult<T> =
   | { kind: 'guid'; row: T }
+  | { kind: 'name_realm'; row: T }
   | { kind: 'name'; row: T }
   | { kind: 'none' }
   | { kind: 'conflict'; reason: string }
 
 /**
+ * Key for the characters (name, realm) unique constraint: NFC-trimmed, then the
+ * same case fold as identityKey on the first-name column and on realm.
+ */
+export function nameRealmKey(name: string, realm: string): string {
+  const n = name.normalize('NFC').trim()
+  const r = realm.normalize('NFC').trim()
+  return `${n.toUpperCase().toLowerCase().normalize('NFC')}\0${r.toUpperCase().toLowerCase().normalize('NFC')}`
+}
+
+/**
  * Index DB characters for matching.
  * 1. GUID first. A GUID match wins even if the name changed.
- * 2. Otherwise an exact identity-key match on first + last name, only when
- *    exactly one row has that full name. A row that already carries a different
- *    GUID is a different character.
+ * 2. Otherwise the (name, realm) pair the unique constraint uses (includes
+ *    rows with left_guild_at set). A different GUID still matches the same row.
+ * 3. Otherwise an exact identity-key match on first + last name, when exactly
+ *    one row has that full name.
+ * 4. Legacy: a unique first name when the site row has no last name.
  */
-export function buildMatcher<T extends Named>(dbChars: T[]) {
+export function buildMatcher<T extends Named>(dbChars: T[], syncRealm: string) {
   const byGuid = new Map<string, T>()
+  const byNameRealm = new Map<string, T[]>()
   const byFull = new Map<string, T[]>()
+  const byFirstOnly = new Map<string, T[]>()
+  const uploadRealm = syncRealm
   for (const c of dbChars) {
     const g = cleanGuid(c.guid)
     if (g) byGuid.set(g, c)
+    const nrk = nameRealmKey(c.name, c.realm)
+    byNameRealm.set(nrk, [...(byNameRealm.get(nrk) ?? []), c])
     const k = identityKey(c.name, c.last_name)
     byFull.set(k, [...(byFull.get(k) ?? []), c])
+    if (!c.last_name?.trim()) {
+      const fk = identityKey(c.name, null)
+      byFirstOnly.set(fk, [...(byFirstOnly.get(fk) ?? []), c])
+    }
   }
   return (uc: UploadedChar): MatchResult<T> => {
     const g = cleanGuid(uc.guid)
@@ -89,16 +111,21 @@ export function buildMatcher<T extends Named>(dbChars: T[]) {
       const hit = byGuid.get(g)
       if (hit) return { kind: 'guid', row: hit }
     }
+    const nrHits = byNameRealm.get(nameRealmKey(uc.name, uploadRealm)) ?? []
+    if (nrHits.length > 1) {
+      return { kind: 'conflict', reason: 'more than one site row has this first name on this ruleset' }
+    }
+    if (nrHits.length === 1) return { kind: 'name_realm', row: nrHits[0] }
+
     const named = byFull.get(identityKey(uc.name, uc.last_name)) ?? []
     if (named.length > 1) return { kind: 'conflict', reason: 'more than one site row has this name' }
-    if (named.length === 1) {
-      const row = named[0]
-      const rowGuid = cleanGuid(row.guid)
-      if (rowGuid && g && rowGuid !== g) {
-        return { kind: 'conflict', reason: 'a different character with this name is already on the site' }
-      }
-      return { kind: 'name', row }
+    if (named.length === 1) return { kind: 'name', row: named[0] }
+
+    const firstOnly = byFirstOnly.get(identityKey(uc.name, null)) ?? []
+    if (firstOnly.length > 1) {
+      return { kind: 'conflict', reason: 'more than one legacy site row shares this first name' }
     }
+    if (firstOnly.length === 1) return { kind: 'name', row: firstOnly[0] }
     return { kind: 'none' }
   }
 }
@@ -191,7 +218,8 @@ export function rosterUpdateFields(uc: UploadedChar, match: ExistingRow): Record
   const sex = normaliseSex(uc.sex)
   if (sex) updateData.sex = sex
   const guid = cleanGuid(uc.guid)
-  if (guid && !cleanGuid(match.guid)) updateData.guid = guid
+  const rowGuid = cleanGuid(match.guid)
+  if (guid && rowGuid !== guid) updateData.guid = guid
   // Back in the guild: clear the departed flag.
   if (match.left_guild_at) updateData.left_guild_at = null
   return updateData
@@ -218,12 +246,13 @@ export function rosterWritePlan(
 
 /** Columns the sync planner reads. No note, no last_zone. */
 export const ROSTER_SYNC_COLUMNS =
-  'id, name, last_name, guid, class, race, sex, level, rank_index, rank_name, last_online_days, imported_from_grm, claimed_by, left_guild_at'
+  'id, name, last_name, realm, guid, class, race, sex, level, rank_index, rank_name, last_online_days, imported_from_grm, claimed_by, left_guild_at'
 
 export type SyncDbRow = {
   id: string
   name: string
   last_name: string | null
+  realm: string
   guid: string | null
   class: string
   race: string | null
@@ -239,8 +268,10 @@ export type SyncDbRow = {
 
 export type SyncPlan = {
   inserts: { name: string; fields: Record<string, unknown>; warning: string | null; uc: UploadedChar }[]
-  updates: { id: string; name: string; matchedBy: 'guid' | 'name'; changes: string[]; fields: Record<string, unknown>; warning: string | null; uc: UploadedChar }[]
+  updates: { id: string; name: string; matchedBy: 'guid' | 'name_realm' | 'name'; changes: string[]; fields: Record<string, unknown>; warning: string | null; uc: UploadedChar }[]
   unchanged: number
+  /** Every upload row that matched an existing row, for profession refresh even when facts are unchanged. */
+  matchedProfessions: { id: string; uc: UploadedChar }[]
   renames: { id: string; from: string; to: string }[]
   /** GRM rows on the site that are missing from a full upload. Flagged, never deleted. */
   leaving: { id: string; name: string; claimed: boolean }[]
@@ -258,7 +289,7 @@ export type SyncPlan = {
  */
 export function planRosterSync(uploadedRaw: UploadedChar[], dbChars: SyncDbRow[], realm: string): SyncPlan {
   const plan: SyncPlan = {
-    inserts: [], updates: [], unchanged: 0, renames: [], leaving: [], notInGrm: [],
+    inserts: [], updates: [], unchanged: 0, matchedProfessions: [], renames: [], leaving: [], notInGrm: [],
     conflicts: [], duplicates: [], leaveFlagBlocked: null,
   }
 
@@ -278,7 +309,7 @@ export function planRosterSync(uploadedRaw: UploadedChar[], dbChars: SyncDbRow[]
     uploaded.push(uc)
   }
 
-  const findMatch = buildMatcher(dbChars)
+  const findMatch = buildMatcher(dbChars, realm)
   const matchedIds = new Set<string>()
 
   for (const uc of uploaded) {
@@ -299,6 +330,7 @@ export function planRosterSync(uploadedRaw: UploadedChar[], dbChars: SyncDbRow[]
       continue
     }
     matchedIds.add(row.id)
+    plan.matchedProfessions.push({ id: row.id, uc })
     const current = fullName(row.name, row.last_name)
     if (m.kind === 'guid' && identityKey(row.name, row.last_name) !== identityKey(uc.name, uc.last_name)) {
       plan.renames.push({ id: row.id, from: current, to: label })
