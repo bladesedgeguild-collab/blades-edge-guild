@@ -1,14 +1,11 @@
-import { isCurrentGuildMember } from '@/lib/homepage-roster'
-
 /**
- * Someone who left stays able to log in, and stays off public lists, until
- * they are in the current guild again. A login then clears the departed flag.
- * This check never deletes a character and never marks anyone inactive.
+ * Departed members are reactivated when they reappear in a GRM roster upload
+ * (see rosterUpdateFields). Login alone does not clear left_guild_at.
  */
 export function shouldReactivateOnLogin(
-  name: string | null | undefined,
-  lastName: string | null | undefined,
-  leftGuildAt: string | null | undefined,
+  _name: string | null | undefined,
+  _lastName: string | null | undefined,
+  _leftGuildAt: string | null | undefined,
 ): boolean {
-  return Boolean(leftGuildAt) && isCurrentGuildMember(name, lastName)
+  return false
 }

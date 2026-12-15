@@ -91,15 +91,16 @@ describe('roster sync planner', () => {
     assert.ok(plan.leaveFlagBlocked)
   })
 
-  it('reports a new character whose first name is already taken instead of failing the insert', () => {
+  it('inserts a new row when first names match but full names differ', () => {
     const db = [row({ id: 'a', name: 'Kaus', last_name: 'Taine' })]
     const up = normalizeUploaded([
-      { name: 'Kaus Taine', class: 'MAGE', level: 10 },
-      { name: 'Kaus Other', class: 'MAGE', level: 10 },
+      { name: 'Kaus Taine', class: 'MAGE', level: 10, rank_index: 7, rank_name: 'Fresh Recruit' },
+      { name: 'Kaus', last_name: 'Other', class: 'MAGE', level: 10, rank_index: 7, rank_name: 'Fresh Recruit' },
     ])
     const plan = planRosterSync(up, db, 'Roleplaying')
-    assert.equal(plan.inserts.length, 0)
-    assert.equal(plan.conflicts.length, 1)
+    assert.equal(plan.inserts.length, 1)
+    assert.equal(plan.inserts[0].name, 'Kaus Other')
+    assert.equal(plan.conflicts.length, 0)
   })
 
   it('clears the departed flag when a character comes back', () => {

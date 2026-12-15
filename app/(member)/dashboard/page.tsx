@@ -7,8 +7,6 @@ import LFGMiniBox from '@/components/LFGMiniBox'
 import CampaignBanner from '@/components/CampaignBanner'
 import { GUILD, displayRace } from '@/lib/guild-config'
 import { fullName } from '@/lib/names'
-import { isCurrentGuildMember } from '@/lib/homepage-roster'
-
 type MainChar = {
   id: string
   last_name?: string | null
@@ -126,9 +124,9 @@ export default async function DashboardPage() {
     .map((account) => account.claimed_character_id)
     .filter((id): id is string => typeof id === 'string' && id.length > 0)
   const { data: swornChars } = swornIds.length > 0
-    ? await adminDb.from('characters').select('name, last_name').in('id', swornIds)
-    : { data: [] as { name: string; last_name: string | null }[] }
-  const guildieCount = (swornChars ?? []).filter((character) => isCurrentGuildMember(character.name, character.last_name)).length
+    ? await adminDb.from('characters').select('name, last_name, left_guild_at').in('id', swornIds)
+    : { data: [] as { name: string; last_name: string | null; left_guild_at: string | null }[] }
+  const guildieCount = (swornChars ?? []).filter((character) => !character.left_guild_at).length
 
   // Feed: service role bypasses RLS for cross-user read
   const { data: feedUsers } = await adminDb
@@ -142,13 +140,13 @@ export default async function DashboardPage() {
     .map(u => u.claimed_character_id)
     .filter((id): id is string => id !== null)
 
-  const feedCharMap: Record<string, { class: string; name: string; last_name: string | null }> = {}
+  const feedCharMap: Record<string, { class: string; name: string; last_name: string | null; left_guild_at: string | null }> = {}
   if (charIds.length > 0) {
     const { data: feedCharData } = await adminDb
       .from('characters')
-      .select('id, class, name, last_name')
+      .select('id, class, name, last_name, left_guild_at')
       .in('id', charIds)
-    for (const c of (feedCharData ?? []) as { id: string; class: string; name: string; last_name: string | null }[]) {
+    for (const c of (feedCharData ?? []) as { id: string; class: string; name: string; last_name: string | null; left_guild_at: string | null }[]) {
       feedCharMap[c.id] = c
     }
   }
@@ -157,7 +155,7 @@ export default async function DashboardPage() {
     ...((feedUsers ?? []) as { id: string; display_name: string | null; updated_at: string; claimed_character_id: string | null }[])
       .filter((u) => {
         const char = u.claimed_character_id ? feedCharMap[u.claimed_character_id] : null
-        return char ? isCurrentGuildMember(char.name, char.last_name) : false
+        return char ? !char.left_guild_at : false
       })
       .map(u => {
       const char = u.claimed_character_id ? feedCharMap[u.claimed_character_id] : null

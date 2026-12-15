@@ -42,11 +42,6 @@ export function identityKey(first: string | null | undefined, last?: string | nu
     .trim()
 }
 
-/** First name only, folded the same way. The table is unique on (name, realm). */
-export function firstNameKey(first: string | null | undefined): string {
-  return identityKey(first, null)
-}
-
 /** Make sure every uploaded row has a separate first + last name and a clean GUID. */
 export function normalizeUploaded(list: UploadedChar[]): UploadedChar[] {
   const out: UploadedChar[] = []
@@ -75,24 +70,18 @@ export type MatchResult<T> =
 /**
  * Index DB characters for matching.
  * 1. GUID first. A GUID match wins even if the name changed.
- * 2. Otherwise an exact identity-key match on first + last name, only against
- *    rows that have no GUID yet, and only when exactly one row has that name.
- *    A row that already carries a different GUID is a different character.
- * 3. Legacy rows stored without a last name match on a unique first name.
+ * 2. Otherwise an exact identity-key match on first + last name, only when
+ *    exactly one row has that full name. A row that already carries a different
+ *    GUID is a different character.
  */
 export function buildMatcher<T extends Named>(dbChars: T[]) {
   const byGuid = new Map<string, T>()
   const byFull = new Map<string, T[]>()
-  const byFirstNoLast = new Map<string, T[]>()
   for (const c of dbChars) {
     const g = cleanGuid(c.guid)
     if (g) byGuid.set(g, c)
     const k = identityKey(c.name, c.last_name)
     byFull.set(k, [...(byFull.get(k) ?? []), c])
-    if (!c.last_name) {
-      const f = firstNameKey(c.name)
-      byFirstNoLast.set(f, [...(byFirstNoLast.get(f) ?? []), c])
-    }
   }
   return (uc: UploadedChar): MatchResult<T> => {
     const g = cleanGuid(uc.guid)
@@ -109,10 +98,6 @@ export function buildMatcher<T extends Named>(dbChars: T[]) {
         return { kind: 'conflict', reason: 'a different character with this name is already on the site' }
       }
       return { kind: 'name', row }
-    }
-    if (uc.last_name) {
-      const firsts = (byFirstNoLast.get(firstNameKey(uc.name)) ?? []).filter((c) => !cleanGuid(c.guid))
-      if (firsts.length === 1) return { kind: 'name', row: firsts[0] }
     }
     return { kind: 'none' }
   }
@@ -295,8 +280,6 @@ export function planRosterSync(uploadedRaw: UploadedChar[], dbChars: SyncDbRow[]
 
   const findMatch = buildMatcher(dbChars)
   const matchedIds = new Set<string>()
-  const takenFirst = new Map<string, string>()
-  for (const c of dbChars) takenFirst.set(firstNameKey(c.name), c.id)
 
   for (const uc of uploaded) {
     const m = findMatch(uc)
@@ -306,12 +289,6 @@ export function planRosterSync(uploadedRaw: UploadedChar[], dbChars: SyncDbRow[]
       continue
     }
     if (m.kind === 'none') {
-      const fk = firstNameKey(uc.name)
-      if (takenFirst.has(fk)) {
-        plan.conflicts.push({ name: label, reason: 'first name already used by another site row (the table is unique on first name)' })
-        continue
-      }
-      takenFirst.set(fk, 'new')
       const p = rosterWritePlan(uc, realm, null)
       plan.inserts.push({ name: label, fields: p.fields, warning: p.warning, uc })
       continue
