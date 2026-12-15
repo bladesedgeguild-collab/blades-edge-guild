@@ -34,26 +34,26 @@ describe('roster sync planner', () => {
     for (const k of FORBIDDEN) assert.equal(Object.hasOwn(plan.updates[0].fields, k), false, k)
   })
 
-  it('updates name+realm match when upload GUID differs, keeping the claim', () => {
+  it('updates full-name match when upload GUID differs, keeping the claim', () => {
     const db = [row({ id: 'a', name: 'Aria', last_name: 'Dawn', guid: 'Player-6928-0000000C', claimed_by: 'u1' })]
     const up = normalizeUploaded([{ name: 'Aria', last_name: 'Dawn', guid: 'Player-7055-0000000D', class: 'MAGE', level: 10, rank_index: 7, rank_name: 'Fresh Recruit' }])
     const plan = planRosterSync(up, db, 'Roleplaying')
     assert.equal(plan.inserts.length, 0)
     assert.equal(plan.conflicts.length, 0)
     assert.equal(plan.updates.length, 1)
-    assert.equal(plan.updates[0].matchedBy, 'name_realm')
+    assert.equal(plan.updates[0].matchedBy, 'name')
     assert.equal(plan.updates[0].fields.guid, 'Player-7055-0000000D')
     for (const k of FORBIDDEN) assert.equal(Object.hasOwn(plan.updates[0].fields, k), false, k)
   })
 
-  it('matches by first name+ruleset when the site row has no last name yet', () => {
-    const db = [row({ id: 'a', name: 'Madambee', last_name: null })]
+  it('matches legacy rows when the full name is stored in name with no last_name', () => {
+    const db = [row({ id: 'a', name: 'Madambee Blackthorn', last_name: null })]
     const up = normalizeUploaded([{ name: 'Madambee', last_name: 'Blackthorn', class: 'MAGE', level: 12, rank_index: 7, rank_name: 'Fresh Recruit' }])
     const plan = planRosterSync(up, db, 'Roleplaying')
     assert.equal(plan.inserts.length, 0)
     assert.equal(plan.conflicts.length, 0)
     assert.equal(plan.updates.length, 1)
-    assert.equal(plan.updates[0].matchedBy, 'name_realm')
+    assert.equal(plan.updates[0].matchedBy, 'name')
     assert.equal(plan.updates[0].fields.last_name, 'Blackthorn')
     assert.equal(plan.updates[0].fields.level, 12)
   })
@@ -106,16 +106,26 @@ describe('roster sync planner', () => {
     assert.ok(plan.leaveFlagBlocked)
   })
 
-  it('never inserts a second row for the same first name+ruleset', () => {
-    const db = [row({ id: 'a', name: 'Kaus', last_name: 'Taine' })]
+  it('inserts separate rows when first names match but full names differ', () => {
+    const db = [row({ id: 'a', name: 'Crow', last_name: 'Darkwing' })]
     const up = normalizeUploaded([
-      { name: 'Kaus Taine', class: 'MAGE', level: 10, rank_index: 7, rank_name: 'Fresh Recruit' },
-      { name: 'Kaus', last_name: 'Other', class: 'MAGE', level: 10, rank_index: 7, rank_name: 'Fresh Recruit' },
+      { name: 'Crow', last_name: 'Darkwing', class: 'MAGE', level: 10, rank_index: 7, rank_name: 'Fresh Recruit' },
+      { name: 'Crow', last_name: 'Siriuswing', class: 'DRUID', level: 10, rank_index: 7, rank_name: 'Fresh Recruit' },
     ])
     const plan = planRosterSync(up, db, 'Roleplaying')
-    assert.equal(plan.inserts.length, 0)
-    assert.equal(plan.conflicts.length, 1)
-    assert.ok(plan.conflicts[0].reason.includes('already matched'))
+    assert.equal(plan.unchanged, 1)
+    assert.equal(plan.inserts.length, 1)
+    assert.equal(plan.inserts[0].name, 'Crow Siriuswing')
+    assert.equal(plan.conflicts.length, 0)
+  })
+
+  it('counts unchanged matches without planning a facts update', () => {
+    const db = [row({ id: 'a', name: 'Quiet', last_name: 'Member', class: 'MAGE', level: 10, rank_index: 7, rank_name: 'Fresh Recruit' })]
+    const up = normalizeUploaded([{ name: 'Quiet', last_name: 'Member', class: 'MAGE', level: 10, rank_index: 7, rank_name: 'Fresh Recruit' }])
+    const plan = planRosterSync(up, db, 'Roleplaying')
+    assert.equal(plan.updates.length, 0)
+    assert.equal(plan.unchanged, 1)
+    assert.equal(plan.matchedProfessions.length, 1)
   })
 
   it('clears the departed flag when a character comes back', () => {

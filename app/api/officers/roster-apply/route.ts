@@ -15,7 +15,7 @@ import {
 
 /**
  * Apply a GRM roster upload. Same planner as the preview.
- * - Matches by GUID, then (name, ruleset), then normalized full name.
+ * - Matches by GUID, then normalized first + last + ruleset.
  * - Never deletes a character. Departed GRM rows get left_guild_at instead.
  * - Never writes note, last_zone, claimed_by, claimed_at, user_id, is_main,
  *   realm (on updates) or hide_from_roster. Rank grants no site privileges.
@@ -65,10 +65,21 @@ export async function POST(request: NextRequest) {
   let updated = 0
   let flaggedLeft = 0
 
+  const rosterInsertError = (charName: string, error: { code?: string; message?: string }) => {
+    if (
+      error.code === '23505' &&
+      (error.message?.includes('characters_name_realm_key') ||
+        error.message?.includes('characters_name_last_name_realm_key'))
+    ) {
+      return `${charName}: duplicate name on this ruleset (${error.message}). Run scripts/fix-character-name-key.sql in Supabase first.`
+    }
+    return `${charName}: ${error.message}`
+  }
+
   for (const ins of plan.inserts) {
     if (ins.warning) warnings.push(`${ins.name}: ${ins.warning}`)
     const { data: inserted, error } = await admin.from('characters').insert(ins.fields).select('id').single()
-    if (error) { errors.push(`${ins.name}: ${error.message}`); continue }
+    if (error) { errors.push(rosterInsertError(ins.name, error)); continue }
     professionTargets.push({ id: inserted.id, uc: ins.uc })
     added++
   }
