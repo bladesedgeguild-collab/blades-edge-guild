@@ -71,6 +71,11 @@ export function getNextGuildEvent(now: Date = new Date()): UpcomingEvent | null 
   return getUpcomingEvents(now).find((e) => e.isGuildEvent) ?? null
 }
 
+/** Guild-run events with detail pages (e.g. Secret Santa), soonest first. */
+export function getGuildEvents(now: Date = new Date()): UpcomingEvent[] {
+  return getUpcomingEvents(now).filter((e) => e.isGuildEvent)
+}
+
 /** Featured hero panel — Guildie Secret Santa until rotation adds more cards. */
 export function getFeaturedHallEvent(now: Date = new Date()): UpcomingEvent | null {
   const santa = EVENTS.find((e) => e.id === 'secret-santa')

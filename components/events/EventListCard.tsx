@@ -1,0 +1,168 @@
+import type { CSSProperties } from 'react'
+import Link from 'next/link'
+import type { UpcomingEvent } from '@/lib/upcoming-events'
+import { GUILD_SCENES } from '@/lib/guild-scenes'
+
+const eyebrow: CSSProperties = {
+  fontFamily: 'var(--be-font-display)',
+  fontSize: '0.7rem',
+  letterSpacing: '0.18em',
+  textTransform: 'uppercase',
+  margin: '0 0 12px',
+}
+
+const shell: CSSProperties = {
+  background: 'rgba(26,18,8,0.6)',
+  border: '1px solid rgba(61,46,21,0.5)',
+  borderRadius: 4,
+  minHeight: 260,
+  position: 'relative',
+  overflow: 'hidden',
+  width: '100%',
+}
+
+type EventListCardProps = {
+  event?: UpcomingEvent
+  empty?: boolean
+  buttonHref?: string
+  buttonLabel?: string
+}
+
+export function EventListCard({ event, empty, buttonHref, buttonLabel }: EventListCardProps) {
+  const bg = GUILD_SCENES.guildies.src
+
+  if (empty) {
+    return (
+      <div style={{ ...shell, borderColor: 'rgba(61,46,21,0.35)', background: 'rgba(20,14,6,0.5)' }}>
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'linear-gradient(135deg, rgba(12,10,6,0.92) 0%, rgba(30,22,10,0.75) 100%)',
+          }}
+        />
+        <div style={{ position: 'relative', zIndex: 1, padding: 28, display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: 260 }}>
+          <p style={{ ...eyebrow, color: 'rgba(201,150,26,0.45)' }}>Guild events</p>
+          <h2
+            style={{
+              fontFamily: 'var(--be-font-display)',
+              fontSize: '1.35rem',
+              color: 'rgba(201,150,26,0.55)',
+              margin: '0 0 10px',
+              lineHeight: 1.3,
+              textWrap: 'balance',
+            }}
+          >
+            No events planned right now, but more are coming soon.
+          </h2>
+        </div>
+      </div>
+    )
+  }
+
+  if (!event) return null
+
+  const href = buttonHref ?? event.href
+  const label = buttonLabel ?? 'Sign up / Details'
+
+  return (
+    <div style={shell}>
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          backgroundImage: `url('${bg}')`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background:
+            'linear-gradient(95deg, rgba(10,8,5,0.95) 0%, rgba(10,8,5,0.82) 42%, rgba(10,8,5,0.45) 72%, rgba(10,8,5,0.2) 100%)',
+          zIndex: 1,
+        }}
+      />
+      <div
+        className="campaign-banner-content"
+        style={{ position: 'absolute', bottom: 0, left: 0, right: '18%', padding: 24, zIndex: 2 }}
+      >
+        <p style={{ ...eyebrow, color: 'var(--be-gold)' }}>Guild event</p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
+          <span
+            style={{
+              fontFamily: 'var(--be-font-display)',
+              fontSize: '0.58rem',
+              letterSpacing: '0.14em',
+              textTransform: 'uppercase',
+              color: '#0d0b07',
+              backgroundColor: 'var(--be-gold)',
+              padding: '3px 10px',
+              borderRadius: 2,
+            }}
+          >
+            Guild Event
+          </span>
+          <p
+            style={{
+              margin: 0,
+              fontFamily: 'var(--be-font-display)',
+              fontSize: '0.72rem',
+              letterSpacing: '0.06em',
+              color: 'rgba(201,150,26,0.9)',
+            }}
+          >
+            {event.scheduleLabel}
+            {event.id === 'secret-santa' ? ' · 6 PM server time' : ''}
+          </p>
+        </div>
+        <h2
+          style={{
+            fontFamily: "'Cinzel Decorative', serif",
+            fontSize: '1.65rem',
+            color: '#f0e6c8',
+            margin: '0 0 10px',
+            lineHeight: 1.2,
+            textWrap: 'balance',
+          }}
+        >
+          {event.title}
+        </h2>
+        {event.blurb && (
+          <p
+            style={{
+              fontFamily: "'Spectral', serif",
+              fontSize: '0.95rem',
+              color: 'rgba(240,230,200,0.82)',
+              margin: '0 0 18px',
+              lineHeight: 1.5,
+              textWrap: 'pretty',
+            }}
+          >
+            {event.blurb}
+          </p>
+        )}
+        {href && (
+          <Link
+            href={href}
+            style={{
+              padding: '9px 22px',
+              backgroundColor: 'var(--be-gold)',
+              color: '#0d0b07',
+              borderRadius: 'var(--be-radius)',
+              fontFamily: 'var(--be-font-display)',
+              fontSize: '0.72rem',
+              letterSpacing: '0.08em',
+              textDecoration: 'none',
+              display: 'inline-block',
+            }}
+          >
+            {label}
+          </Link>
+        )}
+      </div>
+    </div>
+  )
+}
