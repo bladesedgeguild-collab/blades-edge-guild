@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { ClassCountGrid, ClassNameCountColumns } from '@/components/roster/ClassCountGrid'
 import { LevelBandGrid } from '@/components/roster/LevelBandGrid'
+import { GUILDIES_LEVEL_COUNT_FONT_SIZE } from '@/components/roster/roster-stat-tokens'
 import { formatClassLabel, type GuildRosterSnapshot } from '@/lib/guild-roster-snapshot'
 import { computeRosterBreakdown } from '@/lib/roster-stats'
 import { ROSTER_BASELINE_NOV_11 } from '@/lib/roster-baseline'
@@ -81,10 +82,19 @@ export function GuildiesRosterStatistics({
 
           <div className="guildies-level-inline" style={{ marginTop: 8, marginBottom: 8 }}>
             <p style={{ ...sectionLabel, margin: 0, flexShrink: 0, alignSelf: 'center' }}>By level</p>
-            <LevelBandGrid bands={breakdown.levels} className="level-band-grid" />
+            <LevelBandGrid
+              bands={breakdown.levels}
+              className="level-band-grid"
+              countFontSize={GUILDIES_LEVEL_COUNT_FONT_SIZE}
+            />
           </div>
 
-          <p style={{ ...sectionLabel, marginTop: 4 }}>Level 40+ class spread</p>
+          <p
+            className="guildies-spread40-heading"
+            style={{ ...sectionLabel, marginTop: 4, fontSize: '0.689rem' }}
+          >
+            Level 40+ class spread
+          </p>
           <ClassNameCountColumns
             className="guildies-spread40-grid"
             items={snapshot.classSpread40.map((c) => ({
@@ -93,8 +103,8 @@ export function GuildiesRosterStatistics({
               count: c.count,
               color: CLASS_COLORS[c.className] ?? '#c9961a',
             }))}
-            nameFontSize="0.58rem"
-            countFontSize="0.58rem"
+            nameFontSize="0.62rem"
+            countFontSize="0.653rem"
           />
           {snapshot.wantedNote40 && (
             <p style={{ ...bodyText, marginTop: 4, fontStyle: 'italic', color: 'var(--be-portal)', fontSize: '0.78rem' }}>

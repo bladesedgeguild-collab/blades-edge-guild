@@ -7,7 +7,7 @@ import type { Dungeon, DungeonContinent } from '@/data/dungeons/types'
 import LFGMiniBox from '@/components/LFGMiniBox'
 import { GUILD } from '@/lib/guild-config'
 import { GUILD_SCENES } from '@/lib/guild-scenes'
-import { levelFit, levelFitLabel, type LevelFit } from '@/lib/level-fit'
+import { dungeonMobsMostlyGray, isYourLevelDungeon, levelFit, levelFitLabel, type LevelFit } from '@/lib/level-fit'
 import './dungeons.css'
 
 type Continent = 'All' | DungeonContinent
@@ -37,7 +37,7 @@ export default function DungeonsClient({ playerLevel, mainName }: Props) {
     .filter(dungeon => kind === 'All' || dungeon.instanceType === kind)
     .filter(dungeon => {
       if (!showOnlyMyLevel) return true
-      return levelFit(dungeon, effectiveLevel) === 'active'
+      return isYourLevelDungeon(dungeon, effectiveLevel)
     })
 
   return (
@@ -154,8 +154,11 @@ export default function DungeonsClient({ playerLevel, mainName }: Props) {
 }
 
 function DungeonCard({ dungeon, level }: { dungeon: Dungeon; level: number }) {
-  const status: LevelFit = levelFit(dungeon, level)
-  const label = levelFitLabel(status, dungeon)
+  const baseStatus: LevelFit = levelFit(dungeon, level)
+  const grayed =
+    baseStatus === 'active' && dungeonMobsMostlyGray(dungeon, level)
+  const status: LevelFit = grayed ? 'outleveled' : baseStatus
+  const label = levelFitLabel(baseStatus, dungeon)
   const opens = opensOnLabel(dungeon)
   return (
     <Link href={`/dungeons/${dungeon.id}`} className="df-card-link">

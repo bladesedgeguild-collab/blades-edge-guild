@@ -1,10 +1,12 @@
 import { Metadata } from 'next'
+import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { EventSuggestionBox } from '@/components/events/EventSuggestionBox'
 import { OfficerSantaTable } from '@/components/events/OfficerEventsPanels'
+import { SecretSantaMemberRoster } from '@/components/events/SecretSantaMemberRoster'
 import { SecretSantaSignupForm, type MySantaSignup } from '@/components/events/SecretSantaSignupForm'
-import { fetchOfficerSecretSantaRows, fetchPublicSecretSantaSignups } from '@/lib/events-data'
+import { fetchMemberSecretSantaRoster, fetchOfficerSecretSantaRows } from '@/lib/events-data'
 import { isOfficerRole } from '@/lib/officer'
 import { isSecretSantaSignupOpen, isUsersActiveCharacter, type ActiveCharacterRow } from '@/lib/secret-santa'
 import { GuildWatermark } from '@/components/landing/GuildWatermark'
@@ -15,8 +17,11 @@ export const metadata: Metadata = {
   description: 'Sign up for the guildie Secret Santa gift exchange.',
 }
 
-const BODY_COPY =
-  "Swap gifts with your guildies! Sign up your main, and add a few alts if you're feeling extra jolly. Mains get matched first, and alts only join in if we need them to even out the numbers. You'll never be paired with your own alts, and we'll let you know if any of yours sit this one out. Sign-ups close Sunday, Dec 20 at noon server time. Right after that we'll draw names and mail everyone their Secret Santa in game. Then meet us Tuesday, Dec 22 at 6 PM server time in Ironforge, between the Auction House and the Bank. Keep it cozy: aim for 2 gold or less, 5 gold tops. Thoughtful beats pricey! If we end up with an odd number, the officers will cover the extra gift."
+const DETAILS_PARAGRAPH =
+  "Sign up your main, and add a few alts if you're feeling extra jolly. Mains get matched first, and alts fill odd numbers. You'll never be paired with your own alts, and we'll let you know if your alts aren't needed. Sign-ups close Sunday, December 20 at noon server time. Right after that, we'll draw names and mail everyone in game who they are Secret Santa for."
+
+const NOTE_PARAGRAPH =
+  'Note: Keep it cozy. Aim for 2 gold or less, 5 gold tops. Thoughtful beats pricey. If we end up with an odd number, the officers will cover the extra gift.'
 
 export default async function SecretSantaPage() {
   const supabase = await createClient()
@@ -33,7 +38,7 @@ export default async function SecretSantaPage() {
 
     const { data: signups } = await supabase
       .from('secret_santa_signups')
-      .select('id, character_id, spec, gift_wish')
+      .select('id, character_id, spec, gift_wish, gift_ranking')
       .eq('user_id', user.id)
 
     mySignups = (signups ?? []) as MySantaSignup[]
@@ -55,70 +60,72 @@ export default async function SecretSantaPage() {
       }))
   }
 
-  const publicList = await fetchPublicSecretSantaSignups()
+  const memberRoster = user ? await fetchMemberSecretSantaRoster() : []
   const officerRows = isOfficer ? await fetchOfficerSecretSantaRows() : []
 
   return (
     <div className="events-page">
       <GuildWatermark place="dungeons" />
-      <div className="events-page-inner">
+      <div className="events-page-inner page-container secret-santa-page">
         <header>
           <p className="events-eyebrow">Winter Veil · Guild event</p>
           <h1>Guildie Secret Santa Gift Exchange</h1>
-          <p className="events-lead" style={{ marginBottom: '0.75rem' }}>
-            Tuesday, Dec 22, 2026 at 6 PM server time, Ironforge, between the Auction House and the Bank.
-          </p>
-          <p className="events-lead">{BODY_COPY}</p>
         </header>
 
-        <SecretSantaSignupForm
-          characters={characters}
-          existing={mySignups}
-          signupOpen={signupOpen}
-          isLoggedIn={!!user}
-        />
-
-        <section className="events-panel" style={{ padding: '24px 28px' }}>
-          <h2
-            style={{
-              fontFamily: 'var(--be-font-display)',
-              fontSize: '0.85rem',
-              letterSpacing: '0.1em',
-              textTransform: 'uppercase',
-              color: 'var(--be-gold)',
-              margin: '0 0 16px',
-            }}
-          >
-            Signed up so far ({publicList.length})
-          </h2>
-          {publicList.length === 0 ? (
-            <p style={{ margin: 0, fontFamily: "'Spectral', serif", color: 'var(--be-muted)' }}>
-              Be the first guildie on the list — sign up above.
-            </p>
-          ) : (
-            <ul className="events-public-list">
-              {publicList.map((row, i) => (
-                <li key={`${row.name}-${i}`}>
-                  <span style={{ color: row.classColor }}>{row.name}</span>
-                  <span style={{ color: 'var(--be-muted)' }}>· {row.class}</span>
-                </li>
-              ))}
+        <section className="secret-santa-intro">
+          <div className="secret-santa-intro-copy">
+            <ul className="secret-santa-facts">
+              <li><strong>When:</strong> Tuesday, December 22, 2026</li>
+              <li><strong>Time:</strong> 6 PM server time</li>
+              <li><strong>Where:</strong> Ironforge, between the Auction House and the Bank</li>
+              <li><strong>What:</strong> Swap gifts with your guildies</li>
             </ul>
-          )}
+            <p className="secret-santa-details-label">Details:</p>
+            <p className="events-lead">{DETAILS_PARAGRAPH}</p>
+            <p className="events-lead secret-santa-note">{NOTE_PARAGRAPH}</p>
+          </div>
+          <div className="secret-santa-banner-wrap">
+            <Image
+              src="/images/events/secret-santa-banner.jpg"
+              alt="Secret Santa gnome in a festive hat"
+              width={800}
+              height={600}
+              className="secret-santa-banner-img"
+              priority
+            />
+          </div>
+        </section>
+
+        <section className="secret-santa-columns">
+          <div className="secret-santa-signup-panel events-panel">
+            <h2 className="secret-santa-col-title">Your sign-ups</h2>
+            <SecretSantaSignupForm
+              characters={characters}
+              existing={mySignups}
+              signupOpen={signupOpen}
+              isLoggedIn={!!user}
+            />
+          </div>
+
+          <div className="secret-santa-roster-panel events-panel">
+            <h2 className="secret-santa-col-title">
+              Signed up so far ({memberRoster.length})
+            </h2>
+            {user ? (
+              <SecretSantaMemberRoster rows={memberRoster} />
+            ) : (
+              <p className="events-lead" style={{ margin: 0 }}>
+                <a href="/login" style={{ color: 'var(--be-gold)' }}>Log in</a>
+                {' '}
+                to see the full sign-up roster.
+              </p>
+            )}
+          </div>
         </section>
 
         {isOfficer && (
           <section className="events-officer-block" aria-label="Officer Secret Santa roster">
-            <h2
-              style={{
-                fontFamily: 'var(--be-font-display)',
-                fontSize: '0.85rem',
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
-                color: 'var(--be-gold)',
-                margin: '0 0 14px',
-              }}
-            >
+            <h2 className="secret-santa-col-title" style={{ marginBottom: 14 }}>
               Full sign-up roster (officers)
             </h2>
             <OfficerSantaTable rows={officerRows} />

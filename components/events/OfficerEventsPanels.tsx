@@ -8,13 +8,14 @@ export function OfficerSantaTable({ rows }: { rows: OfficerSantaRow[] }) {
   const [copied, setCopied] = useState(false)
 
   function toCsv(): string {
-    const header = ['Character', 'Class', 'MainOrAlt', 'OwnerMain', 'Spec', 'GiftWish']
+    const header = ['Character', 'Class', 'MainOrAlt', 'OwnerMain', 'Spec', 'GiftRanking', 'GiftWishLegacy']
     const lines = rows.map((r) => [
       r.characterName,
       r.characterClass,
       r.isMain ? 'Main' : 'Alt',
       r.ownerMainName,
       r.spec,
+      r.giftRanking?.join(' > ') ?? '',
       r.giftWish,
     ].map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
     return [header.join(','), ...lines].join('\n')
@@ -46,7 +47,7 @@ export function OfficerSantaTable({ rows }: { rows: OfficerSantaRow[] }) {
       <table className="events-officer-table" style={{ width: '100%', borderCollapse: 'collapse', fontFamily: "'Spectral', serif", fontSize: '0.92rem' }}>
         <thead>
           <tr>
-            {['Character', 'Main/Alt', 'Owner main', 'Spec', 'Gift wish'].map((h) => (
+            {['Character', 'Main/Alt', 'Owner main', 'Spec', 'Gift preferences'].map((h) => (
               <th key={h} style={thStyle}>{h}</th>
             ))}
           </tr>
@@ -63,7 +64,11 @@ export function OfficerSantaTable({ rows }: { rows: OfficerSantaRow[] }) {
                 <td style={tdStyle}>{r.isMain ? 'Main' : 'Alt'}</td>
                 <td style={tdStyle}>{r.ownerMainName}</td>
                 <td style={tdStyle}>{r.spec}</td>
-                <td style={tdStyle}>{r.giftWish}</td>
+                <td style={tdStyle}>
+                  {r.giftRanking?.length
+                    ? r.giftRanking.map((c, i) => `${i + 1}. ${c}`).join(' · ')
+                    : r.giftWish || '—'}
+                </td>
               </tr>
             )
           })}
