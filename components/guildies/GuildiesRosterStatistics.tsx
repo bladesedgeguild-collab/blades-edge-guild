@@ -16,7 +16,7 @@ const shell: CSSProperties = {
   border: '1px solid rgba(61,46,21,0.45)',
   borderRadius: 4,
   padding: '18px 22px',
-  marginBottom: 0,
+  marginBottom: '-27px',
 }
 
 const sectionLabel: CSSProperties = {
@@ -55,10 +55,10 @@ export function GuildiesRosterStatistics({
   return (
   <section
     className="guildies-roster-statistics page-container"
-    style={{ ...shell, paddingTop: '1.75rem' }}
+    style={{ ...shell, paddingTop: '1.5rem' }}
     id="guild-roster-statistics"
   >
-    <p style={{ ...sectionLabel, color: 'var(--be-gold)', marginBottom: 10, fontSize: '0.62rem' }}>
+    <p style={{ ...sectionLabel, color: 'var(--be-gold)', marginBottom: 6, fontSize: '0.62rem' }}>
       Guild roster statistics
     </p>
 
