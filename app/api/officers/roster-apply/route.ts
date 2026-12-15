@@ -158,7 +158,8 @@ export async function POST(request: NextRequest) {
     })
   } catch { /* non-critical */ }
 
-  if (added > 0 || updated > 0 || flaggedLeft > 0) {
+  const rosterTouched = added > 0 || updated > 0 || flaggedLeft > 0
+  if (rosterTouched || uniqueAccountCount != null) {
     revalidatePath('/')
     revalidatePath('/guildies')
     revalidatePath('/roster')

@@ -215,7 +215,7 @@ export function GuildiesClient({
   const totalActive = claimed.length + unclaimedActive.length
 
   return (
-    <div className="page-container" style={{ paddingTop: '2rem', paddingBottom: '2rem' }}>
+    <div className="page-container guildies-page-body" style={{ paddingTop: '8px', paddingBottom: '2rem' }}>
 
       {/* Page header */}
       <div style={{ marginBottom: '2rem' }}>

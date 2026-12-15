@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { ClassCountGrid } from '@/components/roster/ClassCountGrid'
 import { formatClassLabel, type GuildRosterSnapshot } from '@/lib/guild-roster-snapshot'
 
 const CLASS_COLORS: Record<string, string> = {
@@ -32,7 +33,12 @@ const statMid: CSSProperties = {
 }
 
 export function HallQuickStats({ snapshot }: { snapshot: GuildRosterSnapshot }) {
-  const classRows = snapshot.classTable.slice(0, 9)
+  const classRows = snapshot.classTable.slice(0, 9).map((row) => ({
+    key: row.className,
+    label: formatClassLabel(row.className),
+    count: row.count,
+    color: CLASS_COLORS[row.className] ?? '#c9961a',
+  }))
 
   return (
     <div className="hall-quick-stats" style={tile}>
@@ -55,39 +61,12 @@ export function HallQuickStats({ snapshot }: { snapshot: GuildRosterSnapshot }) 
         </div>
       </div>
 
-      <div
+      <ClassCountGrid
         className="hall-quick-class-grid"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
-          gap: '4px 10px',
-        }}
-      >
-        {classRows.map((row) => {
-          const color = CLASS_COLORS[row.className] ?? '#c9961a'
-          return (
-            <div
-              key={row.className}
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'baseline',
-                gap: 4,
-                fontFamily: 'var(--be-font-display)',
-                fontSize: '0.58rem',
-                letterSpacing: '0.03em',
-                color,
-                minWidth: 0,
-              }}
-            >
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {formatClassLabel(row.className)}
-              </span>
-              <span style={{ fontSize: '0.95rem', lineHeight: 1, flexShrink: 0 }}>{row.count}</span>
-            </div>
-          )
-        })}
-      </div>
+        items={classRows}
+        nameFontSize="0.58rem"
+        countFontSize="0.95rem"
+      />
     </div>
   )
 }
