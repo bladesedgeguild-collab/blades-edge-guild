@@ -1,3 +1,4 @@
+import { filterGuildMembers } from '@/lib/guild-member-count'
 import { identityKey } from '@/lib/roster-sync'
 import { normalizeForSearch } from '@/lib/names'
 
@@ -97,9 +98,7 @@ export function computeUniqueAccountCount(
   altByNormName: Map<string, string | null>,
   dbChars: GrmDbCharForAccounts[],
 ): number {
-  const activeGrm = dbChars.filter(
-    (c) => c.imported_from_grm && !c.left_guild_at,
-  )
+  const activeGrm = filterGuildMembers(dbChars)
 
   const altFor = (name: string, last_name: string | null) => {
     const norm = normalizeForSearch(name)

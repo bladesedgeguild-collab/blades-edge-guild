@@ -36,7 +36,9 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/_next') ||
     pathname === '/' ||
     pathname.startsWith('/login') ||
-    pathname.startsWith('/recruit')
+    pathname.startsWith('/recruit') ||
+    pathname === '/events' ||
+    pathname.startsWith('/events/')
 
   if (isExemptPath) {
     return supabaseResponse

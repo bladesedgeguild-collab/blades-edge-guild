@@ -793,8 +793,57 @@
 /* LFG Section */
 .dd-lfg-board {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr);
   gap: 1.5rem;
+  align-items: start;
+}
+
+.dd-lfg-board-main {
+  min-width: 0;
+}
+
+.dd-lfg-board-calls {
+  min-width: 0;
+}
+
+.dd-lfg-board-calls .hall-lfg-sidebar {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.dd-lfg-raised-heading {
+  font-family: 'Cinzel', serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--be-gold, #c9961a);
+  margin: 0 0 0.75rem;
+}
+
+.dd-section-title-note {
+  display: block;
+  font-family: 'Spectral', serif;
+  font-size: 0.8em;
+  font-style: italic;
+  font-weight: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  color: rgba(138, 122, 90, 0.9);
+  margin-top: 0.35rem;
+}
+
+.dd-admin-wip-banner {
+  font-family: 'Spectral', serif;
+  font-size: 0.98rem;
+  line-height: 1.5;
+  color: rgba(240, 230, 200, 0.9);
+  border: 1px solid rgba(201, 150, 26, 0.45);
+  border-radius: 8px;
+  background: rgba(201, 150, 26, 0.08);
+  padding: 1rem 1.15rem;
+  margin-bottom: 1.25rem;
 }
 
 @media (max-width: 640px) {

@@ -4,7 +4,7 @@ const tile: CSSProperties = {
   background: 'rgba(26,18,8,0.6)',
   border: '1px solid rgba(61,46,21,0.5)',
   borderRadius: 4,
-  padding: '22px 22px 20px',
+  padding: '14px 22px 20px',
   display: 'flex',
   flexDirection: 'column',
   justifyContent: 'center',
@@ -49,16 +49,16 @@ export function HallMemberStats({
         className="hall-member-stats-cols"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'minmax(9rem, 1.35fr) minmax(4.5rem, 0.95fr) minmax(5.5rem, 1.1fr)',
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
           gridTemplateRows: 'auto auto auto',
-          columnGap: 14,
+          columnGap: 12,
           rowGap: 8,
           textAlign: 'left',
           alignItems: 'baseline',
         }}
       >
-        <p style={eyebrow}>Your characters</p>
-        <p style={{ ...eyebrow, paddingLeft: 4 }}>Guildies</p>
+        <p style={eyebrow}>Characters</p>
+        <p style={eyebrow}>Guildies</p>
         <p style={eyebrow}>Accounts</p>
 
         <p className="be-stat" style={{ margin: 0 }}>{yourCharCount}</p>

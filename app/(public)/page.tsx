@@ -15,6 +15,7 @@ import { GUILD } from '@/lib/guild-config'
 import { HERO_SLIDES } from '@/lib/guild-scenes'
 import { formatRosterAsOf, mergeHomepageRoster, splitSwornRoster, swornIdentityKeysFromCharacters, type SiteRosterChar } from '@/lib/homepage-roster'
 import { isExcludedOwnerAlt, isRegisteredMarqueeCharacter } from '@/lib/guild-owner'
+import { countGuildMembers } from '@/lib/guild-member-count'
 import { identityKey } from '@/lib/roster-sync'
 import { countSwornActiveOnSite } from '@/lib/site-characters'
 import { preload } from 'react-dom'
@@ -41,7 +42,7 @@ export default async function LandingPage() {
 
   const { data: charsResult } = await supabase
     .from('characters')
-    .select('name, last_name, class, race, level, rank_name, rank_index, updated_at, claimed_by, user_id, is_main, professions(name, skill_level, is_primary)')
+    .select('name, last_name, class, race, level, rank_name, rank_index, updated_at, claimed_by, user_id, is_main, imported_from_grm, professions(name, skill_level, is_primary)')
     .eq('hide_from_roster', false)
     .is('left_guild_at', null)
     .order('rank_index', { ascending: true, nullsFirst: false })
@@ -58,13 +59,16 @@ export default async function LandingPage() {
     claimed_by: string | null
     user_id: string | null
     is_main: boolean | null
+    imported_from_grm?: boolean | null
+    left_guild_at?: string | null
+    hide_from_roster?: boolean | null
     professions?: { name: string; skill_level: number; is_primary: boolean }[]
   }
   const liveChars: LiveChar[] = (charsResult ?? []) as LiveChar[]
 
   const swornKeys = swornIdentityKeysFromCharacters(liveChars)
   const swornCount = countSwornActiveOnSite(liveChars)
-  const memberCount = liveChars.length
+  const memberCount = countGuildMembers(liveChars)
   const rosterAsOf = formatRosterAsOf(liveChars.map((c) => c.updated_at))
 
   const rosterEntries = mergeHomepageRoster(liveChars as SiteRosterChar[]).map((c) => ({

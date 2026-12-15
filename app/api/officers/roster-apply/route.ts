@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { isOfficerUser } from '@/lib/officer'
 import { GUILD } from '@/lib/guild-config'
 import { altGroupMapFromUpload, computeUniqueAccountCount } from '@/lib/grm-unique-accounts'
+import { flagSiteCharactersMatchingGrmUpload } from '@/lib/grm-flag-site-characters'
 import {
   normalizeUploaded,
   planRosterSync,
@@ -145,6 +146,8 @@ export async function POST(request: NextRequest) {
     if (error) errors.push(`Profession insert: ${error.message}`)
   }
 
+  const flaggedSiteChars = await flagSiteCharactersMatchingGrmUpload(admin, uploaded)
+
   const { data: accountRows } = await admin
     .from('characters')
     .select('name, last_name, imported_from_grm, left_guild_at, claimed_by, user_id')
@@ -163,9 +166,10 @@ export async function POST(request: NextRequest) {
     })
   } catch { /* non-critical */ }
 
-  const rosterTouched = added > 0 || updated > 0 || flaggedLeft > 0
+  const rosterTouched = added > 0 || updated > 0 || flaggedLeft > 0 || flaggedSiteChars > 0
   if (rosterTouched || Number.isFinite(uniqueAccountCount)) {
     revalidatePath('/')
+    revalidatePath('/dashboard')
     revalidatePath('/guildies')
     revalidatePath('/roster')
   }
@@ -174,6 +178,7 @@ export async function POST(request: NextRequest) {
     added,
     updated,
     unchanged: plan.unchanged,
+    flaggedGrmSiteChars: flaggedSiteChars,
     flaggedLeft,
     errors,
     warnings,

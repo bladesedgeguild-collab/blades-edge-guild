@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createBrowserClient } from '@supabase/ssr'
 import { DUNGEONS, getDungeon } from '@/data/dungeons/index'
+import { levelFit, type LevelFit } from '@/lib/level-fit'
 import { memberName, needsSummary, normalizeGroup as sharedGroup, resolveNeeds } from '@/lib/lfg-group'
 import { formatRange, localFieldsFromInstant, SERVER_TIME_ZONE } from '@/lib/lfg-time'
 import { ScheduleFields } from '@/components/lfg/ScheduleFields'
@@ -233,7 +234,19 @@ function LFGEditForm({ post, onSave, onCancel }: EditFormProps) {
   )
 }
 
-export default function ActiveLFGCalls({ variant = 'full' }: { variant?: 'full' | 'sidebar' }) {
+export default function ActiveLFGCalls({
+  variant = 'full',
+  dungeonSlug,
+  playerLevel = null,
+  hideHeading = false,
+  emptyNote,
+}: {
+  variant?: 'full' | 'sidebar'
+  dungeonSlug?: string
+  playerLevel?: number | null
+  hideHeading?: boolean
+  emptyNote?: string
+}) {
   const router = useRouter()
   const [posts, setPosts] = useState<LFGPost[]>([])
   const [userRole, setUserRole] = useState<string | undefined>()
@@ -286,18 +299,32 @@ export default function ActiveLFGCalls({ variant = 'full' }: { variant?: 'full' 
     }
   }
 
+  const visiblePosts = dungeonSlug
+    ? posts.filter((post) => post.dungeon_slug === dungeonSlug)
+    : posts
   const sectionClass = variant === 'sidebar' ? 'lfg-big-section hall-lfg-sidebar' : 'lfg-big-section'
+
+  function cardFitClass(slug: string): string {
+    if (playerLevel == null) return ''
+    const dungeon = getDungeon(slug)
+    if (!dungeon) return ''
+    const fit: LevelFit = levelFit(dungeon, playerLevel)
+    return fit === 'active' ? ' lfg-big-card--in-range' : ''
+  }
+
+  const defaultEmpty = 'No active dungeon calls right now. Be the first to Raise the Banner.'
+  const emptyText = visiblePosts.length === 0 ? (emptyNote ?? defaultEmpty) : null
 
   return (
     <section className={sectionClass}>
-      <h2 className="lfg-big-heading">Active Dungeon Calls</h2>
-      {posts.length === 0 ? (
-        <p className="active-lfg-empty">
-          No active dungeon calls right now. Be the first to Raise the Banner.
+      {!hideHeading && <h2 className="lfg-big-heading">Active Dungeon Calls</h2>}
+      {emptyText ? (
+        <p className={`active-lfg-empty${emptyNote ? ' active-lfg-empty--subtle' : ''}`}>
+          {emptyText}
         </p>
       ) : (
         <div className={`active-lfg-grid${variant === 'sidebar' ? ' active-lfg-grid--sidebar' : ''}`}>
-          {posts.map(post => {
+          {visiblePosts.map(post => {
             const group = normalizeGroup(post.current_group)
             const needsText = getNeedsText(post)
             const win = formatWindow(post)
@@ -309,7 +336,7 @@ export default function ActiveLFGCalls({ variant = 'full' }: { variant?: 'full' 
               <div
                 id={`lfg-full-${post.id}`}
                 key={post.id}
-                className="lfg-big-card"
+                className={`lfg-big-card${cardFitClass(post.dungeon_slug)}`}
                 style={{ cursor: 'pointer' }}
                 onClick={() => router.push(`/dungeons/${post.dungeon_slug}?lfg=${post.id}`)}
               >
@@ -322,9 +349,11 @@ export default function ActiveLFGCalls({ variant = 'full' }: { variant?: 'full' 
                   {formatDungeonName(post.dungeon_slug)}
                 </Link>
                 <div className="lfg-big-meta">
-                  <LfgRoleName role={post.role} name={post.character_name} characterClass={post.character_class} />
-                  {' '}is seeking more.{' '}
-                  <span className="lfg-needs-text">{needsText}</span>
+                  <div className="lfg-big-meta-line">
+                    <LfgRoleName role={post.role} name={post.character_name} characterClass={post.character_class} />
+                    {' '}is seeking more.
+                  </div>
+                  <div className="lfg-needs-text">{needsText}</div>
                 </div>
                 {win && <div className="lfg-big-window">{win}</div>}
 

@@ -12,7 +12,7 @@ const tile: CSSProperties = {
   background: 'rgba(26,18,8,0.6)',
   border: '1px solid rgba(61,46,21,0.5)',
   borderRadius: 4,
-  padding: '22px 22px 20px',
+  padding: '14px 22px 20px',
   display: 'flex',
   flexDirection: 'column',
 }
@@ -54,19 +54,19 @@ export function HallQuickStats({ snapshot }: { snapshot: GuildRosterSnapshot }) 
         }}
       >
         <div>
-          <p style={eyebrow}>Total members</p>
+          <p className="hall-quick-stat-label" style={eyebrow}>Total members</p>
           <p style={statMid}>{snapshot.activeCount}</p>
         </div>
         <div>
-          <p style={eyebrow}>Average level</p>
+          <p className="hall-quick-stat-label" style={eyebrow}>Average level</p>
           <p style={statMid}>{snapshot.averageLevel.toFixed(1)}</p>
         </div>
         <div>
-          <p style={eyebrow}>At level 60</p>
+          <p className="hall-quick-stat-label" style={eyebrow}>At level 60</p>
           <p style={statMid}>{snapshot.level60Count}</p>
         </div>
         <div>
-          <p style={eyebrow}>Levels 55–59</p>
+          <p className="hall-quick-stat-label" style={eyebrow}>Levels 55–59</p>
           <p style={statMid}>{snapshot.closingInCount}</p>
         </div>
       </div>

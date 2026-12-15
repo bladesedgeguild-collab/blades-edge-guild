@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { opensOnLabel } from '@/data/dungeons/index'
 import type { Dungeon, WoWClass } from '@/data/dungeons/types'
 import { GuildWatermark } from '@/components/landing/GuildWatermark'
+import ActiveLFGCalls from '@/components/ActiveLFGCalls'
 import { GroupBoard } from '@/components/lfg/GroupBoard'
 import { ScheduleFields } from '@/components/lfg/ScheduleFields'
 import { LfgRoleName, ColoredCharacterName } from '@/components/lfg/LfgRoleName'
@@ -227,9 +228,13 @@ export default function DungeonDetail({
       <div className="dd-body">
         <div className="dd-section dd-section-call">
           <div className="dd-section-title">
-            Call the guild (post a notice asking guildies to join your group for this dungeon)
+            Call the guild{' '}
+            <span className="dd-section-title-note">
+              post a notice asking guildies to join your group for this dungeon
+            </span>
           </div>
           <div className="dd-lfg-board">
+            <div className="dd-lfg-board-main">
             {showForm ? (
               <div className="dd-lfg-form-wrap">
                 <div className="dd-lfg-form-title">Raise the Banner</div>
@@ -282,7 +287,22 @@ export default function DungeonDetail({
             ) : (
               <button className="dungeon-own-run-btn" type="button" onClick={() => setShowForm(true)}>Schedule your own run instead?</button>
             )}
+            </div>
+            <div className="dd-lfg-board-calls">
+              <h3 className="dd-lfg-raised-heading">Banners already raised for this dungeon</h3>
+              <ActiveLFGCalls
+                variant="sidebar"
+                dungeonSlug={dungeon.id}
+                playerLevel={playerLevel}
+                hideHeading
+                emptyNote="No banners raised yet"
+              />
+            </div>
           </div>
+        </div>
+
+        <div className="dd-admin-wip-banner" role="note">
+          Admin note: This part of the site is a work in progress. More dungeon tips are coming soon.
         </div>
 
         {featuredPost && featuredNeeds && featuredGroup && (
@@ -333,10 +353,7 @@ export default function DungeonDetail({
         )}
 
         <div className="dd-section">
-          <div className="dd-section-title">Before You Go</div>
-          <p className="dd-wip-note" style={{ fontFamily: "'Spectral', serif", fontSize: '0.88rem', color: 'rgba(138,122,90,0.85)', margin: '0 0 12px' }}>
-            More dungeon tips coming soon (work in progress).
-          </p>
+          <div className="dd-section-title">Before you go to the dungeon</div>
           <div className="dd-quick-card">
             <div className="dd-quick-row">
               <span><span className="dd-quick-label">Tanks:</span>{dungeon.groupComp.tank}</span>
