@@ -67,10 +67,6 @@ export function SettingsClient({
   const [toast, setToast] = useState<string | null>(null)
   const [alts, setAlts] = useState<AltChar[]>(initialAlts)
 
-  // Release claim state
-  const [showRelease, setShowRelease] = useState(false)
-  const [releasingClaim, setReleasingClaim] = useState(false)
-
   // Remove alt state
   const [pendingRemoveAlt, setPendingRemoveAlt] = useState<AltChar | null>(null)
   const [removingAlt, setRemovingAlt] = useState(false)
@@ -96,18 +92,6 @@ export function SettingsClient({
         redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?mode=link`,
       },
     })
-  }
-
-  async function handleReleaseClaim() {
-    setReleasingClaim(true)
-    try {
-      await fetch('/api/users/release-claim', { method: 'POST' })
-      window.location.href = '/onboarding'
-    } catch {
-      showToast('Something went wrong. Please try again.')
-      setReleasingClaim(false)
-      setShowRelease(false)
-    }
   }
 
   async function handleRemoveAlt(alt: AltChar) {
@@ -250,40 +234,6 @@ export function SettingsClient({
                   </div>
                 )}
               </div>
-
-              {!showRelease ? (
-                <button
-                  className="settings-btn-secondary"
-                  onClick={() => setShowRelease(true)}
-                >
-                  Reset My Characters
-                </button>
-              ) : (
-                <div style={{
-                  background: 'rgba(201,150,26,0.05)', border: '1px solid rgba(201,150,26,0.2)',
-                  borderRadius: 6, padding: '1rem 1.25rem',
-                }}>
-                  <p style={{ fontFamily: "'Spectral', serif", color: '#f0e6c8', margin: '0 0 1rem', fontSize: '0.95rem' }}>
-                    Are you sure? This permanently deletes your main and all alts, and you will need to sign the charter again.
-                  </p>
-                  <div style={{ display: 'flex', gap: '0.75rem' }}>
-                    <button
-                      className="settings-btn-danger"
-                      onClick={handleReleaseClaim}
-                      disabled={releasingClaim}
-                    >
-                      {releasingClaim ? 'Resetting…' : 'Yes, reset my characters'}
-                    </button>
-                    <button
-                      className="settings-btn-secondary"
-                      onClick={() => setShowRelease(false)}
-                      disabled={releasingClaim}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
             </>
           ) : (
             <p style={{ fontFamily: "'Spectral', serif", fontStyle: 'italic', color: 'rgba(138,122,90,0.6)', margin: 0 }}>

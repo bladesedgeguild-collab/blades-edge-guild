@@ -105,8 +105,8 @@ const GM_QUOTES = [
 ]
 
 const PERKS = [
-  { title: 'Free Bags',    desc: 'Four 10-slot bags, on the house, the moment you join.', key: 'bags' },
-  { title: 'Lock Summons', desc: 'Never run to a flight path again. Our locks have you.', key: 'summons' },
+  { title: 'Free Bags',    desc: 'Four 10-slot bags, on the house, the moment you join.', key: 'bags', comingSoon: true },
+  { title: 'Lock Summons', desc: 'Never run to a flight path again. Our locks have you.', key: 'summons', comingSoon: true },
   { title: 'GRATS Fam',    desc: 'Helpful chat, real friends, zero toxicity.',             key: 'fam' },
   { title: 'Active Guild', desc: "Someone's always online for dungeons & groups.",         key: 'guild' },
 ]
@@ -619,6 +619,9 @@ export function RecruitPage() {
                     onClick={() => { if (isMobile) setHoveredPerk(prev => prev === p.key ? null : p.key) }}
                   >
                     <span className="rc-perk-name">{p.title}</span>
+                    {'comingSoon' in p && p.comingSoon && (
+                      <span className="rc-perk-soon">Coming soon</span>
+                    )}
                     <span className="rc-perk-body">{p.desc}</span>
                   </div>
                 ))}

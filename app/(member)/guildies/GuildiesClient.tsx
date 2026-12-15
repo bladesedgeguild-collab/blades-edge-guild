@@ -6,7 +6,7 @@ import { getCharacterArt } from '@/lib/character-art'
 import { CharacterArtImg } from '@/components/CharacterArtImg'
 import { AddAltModal } from '@/components/AddAltModal'
 import { displayRace } from '@/lib/guild-config'
-import { formatProfessionNames } from '@/lib/profession-labels'
+import { displayProfessionName, formatProfessionNames } from '@/lib/profession-labels'
 import { fullName } from '@/lib/names'
 
 const CLASS_COLORS: Record<string, string> = {
@@ -136,7 +136,9 @@ function sortChars<T extends AnyChar>(chars: T[], key: SortKey, filter?: string 
       case 'race':   return (displayRace(a.race) ?? 'zzz').localeCompare(displayRace(b.race) ?? 'zzz') || b.level - a.level
       case 'profession': {
         const label = (c: T): string => {
-          if (filter) return c.professions?.some(p => p.name === filter) ? filter : ''
+          if (filter) {
+            return c.professions?.some(p => displayProfessionName(p.name) === filter) ? filter : ''
+          }
           return formatProfessionNames(c.professions ?? []) || '\uffff'
         }
         return label(a).localeCompare(label(b)) || b.level - a.level
@@ -161,7 +163,7 @@ function getSubmenuValues(key: SortKey, members: AnyChar[]): string[] {
     }
     case 'profession':
       return [...new Set(
-        members.flatMap(m => m.professions?.map(p => p.name) ?? [])
+        members.flatMap(m => m.professions?.map(p => displayProfessionName(p.name)) ?? [])
       )].sort()
     default:
       return []

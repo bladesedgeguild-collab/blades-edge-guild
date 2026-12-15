@@ -46,8 +46,11 @@ export function LaunchCountdown({
   if (remaining === null) {
     return (
       <div className="hero-live-line">
-        <p className="hero-live-title">Now live in {GUILD.game}</p>
-        <p className="hero-live-total">Total members {memberCount} · updated as of {asOf}</p>
+        <p className="hero-live-title">Blades Edge</p>
+        <div className="hero-live-meta">
+          <p className="hero-live-total">Total members {memberCount}</p>
+          <p className="hero-live-asof">Updated as of {asOf}</p>
+        </div>
       </div>
     )
   }

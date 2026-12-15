@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  activeSwornKeys,
   formatRosterAsOf,
   mergeHomepageRoster,
   rosterActiveKeys,
   splitSwornRoster,
+  swornIdentityKeysFromCharacters,
   type SiteRosterChar,
 } from '@/lib/homepage-roster'
 import { fullName } from '@/lib/names'
@@ -29,19 +29,25 @@ describe('homepage live roster', () => {
 
     const keys = rosterActiveKeys(merged)
     assert.equal(keys.size, 3)
-    const sworn = activeSwornKeys(
-      [
-        { name: 'Avatar', last_name: 'Odys' },
-        { name: 'Warden', last_name: 'X' },
-        { name: 'Ghost', last_name: 'Gone' },
-      ],
-      keys,
-    )
-    assert.equal(sworn.size, 2)
+    const sworn = swornIdentityKeysFromCharacters([
+      { name: 'Avatar', last_name: 'Odys', claimed_by: 'u1', user_id: 'u1' },
+      { name: 'Warden', last_name: 'X', claimed_by: 'u2', user_id: null },
+      { name: 'Ghost', last_name: 'Gone', claimed_by: null, user_id: null, left_guild_at: '2026-01-01' },
+      { name: 'Alt', last_name: 'Only', claimed_by: 'u1', user_id: null },
+    ])
+    assert.equal(sworn.size, 3)
 
     const parts = splitSwornRoster(merged, sworn)
     assert.equal(parts.sworn.length, 2)
     assert.equal(parts.rest.length, 1)
+  })
+
+  it('counts alts with claimed_by only toward sworn keys', () => {
+    const keys = swornIdentityKeysFromCharacters([
+      { name: 'Main', last_name: 'One', claimed_by: 'u1', user_id: 'u1' },
+      { name: 'Alt', last_name: 'Two', claimed_by: 'u1', user_id: null },
+    ])
+    assert.equal(keys.size, 2)
   })
 
   it('formats roster as-of from character updated timestamps', () => {

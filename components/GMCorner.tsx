@@ -71,16 +71,16 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
             right: '4%',
             bottom: '15%',
             width: '32%',
-            maxHeight: '44%',
+            height: 'calc(44% + 4.25cqw)',
             boxSizing: 'border-box',
             padding: '0 1.5%',
             display: 'flex',
             flexDirection: 'column',
-            justifyContent: 'flex-end',
+            justifyContent: 'flex-start',
             overflow: 'hidden',
           }}
         >
-          <div style={{ display: 'flow-root', width: '100%' }}>
+          <div style={{ display: 'flow-root', width: '100%', height: '100%' }}>
             <div className="gm-corner-quote-diagonal" aria-hidden />
             <p
               className="gm-corner-quote-text"
@@ -151,7 +151,7 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           float: left;
           width: 38%;
           height: 100%;
-          min-height: 8.5cqw;
+          min-height: 100%;
           shape-outside: polygon(0% 0%, 100% 0%, 0% 100%);
           shape-margin: 1.2%;
           clip-path: polygon(0% 0%, 100% 0%, 0% 100%);
