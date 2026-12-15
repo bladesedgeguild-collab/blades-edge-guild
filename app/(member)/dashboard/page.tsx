@@ -5,7 +5,6 @@ import { CharacterClass } from '@/types'
 import ActiveLFGCalls from '@/components/ActiveLFGCalls'
 import LFGMiniBox from '@/components/LFGMiniBox'
 import CampaignBanner from '@/components/CampaignBanner'
-import GMCorner from '@/components/GMCorner'
 import { GUILD, displayRace } from '@/lib/guild-config'
 import { fullName } from '@/lib/names'
 import { isCurrentGuildMember } from '@/lib/homepage-roster'
@@ -282,8 +281,6 @@ export default async function DashboardPage() {
 
       {/* ── Active Dungeon Calls (full detail cards) ── */}
       <ActiveLFGCalls />
-
-      <GMCorner quote="Thanks for coming to the guild website! I am currently working on it so let me know of issues!" />
     </div>
   )
 }

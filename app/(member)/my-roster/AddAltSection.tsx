@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { AddAltModal } from '@/components/AddAltModal'
 import { CharacterArtImg } from '@/components/CharacterArtImg'
 import { displayRace } from '@/lib/guild-config'
+import { formatProfessionNames } from '@/lib/profession-labels'
+import { fullName } from '@/lib/names'
 
 const CLASS_COLORS: Record<string, string> = {
   MAGE: '#3fc7eb', PALADIN: '#f48cba', WARRIOR: '#c69b3a',
@@ -19,14 +21,7 @@ type AltChar = {
 }
 
 function altProfessions(profs: { name: string; skill_level: number; is_primary: boolean }[]): string {
-  const primary = profs.filter(p => p.is_primary).slice(0, 2)
-  const p1 = primary[0]
-    ? `${primary[0].skill_level} ${primary[0].name}`
-    : 'Prof 1 TBD'
-  const p2 = primary[1]
-    ? `${primary[1].skill_level} ${primary[1].name}`
-    : 'Prof 2 TBD'
-  return `${p1}  ${p2}`
+  return formatProfessionNames(profs) || 'Prof 1 TBD · Prof 2 TBD'
 }
 
 export function AddAltSection({ alts }: { alts: AltChar[]; mainCharId: string }) {
@@ -62,7 +57,7 @@ export function AddAltSection({ alts }: { alts: AltChar[]; mainCharId: string })
                 <div key={alt.id} className="alt-card" style={{ borderLeft: `4px solid ${color}` }}>
                   <div className="alt-card-left">
                     <span className="alt-card-name" data-character-name style={{ color, textTransform: 'none', fontVariant: 'normal', fontVariantCaps: 'normal', fontVariantLigatures: 'none', WebkitFontFeatureSettings: '"case" 0', fontFeatureSettings: '"case" 0' }}>
-                      {alt.name}{alt.last_name && <span style={{ color: 'var(--be-muted)', fontWeight: 400 }}> {alt.last_name}</span>}
+                      {fullName(alt.name, alt.last_name)}
                     </span>
                     <span className="alt-card-sub">
                       {[alt.class.charAt(0) + alt.class.slice(1).toLowerCase().replace('_', ' '), displayRace(alt.race), `Level ${alt.level}`].filter(Boolean).join(' · ')}

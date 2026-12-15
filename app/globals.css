@@ -1177,48 +1177,29 @@ input[type=number] { -moz-appearance: textfield; }
   }
 }
 
-/* ── Navbar: desktop/mobile visibility ── */
+/* ── Navbar: links + account (no hamburger) ── */
+.nav-bar-inner {
+  padding-right: max(1rem, var(--nav-discord-reserve, 11.5rem));
+}
+
 .nav-desktop-links {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
-}
-.nav-mobile-wrapper {
-  display: none;
+  gap: clamp(0.5rem, 1.2vw, 1.5rem);
+  flex-wrap: wrap;
 }
 
 @media (max-width: 768px) {
+  .nav-bar-inner {
+    --nav-discord-reserve: 1rem;
+  }
   .nav-desktop-links {
-    display: none;
+    gap: 0.35rem 0.5rem;
   }
-  .nav-mobile-wrapper {
-    display: flex;
-    align-items: center;
-  }
-  .nav-mobile-menu {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    background: var(--be-bg-1);
-    border-bottom: 1px solid rgba(201, 150, 26, 0.2);
-    display: flex;
-    flex-direction: column;
-    z-index: 100;
-  }
-  .nav-mobile-link {
-    font-family: 'Cinzel', serif;
-    font-size: 1rem;
-    color: var(--be-ink);
-    padding: 0.85rem 1rem;
-    border-bottom: 1px solid rgba(201, 150, 26, 0.08);
-    text-decoration: none;
-    display: block;
-  }
-  .nav-mobile-user {
-    padding: 0.75rem 1rem;
-    border-top: 1px solid rgba(201, 150, 26, 0.15);
-    margin-top: 0.25rem;
+  .nav-desktop-links nav a,
+  .nav-desktop-links .nav-link {
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
   }
 }
 
@@ -3528,6 +3509,7 @@ input[type=number] { -moz-appearance: textfield; }
   opacity: 1;
 }
 
-@media (max-width: 768px) {
-  .nav-discord-btn { display: none; }
+@media (max-width: 640px) {
+  .nav-discord-text { display: none; }
+  .nav-discord-btn { padding: 0 0.65rem; }
 }

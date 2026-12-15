@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { getCharacterArt } from '@/lib/character-art'
 import { CharacterArtImg } from '@/components/CharacterArtImg'
 import { displayRace } from '@/lib/guild-config'
+import { formatProfessionNames } from '@/lib/profession-labels'
+import { fullName } from '@/lib/names'
 import { AddAltSection } from './AddAltSection'
 import ActiveLFGCalls from '@/components/ActiveLFGCalls'
 import LFGMiniBox from '@/components/LFGMiniBox'
@@ -83,7 +85,7 @@ export default async function MyRosterPage() {
     { label: 'Race',        value: displayRace(mainChar.race) ?? '—' },
     { label: 'Class',       value: classLabel,                                       classDot: true },
     { label: 'Level',       value: String(mainChar.level) },
-    { label: 'Professions', value: primaryProfs.map((p) => `${p.skill_level} ${p.name}`).join('  ') || null, professions: true },
+    { label: 'Professions', value: formatProfessionNames(primaryProfs) || null, professions: true },
     { label: 'Guild Rank',  value: mainChar.rank_name,                               pill: true },
     { label: 'Joined',      value: mainChar.joined_guild_at ? new Date(mainChar.joined_guild_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—' },
   ]
@@ -109,7 +111,7 @@ export default async function MyRosterPage() {
               {mainChar.class}
             </p>
             <h1 className="character-name roster-hero-name" data-character-name style={{ fontFamily: "'Cinzel Decorative', serif", fontSize: 'clamp(2.2rem, 4vw, 4rem)', color: charColor, lineHeight: 1.05, margin: 0, textTransform: 'none', fontVariant: 'normal', fontVariantCaps: 'normal', fontVariantLigatures: 'none', WebkitFontFeatureSettings: '"case" 0', fontFeatureSettings: '"case" 0' }}>
-              {mainChar.name}{mainChar.last_name && <span style={{ color: 'rgba(138,122,90,0.6)', fontSize: '0.5em' }}> {mainChar.last_name}</span>}
+              {fullName(mainChar.name, mainChar.last_name)}
             </h1>
           </div>
 

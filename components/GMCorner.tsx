@@ -23,10 +23,6 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
   )
   const avatarImg = image ?? randomImg
   const [visible, setVisible] = useState(!scrollActivate)
-  const quoteWords = quote.trim().split(/\s+/)
-  const spoken = quoteWords.length > 6
-    ? `${quoteWords.slice(0, -5).join(' ')} ${quoteWords.slice(-5).join('\u00A0')}`
-    : quote.trim()
 
   useEffect(() => {
     if (!scrollActivate) return
@@ -53,7 +49,6 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           containerType: 'size',
         }}
       >
-        {/* Combined character and scroll graphic (1254x1254 square) */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           key={avatarImg}
@@ -68,26 +63,42 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           }}
         />
 
-        {/* Quote -- parchment area */}
+        {/* Quote — fixed safe rect: below diagonal, right of character; never above diagonal cut */}
         <div
           className="gm-corner-quote"
           style={{
             position: 'absolute',
-            top: '22%',
-            right: '6%',
-            width: '30%',
-            textAlign: 'center',
-            fontFamily: 'Spectral, serif',
-            fontStyle: 'italic',
-            fontSize: '2.73cqw',
-            lineHeight: 1.55,
-            color: '#f0e6c8',
+            left: '41%',
+            top: '29%',
+            width: '28%',
+            height: '30%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            overflow: 'hidden',
+            clipPath: 'polygon(0% 8%, 100% 0%, 100% 92%, 0% 100%)',
+            boxSizing: 'border-box',
+            padding: '0 2%',
           }}
         >
-          &ldquo;{spoken}&rdquo;
+          <p
+            style={{
+              margin: 0,
+              textAlign: 'center',
+              fontFamily: 'Spectral, serif',
+              fontStyle: 'italic',
+              fontSize: '2.73cqw',
+              lineHeight: 1.55,
+              color: '#f0e6c8',
+              wordWrap: 'break-word',
+              overflowWrap: 'break-word',
+              hyphens: 'auto',
+            }}
+          >
+            &ldquo;{quote.trim()}&rdquo;
+          </p>
         </div>
 
-        {/* Byline sits low in the triangle, left of the character. */}
         <div
           className="gm-corner-byline"
           style={{

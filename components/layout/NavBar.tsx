@@ -3,7 +3,6 @@ import { createClient } from '@/lib/supabase/server'
 import { CLASS_COLORS, CharacterClass } from '@/types'
 import { NavScrollGlow } from './NavScrollGlow'
 import { NavUserMenu } from './NavUserMenu'
-import { NavMobileMenu } from './NavMobileMenu'
 import { NavLinks } from './NavLinks'
 import { NotificationBell } from './NotificationBell'
 import { isOfficerRole } from '@/lib/officer'
@@ -51,7 +50,6 @@ export async function NavBar() {
     ? `https://cdn.discordapp.com/avatars/${user?.user_metadata?.provider_id}/${profile.discord_avatar}.png?size=32`
     : null
   const isOfficer = isOfficerRole(profile?.role)
-
   return (
     <nav
       id="site-nav"
@@ -59,17 +57,16 @@ export async function NavBar() {
       style={{ backgroundColor: '#0d0b07', borderColor: '#3d2e15' }}
     >
       <NavScrollGlow />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-2 nav-bar-inner">
         <Link
           href="/"
-          className="font-bold text-xl tracking-wide"
+          className="font-bold text-xl tracking-wide flex-shrink-0"
           style={{ fontFamily: "'Cinzel Decorative', serif", color: '#c9961a' }}
         >
           Blades Edge
         </Link>
 
-        {/* Desktop nav — hidden on mobile via .nav-desktop-links */}
-        <div className="nav-desktop-links">
+        <div className="nav-desktop-links flex-1 min-w-0 justify-end">
           <NavLinks isLoggedIn={!!user} isOfficer={isOfficer} />
           {user && <NotificationBell />}
           {user && (
@@ -80,18 +77,8 @@ export async function NavBar() {
             />
           )}
         </div>
-
-        {/* Mobile nav — hidden on desktop via .nav-mobile-wrapper */}
-        <NavMobileMenu
-          isLoggedIn={!!user}
-          isOfficer={isOfficer}
-          displayName={displayName ?? ''}
-          charColor={charColor}
-          avatarUrl={avatarUrl}
-        />
       </div>
 
-      {/* Discord — position:fixed to right edge, outside nav flow */}
       <a
         href="https://discord.gg/B9fEz7AC6T"
         target="_blank"
