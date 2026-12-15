@@ -14,6 +14,8 @@ import { GM_CORNER_QUOTE } from '@/lib/gm-corner-quote'
 import { GUILD } from '@/lib/guild-config'
 import { HERO_SLIDES } from '@/lib/guild-scenes'
 import { formatRosterAsOf, mergeHomepageRoster, splitSwornRoster, swornIdentityKeysFromCharacters, type SiteRosterChar } from '@/lib/homepage-roster'
+import { isRegisteredMarqueeCharacter } from '@/lib/guild-owner'
+import { identityKey } from '@/lib/roster-sync'
 import { countSwornActiveOnSite } from '@/lib/site-characters'
 import { preload } from 'react-dom'
 
@@ -39,7 +41,7 @@ export default async function LandingPage() {
 
   const { data: charsResult } = await supabase
     .from('characters')
-    .select('name, last_name, class, race, level, rank_name, rank_index, updated_at, claimed_by, user_id, professions(name, skill_level, is_primary)')
+    .select('name, last_name, class, race, level, rank_name, rank_index, updated_at, claimed_by, user_id, is_main, professions(name, skill_level, is_primary)')
     .eq('hide_from_roster', false)
     .is('left_guild_at', null)
     .order('rank_index', { ascending: true, nullsFirst: false })
@@ -55,6 +57,7 @@ export default async function LandingPage() {
     updated_at?: string | null
     claimed_by: string | null
     user_id: string | null
+    is_main: boolean | null
     professions?: { name: string; skill_level: number; is_primary: boolean }[]
   }
   const liveChars: LiveChar[] = (charsResult ?? []) as LiveChar[]
@@ -74,7 +77,14 @@ export default async function LandingPage() {
     race: c.race,
     professions: c.professions,
   }))
-  const { sworn } = splitSwornRoster(rosterEntries, swornKeys)
+  const { sworn, rest: unregisteredMarquee } = splitSwornRoster(rosterEntries, swornKeys)
+
+  const liveByKey = new Map(liveChars.map((c) => [identityKey(c.name, c.last_name), c]))
+  const registeredMarquee = sworn.filter((char) => {
+    const row = liveByKey.get(identityKey(char.name, char.last_name))
+    if (!row) return false
+    return isRegisteredMarqueeCharacter(row, swornKeys, identityKey)
+  })
 
   const opening = HERO_SLIDES[0]
   preload(opening.src, {
@@ -215,7 +225,13 @@ export default async function LandingPage() {
             </p>
           </div>
 
-          <RosterBoard sworn={sworn} members={rosterEntries} swornCount={swornCount} />
+          <RosterBoard
+            registeredMarquee={registeredMarquee}
+            unregisteredMarquee={unregisteredMarquee}
+            sworn={sworn}
+            members={rosterEntries}
+            swornCount={swornCount}
+          />
 
           <GuildGallery />
           <div className="guild-crest-sharp">

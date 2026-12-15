@@ -29,3 +29,25 @@ export function isSwornActiveOnSite(char: SwornCharacterFields): boolean {
 export function countSwornActiveOnSite<T extends SwornCharacterFields>(chars: T[]): number {
   return chars.filter(isSwornActiveOnSite).length
 }
+
+export type RegisteredMemberFields = SwornCharacterFields & {
+  is_main?: boolean | null
+  claimed_by: string | null
+  user_id: string | null
+}
+
+function memberAccountId(char: Pick<RegisteredMemberFields, 'claimed_by' | 'user_id'>): string | null {
+  return char.claimed_by ?? char.user_id
+}
+
+/** Distinct registered members: active sworn mains only (one per account). */
+export function countRegisteredMemberAccounts<T extends RegisteredMemberFields>(chars: T[]): number {
+  const accounts = new Set<string>()
+  for (const char of chars) {
+    if (!isSwornActiveOnSite(char)) continue
+    if (char.is_main !== true) continue
+    const id = memberAccountId(char)
+    if (id) accounts.add(id)
+  }
+  return accounts.size
+}

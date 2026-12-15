@@ -1,3 +1,3 @@
 /** Guild Master corner message shown on member/admin Hall-style pages. */
 export const GM_CORNER_QUOTE =
-  'The website now has WoW Forever art from your Discord screenshots. Thank you! Report any issues in Discord.'
+  'Hey everybody, the website has been updated for WoW Forever graphics! Thanks to everyone who submitted screenshots on Discord so I could put them through ChatGPT and turn them into artistic renderings for the hero art. This is fantastic, I love it! If you find any issues on the website, please let me know in Discord.'

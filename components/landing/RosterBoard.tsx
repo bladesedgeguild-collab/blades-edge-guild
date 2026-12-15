@@ -18,10 +18,16 @@ function named(chars: RosterChar[], color?: string) {
 }
 
 export function RosterBoard({
+  registeredMarquee,
+  unregisteredMarquee,
   sworn,
   members,
   swornCount,
 }: {
+  /** Gold cinematic row — registered only (owner alts excluded). */
+  registeredMarquee: RosterChar[]
+  /** Rows 2–3 — never registered characters. */
+  unregisteredMarquee: RosterChar[]
   sworn: RosterChar[]
   members: RosterChar[]
   swornCount: number
@@ -47,12 +53,14 @@ export function RosterBoard({
       </aside>
 
       <div className="roster-pills">
-        {sworn.length > 0 ? (
-          <CinematicRoster chars={sworn} rowCount={1} variant="originals" secondsPerChip={8} trim="gold" />
+        {registeredMarquee.length > 0 ? (
+          <CinematicRoster chars={registeredMarquee} rowCount={1} variant="originals" secondsPerChip={8} trim="gold" />
         ) : (
           <p className="roster-empty">The charter is open. Be the first to swear.</p>
         )}
-        <CinematicRoster chars={members} rowCount={2} variant="active" secondsPerChip={4} />
+        {unregisteredMarquee.length > 0 && (
+          <CinematicRoster chars={unregisteredMarquee} rowCount={2} variant="active" secondsPerChip={4} trim="plain" />
+        )}
       </div>
 
       <aside className="roster-col roster-col-open">
