@@ -9,7 +9,7 @@ import { HallRosterSnapshot } from '@/components/hall/HallRosterSnapshot'
 import { UpcomingEventsList } from '@/components/hall/UpcomingEventsList'
 import { GUILD, displayRace } from '@/lib/guild-config'
 import { fullName } from '@/lib/names'
-import { computeRosterBreakdown } from '@/lib/roster-stats'
+import { computeGuildRosterSnapshot } from '@/lib/guild-roster-snapshot'
 import { getFeaturedHallEvent, getUpcomingEvents } from '@/lib/upcoming-events'
 import { countRegisteredMemberAccounts, countSwornActiveOnSite, isSwornActiveOnSite } from '@/lib/site-characters'
 
@@ -115,7 +115,7 @@ export default async function DashboardPage() {
 
   const { data: rosterCharsRaw } = await adminDb
     .from('characters')
-    .select('id, name, last_name, class, race, level, claimed_by, user_id, left_guild_at, hide_from_roster, claimed_at, is_main')
+    .select('id, name, last_name, class, race, level, rank_name, last_online_days, claimed_by, user_id, left_guild_at, hide_from_roster, claimed_at, is_main')
     .eq('hide_from_roster', false)
     .is('left_guild_at', null)
 
@@ -126,6 +126,8 @@ export default async function DashboardPage() {
     class: string
     race: string | null
     level: number
+    rank_name: string | null
+    last_online_days: number | null
     claimed_by: string | null
     user_id: string | null
     left_guild_at: string | null
@@ -137,7 +139,15 @@ export default async function DashboardPage() {
 
   const membersRegistered = countRegisteredMemberAccounts(rosterChars)
   const charactersClaimed = countSwornActiveOnSite(rosterChars)
-  const guildRosterStats = computeRosterBreakdown(rosterChars)
+  const guildRosterSnapshot = computeGuildRosterSnapshot(
+    rosterChars.map((c) => ({
+      level: c.level,
+      class: c.class,
+      race: c.race,
+      rank_name: c.rank_name,
+      last_online_days: c.last_online_days,
+    })),
+  )
 
   const featuredEvent = getFeaturedHallEvent()
   const upcomingEvents = getUpcomingEvents()
@@ -214,7 +224,7 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <HallRosterSnapshot stats={guildRosterStats} />
+      <HallRosterSnapshot snapshot={guildRosterSnapshot} />
 
       <LFGMiniBox title="Active Dungeon Calls" columns={4} maxRows={2} className="hall-lfg-full" />
 

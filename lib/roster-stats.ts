@@ -1,4 +1,4 @@
-const LEVEL_BANDS = [
+export const LEVEL_BANDS = [
   { key: '60', label: '60', min: 60, max: 60 },
   { key: '50-59', label: '50–59', min: 50, max: 59 },
   { key: '40-49', label: '40–49', min: 40, max: 49 },
