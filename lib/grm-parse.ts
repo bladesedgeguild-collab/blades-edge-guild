@@ -7,6 +7,10 @@
  * (a `name` string plus a `level` or `class`), skips GRM's "players that left" /
  * ban lists, and prefers the guild whose key contains "Blades Edge".
  */
+import {
+  professionNameFromSkillId,
+  professionsFromCustomNote,
+} from '@/lib/profession-labels'
 import { normalizeForSearch } from '@/lib/names'
 import type { UploadedChar } from '@/lib/roster-sync'
 
@@ -171,6 +175,37 @@ function get(t: LuaTable, ...keys: string[]): LuaValue | undefined {
 const str = (v: LuaValue | undefined) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
 const num = (v: LuaValue | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
 
+function arrayEntries(t: LuaTable): LuaValue[] {
+  const idx = [...t.keys()].filter((k): k is number => typeof k === 'number').sort((a, b) => a - b)
+  return idx.map((k) => t.get(k)!)
+}
+
+function profSlot(t: LuaTable, ...keys: string[]): { name: string } | null {
+  const raw = get(t, ...keys)
+  if (!(raw instanceof Map)) return null
+  const vals = arrayEntries(raw)
+  const id = vals.map((v) => (typeof v === 'number' ? v : null)).find((v) => v != null && v > 0)
+  const name = professionNameFromSkillId(id ?? undefined)
+  return name ? { name } : null
+}
+
+function professionsFromMember(t: LuaTable): UploadedChar['professions'] {
+  const fromNote = professionsFromCustomNote(
+    (() => {
+      const cn = get(t, 'customNote')
+      if (!(cn instanceof Map)) return undefined
+      const vals = arrayEntries(cn)
+      return typeof vals[3] === 'string' ? vals[3] : typeof vals[4] === 'string' ? vals[4] : undefined
+    })(),
+  )
+  const slots = [profSlot(t, 'prof1'), profSlot(t, 'prof2')].filter(Boolean) as { name: string }[]
+  const names = [...fromNote]
+  for (const s of slots) {
+    if (!names.includes(s.name)) names.push(s.name)
+  }
+  return names.map((name) => ({ name, skill_level: 0, abbr: null }))
+}
+
 function toMember(t: LuaTable, keyName: string | undefined): UploadedChar | null {
   const name = str(get(t, 'name', 'fullName', 'playerName')) ?? keyName
   if (!name || name.length > 60) return null
@@ -189,6 +224,7 @@ function toMember(t: LuaTable, keyName: string | undefined): UploadedChar | null
     level,
     rank_name: str(get(t, 'rankName', 'rank')) ?? null,
     rank_index: num(get(t, 'rankIndex', 'rankInd')) ?? null,
+    professions: professionsFromMember(t),
   }
 }
 

@@ -10,6 +10,7 @@ import { RosterBoard } from '@/components/landing/RosterBoard'
 import { FoundersMeter } from '@/components/roster/FoundersMeter'
 import { createClient } from '@supabase/supabase-js'
 import GMCorner from '@/components/GMCorner'
+import { GM_CORNER_QUOTE } from '@/lib/gm-corner-quote'
 import { GUILD } from '@/lib/guild-config'
 import { HERO_SLIDES } from '@/lib/guild-scenes'
 import { activeSwornKeys, CURRENT_GUILDIE_COUNT, mergeHomepageRoster, ROSTER_AS_OF, splitSwornRoster, type SiteRosterChar } from '@/lib/homepage-roster'
@@ -277,7 +278,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <GMCorner scrollActivate quote="Thanks for coming to the guild website! I am currently working on it so let me know of issues!" />
+      <GMCorner scrollActivate quote={GM_CORNER_QUOTE} />
     </div>
   )
 }

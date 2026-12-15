@@ -6,6 +6,8 @@ import { getCharacterArt } from '@/lib/character-art'
 import { CharacterArtImg } from '@/components/CharacterArtImg'
 import { AddAltModal } from '@/components/AddAltModal'
 import { displayRace } from '@/lib/guild-config'
+import { formatProfessionNames } from '@/lib/profession-labels'
+import { fullName } from '@/lib/names'
 
 const CLASS_COLORS: Record<string, string> = {
   MAGE: '#3fc7eb', PALADIN: '#f48cba', WARRIOR: '#c69b3a',
@@ -133,12 +135,11 @@ function sortChars<T extends AnyChar>(chars: T[], key: SortKey, filter?: string 
       case 'class':  return a.class.localeCompare(b.class) || b.level - a.level
       case 'race':   return (displayRace(a.race) ?? 'zzz').localeCompare(displayRace(b.race) ?? 'zzz') || b.level - a.level
       case 'profession': {
-        const getSkill = (c: T): number => {
-          if (filter) return c.professions?.find(p => p.name === filter)?.skill_level ?? 0
-          const skills = c.professions?.map(p => p.skill_level ?? 0) ?? []
-          return skills.length > 0 ? Math.max(...skills) : 0
+        const label = (c: T): string => {
+          if (filter) return c.professions?.some(p => p.name === filter) ? filter : ''
+          return formatProfessionNames(c.professions ?? []) || '\uffff'
         }
-        return getSkill(b) - getSkill(a) || b.level - a.level
+        return label(a).localeCompare(label(b)) || b.level - a.level
       }
     }
   })
@@ -304,7 +305,7 @@ export function GuildiesClient({
         {sortedMerged.map(char => {
           const art   = char.isClaimed ? getCharacterArt(char.race, char.class) : null
           const color = CLASS_COLORS[char.class] ?? '#8a7a5a'
-          const profs = char.professions.filter(p => p.is_primary).map(p => `${p.skill_level} ${p.name}`)
+          const profs = formatProfessionNames(char.professions.filter(p => p.is_primary)).split(' · ').filter(Boolean)
           return (
             <div key={char.id} className="guildie-row" style={{ opacity: char.isClaimed ? 1 : 0.55 }}>
               <div className="guildie-art">
@@ -319,7 +320,7 @@ export function GuildiesClient({
               </div>
               <div className="guildie-name-col">
                 <span data-character-name style={{ color: char.isClaimed ? color : 'var(--be-muted)', fontFamily: 'Cinzel, serif', textTransform: 'none', fontVariant: 'normal' }}>
-                  {char.name}{char.last_name && <span style={{ opacity: 0.65 }}> {char.last_name}</span>}
+                  {fullName(char.name, char.last_name)}
                 </span>
                 <span className="guildie-sub">{displayRace(char.race)}</span>
               </div>
