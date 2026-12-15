@@ -1,0 +1,84 @@
+.events-page {
+  background: #1a1208;
+  min-height: 100%;
+}
+
+.events-page-inner {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.events-page h1 {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  color: #f0e6c8;
+  margin: 0 0 0.35rem;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.events-eyebrow {
+  font-family: var(--be-font-display);
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--be-gold);
+  margin: 0 0 0.5rem;
+}
+
+.events-lead {
+  font-family: 'Spectral', serif;
+  font-size: 1.05rem;
+  color: rgba(240, 230, 200, 0.88);
+  line-height: 1.6;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.events-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.events-panel {
+  border: 1px solid rgba(61, 46, 21, 0.55);
+  border-radius: 4px;
+  background: rgba(26, 18, 8, 0.75);
+}
+
+.events-officer-block {
+  border: 1px solid rgba(201, 150, 26, 0.35);
+  border-radius: 4px;
+  background: rgba(20, 14, 6, 0.85);
+  padding: 1.25rem 1.5rem;
+}
+
+.events-public-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.events-public-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: 'Spectral', serif;
+  font-size: 1rem;
+}
+
+@media (min-width: 768px) {
+  .events-page-inner {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}

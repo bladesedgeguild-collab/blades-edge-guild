@@ -54,6 +54,14 @@ export function NavLinks({ isLoggedIn, isOfficer }: NavLinksProps) {
             Guildies
           </Link>
           <Link
+            href="/events"
+            className={linkClass('/events')}
+            style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8' }}
+            onClick={() => handleNavClick('/events')}
+          >
+            Events
+          </Link>
+          <Link
             href="/dungeons"
             className={linkClass('/dungeons')}
             style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8' }}
@@ -96,6 +104,14 @@ export function NavLinks({ isLoggedIn, isOfficer }: NavLinksProps) {
             onClick={() => handleNavClick('/recruit')}
           >
             ✦ Join
+          </Link>
+          <Link
+            href="/events"
+            className={linkClass('/events')}
+            style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8' }}
+            onClick={() => handleNavClick('/events')}
+          >
+            Events
           </Link>
           <Link
             href="/dungeons"
