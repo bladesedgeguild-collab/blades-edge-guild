@@ -45,7 +45,7 @@ export default async function EventsPage() {
         <div className="events-stack">
           {hasEvents ? (
             guildEvents.map((event) => (
-              <EventListCard key={event.id} event={event} />
+              <EventListCard key={event.id} event={event} isLoggedIn={!!user} />
             ))
           ) : (
             <EventListCard empty />

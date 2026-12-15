@@ -9,6 +9,12 @@ interface NavLinksProps {
   isOfficer: boolean
 }
 
+function navHrefActive(pathname: string, href: string): boolean {
+  if (href === '/') return pathname === '/'
+  if (href === '/dashboard') return pathname === '/dashboard' || pathname.startsWith('/dashboard/')
+  return pathname === href || pathname.startsWith(`${href}/`)
+}
+
 export function NavLinks({ isLoggedIn, isOfficer }: NavLinksProps) {
   const [loadingNav, setLoadingNav] = useState<string | null>(null)
   const pathname = usePathname()
@@ -18,117 +24,63 @@ export function NavLinks({ isLoggedIn, isOfficer }: NavLinksProps) {
   }, [pathname])
 
   function handleNavClick(href: string) {
-    setLoadingNav(href)
+    if (href !== pathname && !navHrefActive(pathname, href)) {
+      setLoadingNav(href)
+    }
   }
 
   function linkClass(href: string, extra = '') {
-    return `text-sm transition-colors hover:text-[#c9961a]${extra}${loadingNav === href ? ' nav-loading' : ''}`
+    const active = navHrefActive(pathname, href)
+    const loading = loadingNav === href
+    return `text-sm transition-colors hover:text-[#c9961a] nav-site-link${extra}${active ? ' nav-link-active' : ''}${loading ? ' nav-loading' : ''}`
   }
+
+  const linkStyle = { fontFamily: "'Cinzel', serif", color: '#f0e6c8' } as const
+
+  const wrap = (href: string, label: string, style = linkStyle) => (
+    <span key={href} className={`nav-link-wrap${navHrefActive(pathname, href) ? ' nav-link-wrap-active' : ''}`}>
+      <Link href={href} className={linkClass(href)} style={style} onClick={() => handleNavClick(href)}>
+        {label}
+      </Link>
+    </span>
+  )
 
   return (
     <>
       {isLoggedIn ? (
         <>
-          <Link
-            href="/dashboard"
-            className={linkClass('/dashboard')}
-            style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8' }}
-            onClick={() => handleNavClick('/dashboard')}
-          >
-            Guild Hall
-          </Link>
-          <Link
-            href="/my-roster"
-            className={linkClass('/my-roster')}
-            style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8' }}
-            onClick={() => handleNavClick('/my-roster')}
-          >
-            My Roster
-          </Link>
-          <Link
-            href="/guildies"
-            className={linkClass('/guildies')}
-            style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8' }}
-            onClick={() => handleNavClick('/guildies')}
-          >
-            Guildies
-          </Link>
-          <Link
-            href="/events"
-            className={linkClass('/events')}
-            style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8' }}
-            onClick={() => handleNavClick('/events')}
-          >
-            Events
-          </Link>
-          <Link
-            href="/dungeons"
-            className={linkClass('/dungeons')}
-            style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8' }}
-            onClick={() => handleNavClick('/dungeons')}
-          >
-            Dungeons
-          </Link>
-          {isOfficer && (
-            <Link
-              href="/officers"
-              className={linkClass('/officers')}
-              style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8' }}
-              onClick={() => handleNavClick('/officers')}
-            >
-              Officers
-            </Link>
-          )}
+          {wrap('/dashboard', 'Guild Hall')}
+          {wrap('/my-roster', 'My Roster')}
+          {wrap('/guildies', 'Guildies')}
+          {wrap('/dungeons', 'Dungeons')}
+          {wrap('/events', 'Events')}
+          {isOfficer && wrap('/officers', 'Officers')}
         </>
       ) : (
         <>
-          <Link
-            href="/"
-            className={linkClass('/')}
-            style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8' }}
-            onClick={() => handleNavClick('/')}
-          >
-            Home
-          </Link>
-          <Link
-            href="/roster"
-            className={linkClass('/roster')}
-            style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8' }}
-            onClick={() => handleNavClick('/roster')}
-          >
-            Roster
-          </Link>
-          <Link
-            href="/recruit"
-            className={`nav-recruit-link${loadingNav === '/recruit' ? ' nav-loading' : ''}`}
-            onClick={() => handleNavClick('/recruit')}
-          >
-            ✦ Join
-          </Link>
-          <Link
-            href="/events"
-            className={linkClass('/events')}
-            style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8' }}
-            onClick={() => handleNavClick('/events')}
-          >
-            Events
-          </Link>
-          <Link
-            href="/dungeons"
-            className={linkClass('/dungeons')}
-            style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8' }}
-            onClick={() => handleNavClick('/dungeons')}
-          >
-            Dungeons
-          </Link>
-          <Link
-            href="/login"
-            className={linkClass('/login', ' font-medium hover:text-white')}
-            style={{ fontFamily: "'Cinzel', serif", color: '#c9961a' }}
-            onClick={() => handleNavClick('/login')}
-          >
-            Login
-          </Link>
+          {wrap('/', 'Home')}
+          {wrap('/roster', 'Roster')}
+          <span className={`nav-link-wrap${navHrefActive(pathname, '/recruit') ? ' nav-link-wrap-active' : ''}`}>
+            <Link
+              href="/recruit"
+              className={`nav-recruit-link${loadingNav === '/recruit' ? ' nav-loading' : ''}${navHrefActive(pathname, '/recruit') ? ' nav-link-active' : ''}`}
+              onClick={() => handleNavClick('/recruit')}
+            >
+              ✦ Join
+            </Link>
+          </span>
+          {wrap('/dungeons', 'Dungeons')}
+          {wrap('/events', 'Events')}
+          <span className={`nav-link-wrap${navHrefActive(pathname, '/login') ? ' nav-link-wrap-active' : ''}`}>
+            <Link
+              href="/login"
+              className={`${linkClass('/login', ' font-medium hover:text-white')}`}
+              style={{ fontFamily: "'Cinzel', serif", color: '#c9961a' }}
+              onClick={() => handleNavClick('/login')}
+            >
+              Login
+            </Link>
+          </span>
         </>
       )}
     </>

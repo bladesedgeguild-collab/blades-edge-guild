@@ -11,6 +11,7 @@ import { GUILD, displayRace } from '@/lib/guild-config'
 import { fullName } from '@/lib/names'
 import { computeGuildRosterSnapshot } from '@/lib/guild-roster-snapshot'
 import { getFeaturedHallEvent, getUpcomingEvents } from '@/lib/upcoming-events'
+import { countGuildMembers, filterGuildMembers } from '@/lib/guild-member-count'
 import { getLatestUniqueAccountCount } from '@/lib/latest-grm-import'
 import { isSwornActiveOnSite } from '@/lib/site-characters'
 
@@ -138,9 +139,9 @@ export default async function DashboardPage() {
     imported_from_grm: boolean | null
   }
   const rosterChars = (rosterCharsRaw ?? []) as RosterCharRow[]
-  const grmActiveChars = rosterChars.filter((c) => c.imported_from_grm)
+  const grmActiveChars = filterGuildMembers(rosterChars)
 
-  const guildActiveCount = grmActiveChars.length
+  const guildActiveCount = countGuildMembers(rosterChars)
   const uniqueAccountCount = await getLatestUniqueAccountCount(adminDb)
   const guildRosterSnapshot = computeGuildRosterSnapshot(
     grmActiveChars.map((c) => ({

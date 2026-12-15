@@ -21,6 +21,9 @@ const shell: CSSProperties = {
   position: 'relative',
   overflow: 'hidden',
   width: '100%',
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr) minmax(280px, 42%)',
+  alignItems: 'stretch',
 }
 
 type Props = {
@@ -71,20 +74,29 @@ export function EventSuggestionCard({ hasEvents, isLoggedIn }: Props) {
     }
   }
 
+  function openSuggest() {
+    if (!isLoggedIn) {
+      router.push('/login')
+      return
+    }
+    setOpen(true)
+    setDone(false)
+  }
+
   return (
     <div className="events-featured-card" style={shell}>
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background: 'linear-gradient(135deg, rgba(12,10,6,0.94) 0%, rgba(26,18,8,0.88) 55%, rgba(40,28,12,0.75) 100%)',
-        }}
-      />
-      <EventSuggestionCalendarSide />
-      <div
-        className="campaign-banner-content events-featured-copy"
-        style={{ position: 'absolute', bottom: 0, left: 0, right: '28%', padding: 24, zIndex: 2 }}
-      >
+      <div className="events-featured-art" style={{ position: 'relative', minHeight: 320 }}>
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'linear-gradient(135deg, rgba(12,10,6,0.94) 0%, rgba(26,18,8,0.88) 55%, rgba(40,28,12,0.75) 100%)',
+          }}
+        />
+        <div
+          className="campaign-banner-content events-featured-copy"
+          style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 24, zIndex: 2 }}
+        >
         <p style={{ ...eyebrow, color: 'var(--be-gold)' }}>{headline}</p>
         <h2
           style={{
@@ -106,16 +118,10 @@ export function EventSuggestionCard({ hasEvents, isLoggedIn }: Props) {
         )}
 
         {!open ? (
-          !isLoggedIn ? (
-            <p style={{ margin: 0, fontFamily: "'Spectral', serif", fontSize: '0.9rem', color: 'rgba(138,122,90,0.85)', lineHeight: 1.5 }}>
-              <a href="/login" style={{ color: 'var(--be-gold)' }}>Log in</a>
-              {' '}
-              to share an idea after you have claimed your characters.
-            </p>
-          ) : (
+          <>
             <button
               type="button"
-              onClick={() => { setOpen(true); setDone(false) }}
+              onClick={openSuggest}
               style={{
                 padding: '9px 22px',
                 backgroundColor: 'var(--be-gold)',
@@ -130,7 +136,12 @@ export function EventSuggestionCard({ hasEvents, isLoggedIn }: Props) {
             >
               Share an idea
             </button>
-          )
+            {!isLoggedIn && (
+              <p style={{ margin: '10px 0 0', fontFamily: "'Spectral', serif", fontSize: '0.85rem', color: 'rgba(138,122,90,0.85)', lineHeight: 1.5 }}>
+                Sign in to send your suggestion to the officers.
+              </p>
+            )}
+          </>
         ) : (
           <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 420 }}>
             <input
@@ -201,7 +212,9 @@ export function EventSuggestionCard({ hasEvents, isLoggedIn }: Props) {
             </div>
           </form>
         )}
+        </div>
       </div>
+      <EventSuggestionCalendarSide />
     </div>
   )
 }

@@ -188,6 +188,7 @@ type ExistingRow = {
   last_name: string | null
   guid?: string | null
   left_guild_at?: string | null
+  imported_from_grm?: boolean | null
 }
 
 /**
@@ -217,6 +218,7 @@ export function rosterUpdateFields(uc: UploadedChar, match: ExistingRow): Record
   if (guid && rowGuid !== guid) updateData.guid = guid
   // Back in the guild: clear the departed flag.
   if (match.left_guild_at) updateData.left_guild_at = null
+  if (!match.imported_from_grm) updateData.imported_from_grm = true
   return updateData
 }
 
@@ -344,8 +346,21 @@ export function planRosterSync(uploadedRaw: UploadedChar[], dbChars: SyncDbRow[]
     if ('last_online_days' in f && f.last_online_days !== row.last_online_days) changes.push(`last online ${f.last_online_days}d`)
     if ('guid' in f) changes.push('GUID linked')
     if ('left_guild_at' in f) changes.push('Back in the guild')
+    if ('imported_from_grm' in f) changes.push('GRM membership flagged')
     if (changes.length === 0) {
-      plan.unchanged++
+      if (!row.imported_from_grm) {
+        plan.updates.push({
+          id: row.id,
+          name: label,
+          matchedBy: m.kind,
+          changes: ['GRM membership flagged'],
+          fields: { imported_from_grm: true, updated_at: f.updated_at },
+          warning: p.warning,
+          uc,
+        })
+      } else {
+        plan.unchanged++
+      }
       continue
     }
     // Write only the fields that actually differ.

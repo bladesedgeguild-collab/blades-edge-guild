@@ -189,9 +189,11 @@ function classLabel(cls: string) {
 export function GuildiesClient({
   claimed,
   unclaimedActive,
+  guildMemberCount,
 }: {
   claimed: RosterChar[]
   unclaimedActive: RosterChar[]
+  guildMemberCount: number
 }) {
   const [activeSort, setActiveSort] = useState<SortKey>('level')
   const [activeFilter, setActiveFilter] = useState<string | null>(null)
@@ -212,8 +214,6 @@ export function GuildiesClient({
     activeSort, activeFilter
   )
 
-  const totalActive = claimed.length + unclaimedActive.length
-
   return (
     <div className="page-container guildies-page-body" style={{ paddingTop: '8px', paddingBottom: '2rem' }}>
 
@@ -226,7 +226,7 @@ export function GuildiesClient({
           Guildies
         </h1>
         <p style={{ fontFamily: "'Spectral', serif", fontStyle: 'italic', color: 'rgba(138,122,90,0.65)', fontSize: '1rem', margin: 0 }}>
-          {totalActive} guildies · {claimed.length} registered
+          {guildMemberCount} guildies · {claimed.length} registered
         </p>
       </div>
 

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { ClassCountGrid } from '@/components/roster/ClassCountGrid'
+import { ClassCountGrid, ClassNameCountColumns } from '@/components/roster/ClassCountGrid'
 import { LevelBandGrid } from '@/components/roster/LevelBandGrid'
 import { formatClassLabel, type GuildRosterSnapshot } from '@/lib/guild-roster-snapshot'
 import { computeRosterBreakdown } from '@/lib/roster-stats'
@@ -37,12 +37,6 @@ const bodyText: CSSProperties = {
   textWrap: 'pretty',
 }
 
-function spread40Columns(items: { className: string; count: number }[]) {
-  const columns: typeof items[] = [[], [], []]
-  items.forEach((item, i) => columns[i % 3].push(item))
-  return columns
-}
-
 export function GuildiesRosterStatistics({
   snapshot,
   rosterLevels,
@@ -57,8 +51,6 @@ export function GuildiesRosterStatistics({
     count: c.count,
     color: CLASS_COLORS[c.className] ?? '#c9961a',
   }))
-
-  const spread40Cols = spread40Columns(snapshot.classSpread40)
 
   return (
     <section
@@ -93,18 +85,17 @@ export function GuildiesRosterStatistics({
           </div>
 
           <p style={{ ...sectionLabel, marginTop: 4 }}>Level 40+ class spread</p>
-          <div className="guildies-spread40-grid">
-            {spread40Cols.map((col, ci) => (
-              <div key={ci} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {col.map((c) => (
-                  <div key={c.className} className="spread40-cell" style={{ color: CLASS_COLORS[c.className] ?? '#c9961a' }}>
-                    <span>{c.className}</span>
-                    <span className="spread40-count">{c.count}</span>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
+          <ClassNameCountColumns
+            className="guildies-spread40-grid"
+            items={snapshot.classSpread40.map((c) => ({
+              key: c.className,
+              label: c.className,
+              count: c.count,
+              color: CLASS_COLORS[c.className] ?? '#c9961a',
+            }))}
+            nameFontSize="0.58rem"
+            countFontSize="0.58rem"
+          />
           {snapshot.wantedNote40 && (
             <p style={{ ...bodyText, marginTop: 4, fontStyle: 'italic', color: 'var(--be-portal)', fontSize: '0.78rem' }}>
               {snapshot.wantedNote40}

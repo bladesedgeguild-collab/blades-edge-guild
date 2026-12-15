@@ -1,6 +1,7 @@
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { GuildiesRosterStatistics } from '@/components/guildies/GuildiesRosterStatistics'
+import { countGuildMembers, filterGuildMembers } from '@/lib/guild-member-count'
 import { computeGuildRosterSnapshot } from '@/lib/guild-roster-snapshot'
 import { GuildiesClient, RosterChar } from './GuildiesClient'
 type DbRosterChar = RosterChar & { claimed_by: string | null }
@@ -16,7 +17,8 @@ export default async function GuildiesPage() {
 
   type DbRosterCharExt = DbRosterChar & { imported_from_grm?: boolean | null }
   const activeAll       = (activeRaw ?? []) as unknown as DbRosterCharExt[]
-  const grmActiveAll    = activeAll.filter((c) => c.imported_from_grm)
+  const grmActiveAll    = filterGuildMembers(activeAll)
+  const guildMemberCount = countGuildMembers(activeAll)
   const claimed         = activeAll.filter(c => c.claimed_by !== null) as unknown as RosterChar[]
   const unclaimedActive = activeAll.filter(c => c.claimed_by === null) as unknown as RosterChar[]
 
@@ -48,6 +50,7 @@ export default async function GuildiesPage() {
       <GuildiesClient
         claimed={claimed}
         unclaimedActive={unclaimedActive}
+        guildMemberCount={guildMemberCount}
       />
     </>
   )
