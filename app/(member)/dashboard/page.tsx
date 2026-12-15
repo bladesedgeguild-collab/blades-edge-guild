@@ -2,10 +2,11 @@ import type { CSSProperties } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { CharacterClass } from '@/types'
+import Link from 'next/link'
 import ActiveLFGCalls from '@/components/ActiveLFGCalls'
-import LFGMiniBox from '@/components/LFGMiniBox'
 import { FeaturedGuildEvent } from '@/components/hall/FeaturedGuildEvent'
-import { HallRosterSnapshot } from '@/components/hall/HallRosterSnapshot'
+import { HallMemberStats } from '@/components/hall/HallMemberStats'
+import { HallQuickStats } from '@/components/hall/HallQuickStats'
 import { UpcomingEventsList } from '@/components/hall/UpcomingEventsList'
 import { GUILD, displayRace } from '@/lib/guild-config'
 import { fullName } from '@/lib/names'
@@ -208,25 +209,32 @@ export default async function DashboardPage() {
         <FeaturedGuildEvent event={featuredEvent} />
 
         <div className="hall-stats-grid" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ ...tile, padding: 22 }}>
-            <p style={eyebrow}>Your Characters</p>
-            <p className="be-stat" style={{ margin: 0 }}>{yourCharCount}</p>
-            <p className="be-stat-label">{mainLine}</p>
-          </div>
-          <div style={{ ...tile, padding: 22 }}>
-            <p style={eyebrow}>Guildies on the Site</p>
-            <p className="be-stat" style={{ margin: 0 }}>{membersRegistered}</p>
-            <p className="be-stat-label">members registered</p>
-            <p className="be-stat-label" style={{ marginTop: 4, opacity: 0.85 }}>
-              {charactersClaimed} characters claimed
-            </p>
-          </div>
+          <HallMemberStats
+            yourCharCount={yourCharCount}
+            mainLine={mainLine}
+            membersRegistered={membersRegistered}
+            charactersClaimed={charactersClaimed}
+          />
+          <HallQuickStats snapshot={guildRosterSnapshot} />
+          <Link
+            href="/guildies#guild-roster-statistics"
+            style={{
+              fontFamily: 'var(--be-font-display)',
+              fontSize: '0.68rem',
+              letterSpacing: '0.1em',
+              textTransform: 'uppercase',
+              color: 'var(--be-gold)',
+              textDecoration: 'none',
+              textAlign: 'center',
+              padding: '8px 12px',
+              border: '1px solid rgba(201,150,26,0.35)',
+              borderRadius: 4,
+            }}
+          >
+            Guild roster statistics
+          </Link>
         </div>
       </div>
-
-      <HallRosterSnapshot snapshot={guildRosterSnapshot} />
-
-      <LFGMiniBox title="Active Dungeon Calls" columns={4} maxRows={2} className="hall-lfg-full" />
 
       <div className="hall-bottom-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
         <div style={tile}>

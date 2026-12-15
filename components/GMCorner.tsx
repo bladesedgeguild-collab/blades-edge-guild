@@ -68,16 +68,16 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           className="gm-corner-quote"
           style={{
             position: 'absolute',
-            right: '2%',
+            right: '4%',
             top: '30%',
-            bottom: '15%',
-            width: '44%',
+            bottom: '8%',
+            width: '32%',
             boxSizing: 'border-box',
-            padding: '0 1%',
+            padding: '0 1.5%',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'flex-start',
-            overflow: 'hidden',
+            overflow: 'visible',
           }}
         >
           <div style={{ width: '100%', height: '100%' }}>

@@ -48,6 +48,10 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+html {
+  overflow-x: clip;
+}
+
 :root {
   --be-bg-0: oklch(0.16 0.012 60);
   --be-bg-1: oklch(0.20 0.018 60);
@@ -1250,9 +1254,13 @@ input[type=number] { -moz-appearance: textfield; }
     gap: 1rem !important;
   }
   .hall-stats-grid {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
+    display: flex !important;
+    flex-direction: column !important;
     gap: 1rem !important;
+  }
+  .hall-member-stats > div {
+    grid-template-columns: 1fr !important;
+    text-align: left !important;
   }
   .hall-bottom-grid {
     display: flex !important;
@@ -2936,16 +2944,20 @@ input[type=number] { -moz-appearance: textfield; }
   width: 48vw;
 }
 
-.guild-crest-sharp {
-  display: flex;
-  justify-content: flex-end;
-  margin: 8px 0 40px;
-  /* Right side of the column, just clear of the fixed Guild Master corner. */
-  padding-right: max(24px, calc(min(480px, 35vw) - (100vw - min(72rem, 100vw)) / 2 + 36px));
+.guild-crest-watermark {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translate(28%, -42%) rotate(-11deg);
+  width: min(540px, 52vw);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.11;
+  user-select: none;
 }
 
-.guild-crest-sharp img {
-  width: 180px;
+.guild-crest-watermark img {
+  width: 100%;
   height: auto;
   display: block;
 }
