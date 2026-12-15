@@ -1,25 +1,4 @@
-import { PUBLIC_ROSTER } from '@/data/public-roster'
-import { splitRosterName } from '@/lib/names'
 import { identityKey } from '@/lib/roster-sync'
-
-/** In-game Blades Edge headcount from the public roster snapshot. */
-export const CURRENT_GUILDIE_COUNT = PUBLIC_ROSTER.length
-
-/** Latest date in the roster log this snapshot was taken from. */
-export const ROSTER_AS_OF = 'December 8, 2026'
-
-const CURRENT_KEYS = new Set(
-  PUBLIC_ROSTER.map((member) => {
-    const split = splitRosterName(member.name)
-    return identityKey(split.name, split.last_name)
-  }).filter(Boolean),
-)
-
-/** True when this character is in the current guild snapshot. Departed names are not. */
-export function isCurrentGuildMember(name: string | null | undefined, lastName?: string | null): boolean {
-  const key = identityKey(name, lastName)
-  return key !== '' && CURRENT_KEYS.has(key)
-}
 
 export type HomepageProfession = { name: string; skill_level: number; is_primary: boolean }
 
@@ -31,7 +10,9 @@ export type SiteRosterChar = {
   race?: string | null
   level: number
   rank_name: string | null
+  rank_index?: number | null
   professions?: HomepageProfession[]
+  updated_at?: string | null
 }
 
 export type HomepageRosterChar = {
@@ -44,49 +25,67 @@ export type HomepageRosterChar = {
   professions: HomepageProfession[]
 }
 
+/** Identity keys for characters still on the active roster (not departed). */
+export function rosterActiveKeys(chars: { name: string; last_name: string | null }[]): Set<string> {
+  const keys = new Set<string>()
+  for (const char of chars) {
+    const key = identityKey(char.name, char.last_name)
+    if (key) keys.add(key)
+  }
+  return keys
+}
+
+/** True when this name pair is on the active roster keys from the database. */
+export function isActiveRosterMember(
+  name: string | null | undefined,
+  lastName: string | null | undefined,
+  activeKeys: Set<string>,
+): boolean {
+  const key = identityKey(name, lastName)
+  return key !== '' && activeKeys.has(key)
+}
+
 /**
- * Homepage guild list. Only the current snapshot is shown. Levels, ranks,
- * class, and race come from that file. Site rows for people who have left
- * are not added. Professions still come from the site when the name matches.
+ * Homepage guild list from live site rows (already filtered to active members).
+ * Levels, ranks, class, and race come from the database.
  */
 export function mergeHomepageRoster(siteChars: SiteRosterChar[]): HomepageRosterChar[] {
-  const siteByName = new Map<string, SiteRosterChar>()
-  for (const char of siteChars) {
-    const key = identityKey(char.name, char.last_name)
-    if (!key || siteByName.has(key)) continue
-    siteByName.set(key, char)
-  }
-
   const seen = new Set<string>()
   const merged: HomepageRosterChar[] = []
 
-  for (const member of PUBLIC_ROSTER) {
-    const split = splitRosterName(member.name)
-    const key = identityKey(split.name, split.last_name)
+  const sorted = [...siteChars].sort((a, b) => {
+    const ra = a.rank_index ?? 99
+    const rb = b.rank_index ?? 99
+    if (ra !== rb) return ra - rb
+    return (b.level ?? 0) - (a.level ?? 0)
+  })
+
+  for (const char of sorted) {
+    const key = identityKey(char.name, char.last_name)
     if (!key || seen.has(key)) continue
     seen.add(key)
-    const site = siteByName.get(key)
     merged.push({
-      name: split.name,
-      last_name: split.last_name,
-      class: member.class,
-      race: member.race,
-      level: member.level,
-      rank_name: member.rank,
-      professions: site?.professions ?? [],
+      name: char.name,
+      last_name: char.last_name,
+      class: char.class,
+      race: char.race ?? null,
+      level: char.level,
+      rank_name: char.rank_name,
+      professions: char.professions ?? [],
     })
   }
 
   return merged
 }
 
-/** Claimed characters of website accounts, split into who is still in the guild. */
+/** Founding members whose claimed character is on the active roster. */
 export function activeSwornKeys(
   claims: { name: string | null; last_name: string | null }[],
+  activeKeys: Set<string>,
 ): Set<string> {
   const keys = new Set<string>()
   for (const claim of claims) {
-    if (!isCurrentGuildMember(claim.name, claim.last_name)) continue
+    if (!isActiveRosterMember(claim.name, claim.last_name, activeKeys)) continue
     const key = identityKey(claim.name, claim.last_name)
     if (key) keys.add(key)
   }
@@ -105,4 +104,16 @@ export function splitSwornRoster<T extends { name: string; last_name: string | n
     else rest.push(char)
   }
   return { sworn, rest }
+}
+
+/** Human-readable “as of” line for the homepage member total. */
+export function formatRosterAsOf(dates: (string | null | undefined)[]): string {
+  let latest = 0
+  for (const d of dates) {
+    if (!d) continue
+    const t = new Date(d).getTime()
+    if (Number.isFinite(t) && t > latest) latest = t
+  }
+  if (latest === 0) return 'live roster'
+  return new Date(latest).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 }

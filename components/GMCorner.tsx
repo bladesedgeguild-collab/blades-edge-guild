@@ -63,41 +63,43 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           }}
         />
 
-        {/* Quote — fixed safe rect: below diagonal, right of character; never above diagonal cut */}
+        {/* Quote — bottom-right of scroll triangle; lines shorten toward the gold diagonal */}
         <div
           className="gm-corner-quote"
           style={{
             position: 'absolute',
-            left: '41%',
-            top: '29%',
-            width: '28%',
-            height: '30%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            overflow: 'hidden',
-            clipPath: 'polygon(0% 8%, 100% 0%, 100% 92%, 0% 100%)',
+            right: '4%',
+            bottom: '15%',
+            width: '32%',
+            maxHeight: '44%',
             boxSizing: 'border-box',
-            padding: '0 2%',
+            padding: '0 1.5%',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'flex-end',
+            overflow: 'hidden',
           }}
         >
-          <p
-            style={{
-              margin: 0,
-              textAlign: 'center',
-              fontFamily: 'Spectral, serif',
-              fontStyle: 'italic',
-              fontSize: '2.73cqw',
-              lineHeight: 1.55,
-              color: '#f0e6c8',
-              wordWrap: 'break-word',
-              overflowWrap: 'break-word',
-              hyphens: 'auto',
-              textWrap: 'balance',
-            }}
-          >
-            &ldquo;{quote.trim()}&rdquo;
-          </p>
+          <div style={{ display: 'flow-root', width: '100%' }}>
+            <div className="gm-corner-quote-diagonal" aria-hidden />
+            <p
+              className="gm-corner-quote-text"
+              style={{
+                margin: 0,
+                textAlign: 'center',
+                fontFamily: 'Spectral, serif',
+                fontStyle: 'italic',
+                fontSize: '2.73cqw',
+                lineHeight: 1.55,
+                color: '#f0e6c8',
+                wordWrap: 'break-word',
+                overflowWrap: 'break-word',
+                hyphens: 'auto',
+              }}
+            >
+              &ldquo;{quote.trim()}&rdquo;
+            </p>
+          </div>
         </div>
 
         <div
@@ -145,6 +147,16 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
       </div>
 
       <style>{`
+        .gm-corner-quote-diagonal {
+          float: left;
+          width: 38%;
+          height: 100%;
+          min-height: 8.5cqw;
+          shape-outside: polygon(0% 0%, 100% 0%, 0% 100%);
+          shape-margin: 1.2%;
+          clip-path: polygon(0% 0%, 100% 0%, 0% 100%);
+          background: transparent;
+        }
         @media (max-width: 767px) {
           .gm-corner-root { display: none !important; }
         }

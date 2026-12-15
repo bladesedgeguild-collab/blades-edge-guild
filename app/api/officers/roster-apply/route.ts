@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { revalidatePath } from 'next/cache'
 import { NextRequest, NextResponse } from 'next/server'
 import { isOfficerUser } from '@/lib/officer'
 import { GUILD } from '@/lib/guild-config'
@@ -136,6 +137,12 @@ export async function POST(request: NextRequest) {
       imported_at: new Date().toISOString(),
     })
   } catch { /* non-critical */ }
+
+  if (added > 0 || updated > 0 || flaggedLeft > 0) {
+    revalidatePath('/')
+    revalidatePath('/guildies')
+    revalidatePath('/roster')
+  }
 
   return NextResponse.json({
     added,

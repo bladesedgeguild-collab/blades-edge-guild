@@ -13,7 +13,7 @@ import GMCorner from '@/components/GMCorner'
 import { GM_CORNER_QUOTE } from '@/lib/gm-corner-quote'
 import { GUILD } from '@/lib/guild-config'
 import { HERO_SLIDES } from '@/lib/guild-scenes'
-import { activeSwornKeys, CURRENT_GUILDIE_COUNT, mergeHomepageRoster, ROSTER_AS_OF, splitSwornRoster, type SiteRosterChar } from '@/lib/homepage-roster'
+import { activeSwornKeys, formatRosterAsOf, mergeHomepageRoster, rosterActiveKeys, splitSwornRoster, type SiteRosterChar } from '@/lib/homepage-roster'
 import { preload } from 'react-dom'
 
 function SectionDivider() {
@@ -43,7 +43,7 @@ export default async function LandingPage() {
       .eq('has_completed_onboarding', true),
     supabase
       .from('characters')
-      .select('name, last_name, class, race, level, rank_name, rank_index, professions(name, skill_level, is_primary)')
+      .select('name, last_name, class, race, level, rank_name, rank_index, updated_at, professions(name, skill_level, is_primary)')
       .eq('hide_from_roster', false)
       .is('left_guild_at', null)
       .order('rank_index', { ascending: true, nullsFirst: false })
@@ -61,9 +61,6 @@ export default async function LandingPage() {
       .in('id', claimedIds)
     : { data: [] as { name: string; last_name: string | null }[] }
 
-  const swornKeys = activeSwornKeys(claimedChars ?? [])
-  const swornCount = swornKeys.size
-
   type LiveChar = {
     name: string
     last_name: string | null
@@ -71,12 +68,17 @@ export default async function LandingPage() {
     race?: string | null
     level: number
     rank_name: string | null
+    updated_at?: string | null
     professions?: { name: string; skill_level: number; is_primary: boolean }[]
   }
   const liveChars: LiveChar[] = (charsResult.data ?? []) as LiveChar[]
 
-  // Snapshot levels and ranks for the 233 current members, plus every active
-  // site character whose name is not in that snapshot. Nothing is written back.
+  const activeKeys = rosterActiveKeys(liveChars)
+  const swornKeys = activeSwornKeys(claimedChars ?? [], activeKeys)
+  const swornCount = swornKeys.size
+  const memberCount = liveChars.length
+  const rosterAsOf = formatRosterAsOf(liveChars.map((c) => c.updated_at))
+
   const rosterEntries = mergeHomepageRoster(liveChars as SiteRosterChar[]).map((c) => ({
     name: c.name,
     last_name: c.last_name,
@@ -200,8 +202,8 @@ export default async function LandingPage() {
             gap: 16,
           }}
         >
-          <LaunchCountdown memberCount={CURRENT_GUILDIE_COUNT} asOf={ROSTER_AS_OF} />
-          <FoundersMeter swornCount={swornCount} memberCount={CURRENT_GUILDIE_COUNT} />
+          <LaunchCountdown memberCount={memberCount} asOf={rosterAsOf} />
+          <FoundersMeter swornCount={swornCount} memberCount={memberCount} />
           <a href="#sign-the-charter" className="hero-recruit-btn hero-swear-btn">
             Swear in by registering below
           </a>

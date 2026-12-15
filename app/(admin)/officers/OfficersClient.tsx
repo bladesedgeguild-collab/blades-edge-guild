@@ -31,6 +31,10 @@ type ApplyResult = {
 
 type Step = 'upload' | 'preview' | 'done'
 
+const GRM_FILE_PICKER_ID = 'grm-savedvariables'
+const GRM_SAVEDVARS_HINT =
+  'C:\\Program Files (x86)\\World of Warcraft\\_forever_\\WTF\\Account\\YOUR_ACCOUNT\\SavedVariables\\Guild_Roster_Manager.lua'
+
 const sectionHeading: React.CSSProperties = {
   fontFamily: "'Cinzel', serif",
   color: '#c9961a',
@@ -62,9 +66,7 @@ export function OfficersClient() {
   const [applyError, setApplyError] = useState<string | null>(null)
   const [applyResult, setApplyResult] = useState<ApplyResult | null>(null)
 
-  function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
+  function processUploadedFile(file: File) {
     setParseError(null)
     setDiff(null)
     setApplyResult(null)
@@ -76,7 +78,6 @@ export function OfficersClient() {
       const isLua = /\.lua$/i.test(file.name) || /^\s*[A-Za-z_][A-Za-z0-9_]*\s*=\s*\{/.test(text.replace(/^\uFEFF/, ''))
       try {
         if (isLua) {
-          // GRM SavedVariables (Guild_Roster_Manager.lua): parsed right here in the browser
           const result = extractGuildMembers(text)
           if (result.characters.length === 0) {
             setParseError('Read the .lua file but found no guild members in it. Make sure it is Guild_Roster_Manager.lua from SavedVariables, saved after a /reload or logout.')
@@ -112,6 +113,38 @@ export function OfficersClient() {
       }
     }
     reader.readAsText(file)
+  }
+
+  function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    processUploadedFile(file)
+  }
+
+  async function handleBrowseClick() {
+    const picker = (window as Window & { showOpenFilePicker?: (opts: object) => Promise<FileSystemFileHandle[]> }).showOpenFilePicker
+    if (picker) {
+      try {
+        const [handle] = await picker({
+          id: GRM_FILE_PICKER_ID,
+          multiple: false,
+          types: [{ description: 'GRM SavedVariables', accept: { 'text/plain': ['.lua'], 'application/json': ['.json'] } }],
+        })
+        const file = await handle.getFile()
+        processUploadedFile(file)
+        return
+      } catch (err) {
+        if ((err as Error).name === 'AbortError') return
+      }
+    }
+    fileRef.current?.click()
+  }
+
+  function handleDrop(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault()
+    e.stopPropagation()
+    const file = e.dataTransfer.files?.[0]
+    if (file) processUploadedFile(file)
   }
 
   async function handlePreview() {
@@ -202,7 +235,9 @@ export function OfficersClient() {
                 position: 'relative',
                 cursor: 'pointer',
               }}
-              onClick={() => fileRef.current?.click()}
+              onClick={() => { void handleBrowseClick() }}
+              onDragOver={(e) => { e.preventDefault(); e.stopPropagation() }}
+              onDrop={handleDrop}
             >
               <input
                 ref={fileRef}
@@ -214,8 +249,11 @@ export function OfficersClient() {
               <p style={{ fontFamily: "'Cinzel', serif", color: '#c9961a', fontSize: '0.9rem', marginBottom: '0.4rem' }}>
                 Drop Guild_Roster_Manager.lua here or click to browse
               </p>
-              <p style={{ fontFamily: "'Spectral', serif", color: '#8a7a5a', fontSize: '0.8rem', fontStyle: 'italic' }}>
-                From WTF\Account\YOUR_ACCOUNT\SavedVariables. Do a /reload or log out first. Roster JSON files still work too.
+              <p style={{ fontFamily: "'Spectral', serif", color: '#8a7a5a', fontSize: '0.8rem', fontStyle: 'italic', marginBottom: '0.35rem' }}>
+                Do a /reload or log out in-game before copying the file. Roster JSON exports still work too.
+              </p>
+              <p style={{ fontFamily: "'Spectral', serif", color: '#6a5a40', fontSize: '0.72rem', margin: 0, wordBreak: 'break-all' }}>
+                First time: {GRM_SAVEDVARS_HINT}
               </p>
             </div>
 
