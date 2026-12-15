@@ -21,7 +21,7 @@ export function RosterStatsBox({ stats }: { stats: RosterBreakdown }) {
         character{stats.total !== 1 ? 's' : ''} claimed
       </p>
 
-      <RosterBreakdownSections stats={stats} />
+      <RosterBreakdownSections stats={stats} myRoster />
     </div>
   )
 }

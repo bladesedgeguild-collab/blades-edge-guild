@@ -88,7 +88,7 @@ export function OfficersClient() {
             setFileReady(false)
             return
           }
-          setRawData({ characters: result.characters })
+          setRawData({ characters: result.characters, uniqueAccountCount: result.uniqueAccountCount })
           setCharCount(result.characters.length)
           setParseInfo(result.guilds.length ? `Guild: ${result.guilds.join(', ')}` : null)
           setFileReady(true)
@@ -177,7 +177,11 @@ export function OfficersClient() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // flagLeft marks GRM rows missing from this full export as departed. Nothing is deleted.
-        body: JSON.stringify({ characters, flagLeft: true }),
+        body: JSON.stringify({
+          characters,
+          flagLeft: true,
+          uniqueAccountCount: typeof raw.uniqueAccountCount === 'number' ? raw.uniqueAccountCount : undefined,
+        }),
       })
       const data = await res.json()
       if (!res.ok) {

@@ -79,6 +79,42 @@
   font-style: italic;
 }
 
+.df-main-level-bar {
+  margin-top: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+  background: rgba(201, 150, 26, 0.06);
+  border: 1px solid rgba(201, 150, 26, 0.18);
+  border-radius: 10px;
+  padding: 0.65rem 1rem;
+}
+
+.df-main-level-text {
+  margin: 0;
+  font-family: 'Cinzel', serif;
+  font-size: 0.8rem;
+  color: var(--be-ink, #f0e6c8);
+  letter-spacing: 0.04em;
+  text-wrap: pretty;
+}
+
+.df-level-picker-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.df-level-picker-hint {
+  font-family: 'Cinzel', serif;
+  font-size: 0.72rem;
+  color: var(--be-muted, #8a7a5a);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 /* ── Level Selector ── */
 
 .df-level-selector {

@@ -17,6 +17,11 @@ interface GMCornerProps {
   scrollActivate?: boolean
 }
 
+function scrolledToPageBottom(threshold = 48): boolean {
+  const doc = document.documentElement
+  return window.scrollY + window.innerHeight >= doc.scrollHeight - threshold
+}
+
 export default function GMCorner({ quote, image, scrollActivate = false }: GMCornerProps) {
   const [randomImg] = useState(
     () => AVATAR_IMAGES[Math.floor(Math.random() * AVATAR_IMAGES.length)]
@@ -26,10 +31,15 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
 
   useEffect(() => {
     if (!scrollActivate) return
-    const handleScroll = () => setVisible(window.scrollY > window.innerHeight * 0.8)
+    const handleScroll = () => setVisible(scrolledToPageBottom())
+    const handleResize = () => setVisible(scrolledToPageBottom())
     handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
+    window.addEventListener('resize', handleResize, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+      window.removeEventListener('resize', handleResize)
+    }
   }, [scrollActivate])
 
   return (
@@ -45,7 +55,8 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           zIndex: 50,
           pointerEvents: 'none',
           opacity: visible ? 1 : 0,
-          transition: scrollActivate ? 'opacity 0.6s ease' : undefined,
+          visibility: visible ? 'visible' : 'hidden',
+          transition: scrollActivate ? 'opacity 1.4s ease' : undefined,
           containerType: 'size',
         }}
       >
@@ -69,7 +80,7 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           style={{
             position: 'absolute',
             right: '4%',
-            top: '30%',
+            top: '38%',
             bottom: '8%',
             width: '32%',
             boxSizing: 'border-box',

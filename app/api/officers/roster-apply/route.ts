@@ -48,6 +48,10 @@ export async function POST(request: NextRequest) {
   const body = await request.json()
   const uploaded: UploadedChar[] = normalizeUploaded(body.characters ?? (Array.isArray(body) ? body : []))
   const flagLeft = body?.flagLeft === true
+  const uniqueAccountCount =
+    typeof body?.uniqueAccountCount === 'number' && Number.isFinite(body.uniqueAccountCount)
+      ? Math.round(body.uniqueAccountCount)
+      : null
 
   if (uploaded.length === 0) {
     return NextResponse.json({ error: 'No characters in payload' }, { status: 400 })
@@ -149,6 +153,7 @@ export async function POST(request: NextRequest) {
       imported_by: user.id,
       characters_added: added,
       characters_updated: updated,
+      unique_account_count: uniqueAccountCount,
       imported_at: new Date().toISOString(),
     })
   } catch { /* non-critical */ }

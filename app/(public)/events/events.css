@@ -4,9 +4,8 @@
 }
 
 .events-page-inner {
-  max-width: 640px;
   margin: 0 auto;
-  padding: 2rem 1.25rem 4rem;
+  padding: 2rem 0 4rem;
   display: flex;
   flex-direction: column;
   gap: 1.75rem;

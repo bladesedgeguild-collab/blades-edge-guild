@@ -136,8 +136,17 @@ GRM_GuildMemberHistory_Save = {
       class = "Shaman",
       race = "Dwarf",
       sex = 2,
+      altGroup = "acct-brom",
       note = "officer only",
       zone = "Ironforge",
+    },
+    ["Brom-Alt"] = {
+      name = "Brom Alt",
+      level = 20,
+      class = "Warrior",
+      race = "Dwarf",
+      sex = 2,
+      altGroup = "acct-brom",
     },
   },
 }
@@ -146,7 +155,8 @@ GRM_GuildMemberHistory_Save = {
 describe('GRM import privacy and roster writes', () => {
   it('drops the public note and zone while keeping UnitSex', () => {
     const parsed = extractGuildMembers(LUA)
-    assert.equal(parsed.characters.length, 2)
+    assert.equal(parsed.characters.length, 3)
+    assert.equal(parsed.uniqueAccountCount, 2)
     const aria = parsed.characters.find((c) => c.name === 'Aria Dawn')
     const brom = parsed.characters.find((c) => c.name === 'Brom Ironbrow')
     assert.ok(aria)

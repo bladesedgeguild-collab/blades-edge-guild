@@ -2,7 +2,6 @@ import type { CSSProperties } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { CharacterClass } from '@/types'
-import Link from 'next/link'
 import ActiveLFGCalls from '@/components/ActiveLFGCalls'
 import { FeaturedGuildEvent } from '@/components/hall/FeaturedGuildEvent'
 import { HallMemberStats } from '@/components/hall/HallMemberStats'
@@ -12,7 +11,8 @@ import { GUILD, displayRace } from '@/lib/guild-config'
 import { fullName } from '@/lib/names'
 import { computeGuildRosterSnapshot } from '@/lib/guild-roster-snapshot'
 import { getFeaturedHallEvent, getUpcomingEvents } from '@/lib/upcoming-events'
-import { countRegisteredMemberAccounts, countSwornActiveOnSite, isSwornActiveOnSite } from '@/lib/site-characters'
+import { getLatestUniqueAccountCount } from '@/lib/latest-grm-import'
+import { isSwornActiveOnSite } from '@/lib/site-characters'
 
 type MainChar = {
   id: string
@@ -138,8 +138,8 @@ export default async function DashboardPage() {
   }
   const rosterChars = (rosterCharsRaw ?? []) as RosterCharRow[]
 
-  const membersRegistered = countRegisteredMemberAccounts(rosterChars)
-  const charactersClaimed = countSwornActiveOnSite(rosterChars)
+  const guildActiveCount = rosterChars.length
+  const uniqueAccountCount = await getLatestUniqueAccountCount(adminDb)
   const guildRosterSnapshot = computeGuildRosterSnapshot(
     rosterChars.map((c) => ({
       level: c.level,
@@ -212,27 +212,10 @@ export default async function DashboardPage() {
           <HallMemberStats
             yourCharCount={yourCharCount}
             mainLine={mainLine}
-            membersRegistered={membersRegistered}
-            charactersClaimed={charactersClaimed}
+            guildActiveCount={guildActiveCount}
+            uniqueAccountCount={uniqueAccountCount}
           />
           <HallQuickStats snapshot={guildRosterSnapshot} />
-          <Link
-            href="/guildies#guild-roster-statistics"
-            style={{
-              fontFamily: 'var(--be-font-display)',
-              fontSize: '0.68rem',
-              letterSpacing: '0.1em',
-              textTransform: 'uppercase',
-              color: 'var(--be-gold)',
-              textDecoration: 'none',
-              textAlign: 'center',
-              padding: '8px 12px',
-              border: '1px solid rgba(201,150,26,0.35)',
-              borderRadius: 4,
-            }}
-          >
-            Guild roster statistics
-          </Link>
         </div>
       </div>
 
