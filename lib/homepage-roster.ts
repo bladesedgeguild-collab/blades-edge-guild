@@ -1,4 +1,5 @@
 import { identityKey } from '@/lib/roster-sync'
+import { isSwornActiveOnSite, type SwornCharacterFields } from '@/lib/site-characters'
 
 export type HomepageProfession = { name: string; skill_level: number; is_primary: boolean }
 
@@ -78,15 +79,14 @@ export function mergeHomepageRoster(siteChars: SiteRosterChar[]): HomepageRoster
   return merged
 }
 
-/** Founding members whose claimed character is on the active roster. */
-export function activeSwornKeys(
-  claims: { name: string | null; last_name: string | null }[],
-  activeKeys: Set<string>,
+/** Identity keys for every active roster character sworn in on the site (includes alts). */
+export function swornIdentityKeysFromCharacters(
+  chars: (SwornCharacterFields & { name: string; last_name: string | null })[],
 ): Set<string> {
   const keys = new Set<string>()
-  for (const claim of claims) {
-    if (!isActiveRosterMember(claim.name, claim.last_name, activeKeys)) continue
-    const key = identityKey(claim.name, claim.last_name)
+  for (const char of chars) {
+    if (!isSwornActiveOnSite(char)) continue
+    const key = identityKey(char.name, char.last_name)
     if (key) keys.add(key)
   }
   return keys

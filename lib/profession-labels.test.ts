@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { formatProfessionNames, professionsFromCustomNote } from './profession-labels'
+import { displayProfessionName, formatProfessionNames, professionsFromCustomNote } from './profession-labels'
 
 describe('profession-labels', () => {
   it('parses GRM customNote brackets', () => {
     assert.deepEqual(professionsFromCustomNote(' [Ench]/[Mine]1'), ['Enchanting', 'Mining'])
+  })
+
+  it('expands stored abbreviations for display', () => {
+    assert.equal(displayProfessionName('Alch'), 'Alchemy')
+    assert.equal(displayProfessionName('Herbalism'), 'Herbalism')
   })
 
   it('formats without skill levels', () => {

@@ -33,7 +33,11 @@ export function RosterBoard({
     <div className="roster-stage">
       <aside className="roster-col roster-col-sworn">
         <p className="roster-col-count">{swornCount}</p>
-        <p className="roster-col-heading">Blades Edge members have sworn in at the website</p>
+        <p className="roster-col-heading">
+          Blades Edge members
+          <br />
+          have sworn in
+        </p>
         <ScrollingNames
           entries={named(sworn)}
           speed={Math.max(28, sworn.length * 2.4)}

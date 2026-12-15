@@ -13,7 +13,8 @@ import GMCorner from '@/components/GMCorner'
 import { GM_CORNER_QUOTE } from '@/lib/gm-corner-quote'
 import { GUILD } from '@/lib/guild-config'
 import { HERO_SLIDES } from '@/lib/guild-scenes'
-import { activeSwornKeys, formatRosterAsOf, mergeHomepageRoster, rosterActiveKeys, splitSwornRoster, type SiteRosterChar } from '@/lib/homepage-roster'
+import { formatRosterAsOf, mergeHomepageRoster, splitSwornRoster, swornIdentityKeysFromCharacters, type SiteRosterChar } from '@/lib/homepage-roster'
+import { countSwornActiveOnSite } from '@/lib/site-characters'
 import { preload } from 'react-dom'
 
 function SectionDivider() {
@@ -36,30 +37,13 @@ export default async function LandingPage() {
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   )
 
-  const [swornUsersResult, charsResult] = await Promise.all([
-    supabase
-      .from('users')
-      .select('claimed_character_id')
-      .eq('has_completed_onboarding', true),
-    supabase
-      .from('characters')
-      .select('name, last_name, class, race, level, rank_name, rank_index, updated_at, professions(name, skill_level, is_primary)')
-      .eq('hide_from_roster', false)
-      .is('left_guild_at', null)
-      .order('rank_index', { ascending: true, nullsFirst: false })
-      .order('level', { ascending: false }),
-  ])
-
-  const claimedIds = (swornUsersResult.data ?? [])
-    .map((user) => user.claimed_character_id)
-    .filter((id): id is string => typeof id === 'string' && id.length > 0)
-
-  const { data: claimedChars } = claimedIds.length > 0
-    ? await supabase
-      .from('characters')
-      .select('name, last_name')
-      .in('id', claimedIds)
-    : { data: [] as { name: string; last_name: string | null }[] }
+  const { data: charsResult } = await supabase
+    .from('characters')
+    .select('name, last_name, class, race, level, rank_name, rank_index, updated_at, claimed_by, user_id, professions(name, skill_level, is_primary)')
+    .eq('hide_from_roster', false)
+    .is('left_guild_at', null)
+    .order('rank_index', { ascending: true, nullsFirst: false })
+    .order('level', { ascending: false })
 
   type LiveChar = {
     name: string
@@ -69,13 +53,14 @@ export default async function LandingPage() {
     level: number
     rank_name: string | null
     updated_at?: string | null
+    claimed_by: string | null
+    user_id: string | null
     professions?: { name: string; skill_level: number; is_primary: boolean }[]
   }
-  const liveChars: LiveChar[] = (charsResult.data ?? []) as LiveChar[]
+  const liveChars: LiveChar[] = (charsResult ?? []) as LiveChar[]
 
-  const activeKeys = rosterActiveKeys(liveChars)
-  const swornKeys = activeSwornKeys(claimedChars ?? [], activeKeys)
-  const swornCount = swornKeys.size
+  const swornKeys = swornIdentityKeysFromCharacters(liveChars)
+  const swornCount = countSwornActiveOnSite(liveChars)
   const memberCount = liveChars.length
   const rosterAsOf = formatRosterAsOf(liveChars.map((c) => c.updated_at))
 

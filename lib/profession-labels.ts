@@ -37,6 +37,17 @@ export function professionNameFromAbbr(token: string): string | null {
   return ABBR_TO_NAME[key] ?? (key.length >= 3 ? token.replace(/^\[|\]$/g, '') : null)
 }
 
+/** Full profession label for UI (expands DB abbreviations such as Alch → Alchemy). */
+export function displayProfessionName(name: string): string {
+  const trimmed = name.trim()
+  if (!trimmed) return name
+  const fromAbbr = professionNameFromAbbr(`[${trimmed}]`)
+  if (fromAbbr && fromAbbr.toLowerCase() !== trimmed.toLowerCase()) return fromAbbr
+  const direct = ABBR_TO_NAME[trimmed.toLowerCase()]
+  if (direct) return direct
+  return trimmed
+}
+
 /** Parse GRM customNote profession field, e.g. ` [Ench]/[Mine]1`. */
 export function professionsFromCustomNote(raw: string | null | undefined): string[] {
   if (!raw?.trim()) return []
@@ -60,6 +71,6 @@ export type ProfessionRow = { name: string; skill_level?: number | null; is_prim
 /** Primary professions only, names joined for display (no skill levels). */
 export function formatProfessionNames(profs: ProfessionRow[]): string {
   const primary = profs.filter((p) => p.is_primary !== false).slice(0, 2)
-  const list = (primary.length ? primary : profs).map((p) => p.name).filter(Boolean)
+  const list = (primary.length ? primary : profs).map((p) => displayProfessionName(p.name)).filter(Boolean)
   return list.join(' · ') || ''
 }

@@ -7,6 +7,7 @@ import LFGMiniBox from '@/components/LFGMiniBox'
 import CampaignBanner from '@/components/CampaignBanner'
 import { GUILD, displayRace } from '@/lib/guild-config'
 import { fullName } from '@/lib/names'
+import { countSwornActiveOnSite, isSwornActiveOnSite } from '@/lib/site-characters'
 type MainChar = {
   id: string
   last_name?: string | null
@@ -116,51 +117,42 @@ export default async function DashboardPage() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   )
-  const { data: swornAccounts } = await adminDb
-    .from('users')
-    .select('claimed_character_id')
-    .eq('has_completed_onboarding', true)
-  const swornIds = (swornAccounts ?? [])
-    .map((account) => account.claimed_character_id)
-    .filter((id): id is string => typeof id === 'string' && id.length > 0)
-  const { data: swornChars } = swornIds.length > 0
-    ? await adminDb.from('characters').select('name, last_name, left_guild_at').in('id', swornIds)
-    : { data: [] as { name: string; last_name: string | null; left_guild_at: string | null }[] }
-  const guildieCount = (swornChars ?? []).filter((character) => !character.left_guild_at).length
+  const { data: rosterCharsRaw } = await adminDb
+    .from('characters')
+    .select('id, name, last_name, class, claimed_by, user_id, left_guild_at, hide_from_roster, claimed_at')
+    .eq('hide_from_roster', false)
+    .is('left_guild_at', null)
 
-  // Feed: service role bypasses RLS for cross-user read
-  const { data: feedUsers } = await adminDb
-    .from('users')
-    .select('id, display_name, updated_at, claimed_character_id')
-    .eq('has_completed_onboarding', true)
-    .order('updated_at', { ascending: false })
-    .limit(8)
-
-  const charIds = ((feedUsers ?? []) as { claimed_character_id: string | null }[])
-    .map(u => u.claimed_character_id)
-    .filter((id): id is string => id !== null)
-
-  const feedCharMap: Record<string, { class: string; name: string; last_name: string | null; left_guild_at: string | null }> = {}
-  if (charIds.length > 0) {
-    const { data: feedCharData } = await adminDb
-      .from('characters')
-      .select('id, class, name, last_name, left_guild_at')
-      .in('id', charIds)
-    for (const c of (feedCharData ?? []) as { id: string; class: string; name: string; last_name: string | null; left_guild_at: string | null }[]) {
-      feedCharMap[c.id] = c
-    }
+  type RosterCharRow = {
+    id: string
+    name: string
+    last_name: string | null
+    class: string
+    claimed_by: string | null
+    user_id: string | null
+    left_guild_at: string | null
+    hide_from_roster: boolean | null
+    claimed_at: string | null
   }
+  const rosterChars = (rosterCharsRaw ?? []) as RosterCharRow[]
+  const guildieCount = countSwornActiveOnSite(rosterChars)
+
+  const swornForFeed = rosterChars
+    .filter(isSwornActiveOnSite)
+    .sort((a, b) => {
+      const ta = a.claimed_at ? new Date(a.claimed_at).getTime() : 0
+      const tb = b.claimed_at ? new Date(b.claimed_at).getTime() : 0
+      return tb - ta
+    })
 
   const feedEntries: FeedEntry[] = [
-    ...((feedUsers ?? []) as { id: string; display_name: string | null; updated_at: string; claimed_character_id: string | null }[])
-      .filter((u) => {
-        const char = u.claimed_character_id ? feedCharMap[u.claimed_character_id] : null
-        return char ? !char.left_guild_at : false
-      })
-      .map(u => {
-      const char = u.claimed_character_id ? feedCharMap[u.claimed_character_id] : null
-      return { key: u.id, who: (char ? fullName(char.name, char.last_name) : null) || u.display_name || '???', what: 'signed the Blades Edge charter.', cls: char?.class ?? null, when: u.updated_at }
-    }),
+    ...swornForFeed.map((char) => ({
+      key: char.id,
+      who: fullName(char.name, char.last_name),
+      what: 'signed the Blades Edge charter.',
+      cls: char.class,
+      when: char.claimed_at,
+    })),
     { key: 'guild-founded', who: GUILD.guildMaster, what: 'founded Blades Edge', cls: null, when: null },
   ]
 

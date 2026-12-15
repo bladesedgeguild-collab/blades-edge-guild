@@ -652,6 +652,16 @@
   margin-bottom: 4px;
 }
 
+.rc-perk-soon {
+  display: block;
+  font-family: 'Cinzel', serif;
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(138, 122, 90, 0.9);
+  margin-bottom: 4px;
+}
+
 .rc-perk-body {
   font-family: 'Spectral', serif;
   font-size: 0.82rem;

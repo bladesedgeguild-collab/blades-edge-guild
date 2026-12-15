@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { BeCheckbox } from '@/components/settings/BeCheckbox'
 import { displayClassName, effectiveRoles, type LfgRole } from '@/lib/roles'
 import { fullName } from '@/lib/names'
 
@@ -75,24 +76,40 @@ export function AlertSettings({
     }
   }
 
+  const infoLineStyle = {
+    fontFamily: "'Spectral', serif",
+    fontStyle: 'italic' as const,
+    color: 'rgba(138,122,90,0.8)',
+    fontSize: '0.85rem',
+    margin: '0.2rem 0 0',
+  }
+
   return (
     <section className="settings-section">
       <h2 className="settings-heading">LFG Alerts</h2>
       <p style={{ fontFamily: "'Spectral', serif", color: 'rgba(138,122,90,0.9)', marginTop: 0 }}>
         The banner and Discord mentions use your claimed main and alts. A character matches when its level is in the dungeon&apos;s green range and it can fill an open role.
       </p>
-      <label className="settings-row">
+      <div className="settings-row">
         <span className="settings-label">Site banner</span>
-        <input type="checkbox" checked={siteBanner} onChange={event => setSiteBanner(event.target.checked)} />
-      </label>
-      <label className="settings-row">
+        <BeCheckbox
+          checked={siteBanner}
+          onChange={event => setSiteBanner(event.target.checked)}
+          aria-label="Site banner"
+        />
+      </div>
+      <div className="settings-row">
         <span className="settings-label">Discord mentions</span>
         {discordLinked ? (
-          <input type="checkbox" checked={discordMentions} onChange={event => setDiscordMentions(event.target.checked)} />
+          <BeCheckbox
+            checked={discordMentions}
+            onChange={event => setDiscordMentions(event.target.checked)}
+            aria-label="Discord mentions"
+          />
         ) : (
           <span className="settings-hint">Connect Discord above to allow @mentions.</span>
         )}
-      </label>
+      </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.5rem' }}>
         {characters.length === 0 && (
           <p style={{ fontFamily: "'Spectral', serif", fontStyle: 'italic', color: 'rgba(138,122,90,0.7)' }}>
@@ -102,28 +119,36 @@ export function AlertSettings({
         {characters.map(character => {
           const allowed = effectiveRoles(character.class, null)
           const picked = roles[character.id] ?? allowed
+          const included = matched.includes(character.id)
           return (
             <div key={character.id} style={{ border: '1px solid rgba(61,46,21,0.5)', borderRadius: 6, padding: '0.8rem 1rem' }}>
-              <label style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-                <input type="checkbox" checked={matched.includes(character.id)} onChange={() => toggleMatch(character.id)} />
-                <span style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8' }}>
-                  {character.isMain ? '★ ' : ''}{fullName(character.name, character.last_name)}
-                </span>
-                <span className="settings-hint">
-                  {displayClassName(character.class)} · lvl {character.level}
-                </span>
-              </label>
-              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.45rem' }}>
-                {allowed.map(role => (
-                  <label key={role} style={{ fontFamily: "'Spectral', serif", color: '#f0e6c8', fontSize: '0.9rem' }}>
-                    <input
-                      type="checkbox"
-                      checked={picked.includes(role)}
-                      onChange={() => toggleRole(character.id, role, allowed)}
-                    />{' '}
-                    {role}
-                  </label>
-                ))}
+              <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
+                <BeCheckbox
+                  checked={included}
+                  onChange={() => toggleMatch(character.id)}
+                  aria-label={`Include ${fullName(character.name, character.last_name)}`}
+                />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8', display: 'block' }}>
+                    {character.isMain ? '★ ' : ''}{fullName(character.name, character.last_name)}
+                  </span>
+                  <p style={infoLineStyle}>
+                    {displayClassName(character.class)} · Level {character.level}
+                  </p>
+                  <p style={{ ...infoLineStyle, marginTop: '0.55rem' }}>Dungeon role</p>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem', marginTop: '0.35rem' }}>
+                    {allowed.map(role => (
+                      <BeCheckbox
+                        key={role}
+                        label={role}
+                        checked={picked.includes(role)}
+                        disabled={!included}
+                        onChange={() => toggleRole(character.id, role, allowed)}
+                        aria-label={`${role} for ${fullName(character.name, character.last_name)}`}
+                      />
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           )
