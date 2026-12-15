@@ -31,9 +31,9 @@ type ApplyResult = {
 
 type Step = 'upload' | 'preview' | 'done'
 
-const GRM_FILE_PICKER_ID = 'grm-savedvariables'
-const GRM_SAVEDVARS_HINT =
-  'C:\\Program Files (x86)\\World of Warcraft\\_forever_\\WTF\\Account\\YOUR_ACCOUNT\\SavedVariables\\Guild_Roster_Manager.lua'
+const GRM_SAVEDVARS_FOLDER =
+  'C:\\Program Files (x86)\\World of Warcraft\\_forever_\\WTF\\Account\\GIDGIDDONI2000\\SavedVariables'
+const GRM_SAVEDVARS_HINT = `${GRM_SAVEDVARS_FOLDER}\\Guild_Roster_Manager.lua`
 
 const sectionHeading: React.CSSProperties = {
   fontFamily: "'Cinzel', serif",
@@ -53,7 +53,9 @@ const cardStyle: React.CSSProperties = {
 
 export function OfficersClient() {
   const fileRef = useRef<HTMLInputElement>(null)
+  const folderCopiedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [step, setStep] = useState<Step>('upload')
+  const [folderPathCopied, setFolderPathCopied] = useState(false)
   const [rawData, setRawData] = useState<object | null>(null)
   const [fileReady, setFileReady] = useState(false)
   const [charCount, setCharCount] = useState(0)
@@ -121,30 +123,21 @@ export function OfficersClient() {
     processUploadedFile(file)
   }
 
-  async function handleBrowseClick() {
-    const picker = (window as Window & { showOpenFilePicker?: (opts: object) => Promise<FileSystemFileHandle[]> }).showOpenFilePicker
-    if (picker) {
-      try {
-        const [handle] = await picker({
-          id: GRM_FILE_PICKER_ID,
-          multiple: false,
-          types: [{ description: 'GRM SavedVariables', accept: { 'text/plain': ['.lua'], 'application/json': ['.json'] } }],
-        })
-        const file = await handle.getFile()
-        processUploadedFile(file)
-        return
-      } catch (err) {
-        if ((err as Error).name === 'AbortError') return
-      }
-    }
-    fileRef.current?.click()
-  }
-
   function handleDrop(e: React.DragEvent<HTMLDivElement>) {
     e.preventDefault()
     e.stopPropagation()
     const file = e.dataTransfer.files?.[0]
     if (file) processUploadedFile(file)
+  }
+
+  function handleCopyFolderPath(e: React.MouseEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+    void navigator.clipboard.writeText(GRM_SAVEDVARS_FOLDER).then(() => {
+      setFolderPathCopied(true)
+      if (folderCopiedTimeoutRef.current) clearTimeout(folderCopiedTimeoutRef.current)
+      folderCopiedTimeoutRef.current = setTimeout(() => setFolderPathCopied(false), 2000)
+    })
   }
 
   async function handlePreview() {
@@ -235,7 +228,7 @@ export function OfficersClient() {
                 position: 'relative',
                 cursor: 'pointer',
               }}
-              onClick={() => { void handleBrowseClick() }}
+              onClick={() => fileRef.current?.click()}
               onDragOver={(e) => { e.preventDefault(); e.stopPropagation() }}
               onDrop={handleDrop}
             >
@@ -252,9 +245,31 @@ export function OfficersClient() {
               <p style={{ fontFamily: "'Spectral', serif", color: '#8a7a5a', fontSize: '0.8rem', fontStyle: 'italic', marginBottom: '0.35rem' }}>
                 Do a /reload or log out in-game before copying the file. Roster JSON exports still work too.
               </p>
-              <p style={{ fontFamily: "'Spectral', serif", color: '#6a5a40', fontSize: '0.72rem', margin: 0, wordBreak: 'break-all' }}>
-                First time: {GRM_SAVEDVARS_HINT}
-              </p>
+              <div
+                style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <p style={{ fontFamily: "'Spectral', serif", color: '#6a5a40', fontSize: '0.72rem', margin: 0, wordBreak: 'break-all', userSelect: 'text' }}>
+                  First time: {GRM_SAVEDVARS_HINT}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleCopyFolderPath}
+                  style={{
+                    flexShrink: 0,
+                    backgroundColor: 'transparent',
+                    color: '#c9961a',
+                    border: '1px solid #3d2e15',
+                    borderRadius: 4,
+                    padding: '0.2rem 0.5rem',
+                    fontFamily: "'Cinzel', serif",
+                    fontSize: '0.72rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {folderPathCopied ? 'Copied' : 'Copy folder path'}
+                </button>
+              </div>
             </div>
 
             {parseError && (
