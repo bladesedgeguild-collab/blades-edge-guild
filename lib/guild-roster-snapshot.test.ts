@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { formatGrowthDelta } from '@/lib/roster-baseline'
 import { computeGuildRosterSnapshot } from '@/lib/guild-roster-snapshot'
 
 describe('guild roster snapshot', () => {
@@ -19,6 +20,10 @@ describe('guild roster snapshot', () => {
     assert.equal(snap.closingInCount, 2)
     assert.ok(snap.wantedNote40?.includes('wanted!'))
     assert.equal(snap.medianLevel, 56)
+    assert.equal(snap.classTable.length, 5)
+    assert.ok(snap.levelBracketLine.includes('60: 1'))
+    assert.ok(snap.rarestClassNote?.includes('rarest'))
+    assert.equal(snap.levelSteps.find((s) => s.label === 'Lv 40+')?.display, '5')
   })
 
   it('ignores sentinel last_online_days from GRM', () => {
@@ -27,5 +32,11 @@ describe('guild roster snapshot', () => {
     ])
     assert.equal(snap.hasOnlineTelemetry, false)
     assert.equal(snap.onlineLastWeek, 0)
+  })
+
+  it('formats Nov 11 growth deltas', () => {
+    assert.equal(formatGrowthDelta(98, 231), '98 → 231, +133')
+    assert.equal(formatGrowthDelta(6, 24, { baselineApprox: true }), '~6 → 24, +18')
+    assert.equal(formatGrowthDelta(14.5, 28.5, { decimals: 1 }), '14.5 → 28.5, +14.0')
   })
 })

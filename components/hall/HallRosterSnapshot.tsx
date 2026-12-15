@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { GUILD } from '@/lib/guild-config'
-import type { GuildRosterSnapshot } from '@/lib/guild-roster-snapshot'
+import { formatClassLabel, type GuildRosterSnapshot } from '@/lib/guild-roster-snapshot'
 import type { ClassStat } from '@/lib/roster-stats'
 
 const CLASS_COLORS: Record<string, string> = {
@@ -43,6 +43,13 @@ const bodyText: CSSProperties = {
   textWrap: 'pretty',
 }
 
+const monoSm: CSSProperties = {
+  fontFamily: 'monospace',
+  fontSize: '0.72rem',
+  color: 'rgba(240,230,200,0.88)',
+  lineHeight: 1.45,
+}
+
 function ClassChips({ items }: { items: ClassStat[] }) {
   if (items.length === 0) {
     return <span style={{ ...bodyText, fontStyle: 'italic', color: 'rgba(138,122,90,0.7)' }}>None yet</span>
@@ -73,7 +80,8 @@ function ClassChips({ items }: { items: ClassStat[] }) {
 }
 
 export function HallRosterSnapshot({ snapshot }: { snapshot: GuildRosterSnapshot }) {
-  const maxBand = Math.max(1, ...snapshot.levelBands.map((b) => b.count))
+  const bandsAsc = [...snapshot.levelBands].reverse()
+  const maxBand = Math.max(1, ...bandsAsc.map((b) => b.count))
 
   return (
     <div className="hall-roster-snapshot" style={tile}>
@@ -94,7 +102,7 @@ export function HallRosterSnapshot({ snapshot }: { snapshot: GuildRosterSnapshot
         The guild is focused on leveling and running dungeons together.
       </p>
 
-      <p style={{ ...bodyText, fontFamily: 'var(--be-font-display)', fontSize: '1rem', color: '#f0e6c8', marginBottom: 6 }}>
+      <p style={{ ...bodyText, fontFamily: 'var(--be-font-display)', fontSize: '1rem', color: '#f0e6c8', marginBottom: 4 }}>
         <span style={{ color: 'var(--be-gold)' }}>{GUILD.name}</span>
         {' is '}
         <strong>{snapshot.activeCount}</strong>
@@ -111,43 +119,53 @@ export function HallRosterSnapshot({ snapshot }: { snapshot: GuildRosterSnapshot
           </>
         )}
       </p>
+      <p style={{ ...monoSm, marginBottom: 4 }}>
+        Since Nov 11: <span style={{ color: 'var(--be-gold)' }}>{snapshot.activeCountGrowth}</span>
+      </p>
+      <p style={{ ...bodyText, marginBottom: 14 }}>
+        Average level is <strong style={{ color: 'var(--be-gold)' }}>{snapshot.averageLevel.toFixed(1)}</strong>
+        {', median '}
+        <strong style={{ color: 'var(--be-gold)' }}>{snapshot.medianLevel.toFixed(1)}</strong>
+        {'.'}
+      </p>
 
-      <div style={{ marginTop: 14, marginBottom: 12 }}>
-        <p style={sectionLabel}>At the cap</p>
-        <p style={bodyText}>
-          {snapshot.level60Count === 1
-            ? '1 at level 60'
-            : `${snapshot.level60Count} at level 60`}
-        </p>
-      </div>
-
-      <div style={{ marginBottom: 12 }}>
-        <p style={sectionLabel}>Closing in</p>
-        <p style={bodyText}>
-          {snapshot.closingInCount === 1
-            ? '1 character at levels 55–59'
-            : `${snapshot.closingInCount} characters at levels 55–59`}
-        </p>
-      </div>
-
-      <div className="hall-roster-extra" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 20px', marginBottom: 12 }}>
-        <span style={{ fontFamily: 'monospace', fontSize: '0.75rem', color: 'rgba(240,230,200,0.8)' }}>
-          Median Lv <span style={{ color: 'var(--be-gold)' }}>{snapshot.medianLevel}</span>
-        </span>
-        <span style={{ fontFamily: 'monospace', fontSize: '0.75rem', color: 'rgba(240,230,200,0.8)' }}>
-          Avg Lv <span style={{ color: 'var(--be-gold)' }}>{snapshot.averageLevel}</span>
-        </span>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 24px', marginBottom: 14 }}>
+        <div>
+          <p style={sectionLabel}>At the cap</p>
+          <p style={bodyText}>
+            {snapshot.level60Count === 1 ? '1 at level 60' : `${snapshot.level60Count} at level 60`}
+          </p>
+        </div>
+        <div>
+          <p style={sectionLabel}>Closing in</p>
+          <p style={bodyText}>
+            {snapshot.closingInCount === 1
+              ? '1 at levels 55–59'
+              : `${snapshot.closingInCount} at levels 55–59`}
+          </p>
+        </div>
       </div>
 
       <div style={{ marginBottom: 14 }}>
-        <p style={sectionLabel}>Level brackets</p>
+        <p style={sectionLabel}>Level milestones · Nov 11 → now</p>
+        <StatsTable
+          headers={['', 'Now', 'Nov 11 → now']}
+          rows={snapshot.levelSteps.map((row) => [row.label, row.display, row.growth])}
+        />
+      </div>
+
+      <div style={{ marginBottom: 14 }}>
+        <p style={sectionLabel}>Levels</p>
+        <p style={{ ...monoSm, marginBottom: 10 }}>{snapshot.levelBracketLine}</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {snapshot.levelBands.map((band) => {
+          {bandsAsc.map((band) => {
             const pct = Math.round((band.count / maxBand) * 100)
             return (
               <div key={band.label} style={{ flex: '1 1 72px', minWidth: 64, maxWidth: 96 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 2 }}>
-                  <span style={{ fontFamily: 'var(--be-font-display)', fontSize: '0.55rem', color: 'rgba(138,122,90,0.85)' }}>Lv {band.label}</span>
+                  <span style={{ fontFamily: 'var(--be-font-display)', fontSize: '0.55rem', color: 'rgba(138,122,90,0.85)' }}>
+                    Lv {band.label}
+                  </span>
                   <span style={{ fontFamily: 'monospace', fontSize: '0.62rem', color: '#f0e6c8' }}>{band.count}</span>
                 </div>
                 <div style={{ height: 4, background: 'rgba(61,46,21,0.55)', borderRadius: 2 }}>
@@ -160,6 +178,47 @@ export function HallRosterSnapshot({ snapshot }: { snapshot: GuildRosterSnapshot
       </div>
 
       <div style={{ marginBottom: 12 }}>
+        <p style={sectionLabel}>Classes</p>
+        <p style={{ ...monoSm, marginBottom: 8 }}>{snapshot.classSummaryLine}</p>
+        {snapshot.rarestClassNote && (
+          <p style={{ ...bodyText, fontStyle: 'italic', color: 'var(--be-portal)', fontSize: '0.84rem' }}>
+            {snapshot.rarestClassNote}
+          </p>
+        )}
+      </div>
+
+      <details className="hall-roster-details" style={{ marginBottom: 14 }}>
+        <summary
+          style={{
+            fontFamily: 'var(--be-font-display)',
+            fontSize: '0.68rem',
+            letterSpacing: '0.1em',
+            textTransform: 'uppercase',
+            color: 'var(--be-gold)',
+            cursor: 'pointer',
+            marginBottom: 8,
+          }}
+        >
+          Full roster stats
+        </summary>
+        <StatsTable
+          headers={['Class', 'Count', 'Avg Lv', 'Nov 11 → now']}
+          rows={snapshot.classTable.map((row) => [
+            formatClassLabel(row.className),
+            String(row.count),
+            row.avgLevel.toFixed(1),
+            row.countGrowth,
+          ])}
+          classColors={snapshot.classTable.map((row) => CLASS_COLORS[row.className] ?? '#c9961a')}
+        />
+      </details>
+
+      <div style={{ marginBottom: 12 }}>
+        <p style={sectionLabel}>Races</p>
+        <p style={monoSm}>{snapshot.raceSummaryLine}</p>
+      </div>
+
+      <div style={{ marginBottom: 12 }}>
         <p style={sectionLabel}>Class spread (Lv 40+)</p>
         <ClassChips items={snapshot.classSpread40} />
         {snapshot.wantedNote40 && (
@@ -169,32 +228,71 @@ export function HallRosterSnapshot({ snapshot }: { snapshot: GuildRosterSnapshot
         )}
       </div>
 
-      <div className="hall-roster-extra" style={{ marginBottom: 12 }}>
-        <p style={sectionLabel}>Class spread (Lv 20+)</p>
-        <ClassChips items={snapshot.classSpread20} />
-      </div>
-
-      <div className="hall-roster-extra" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 24px', marginBottom: 12 }}>
-        {snapshot.topClass && (
-          <p style={bodyText}>
-            Top class:{' '}
-            <span style={{ color: CLASS_COLORS[snapshot.topClass.label.toUpperCase()] ?? 'var(--be-gold)' }}>
-              {snapshot.topClass.label}
-            </span>
-            {' '}({snapshot.topClass.count})
-          </p>
-        )}
-        {snapshot.topRace && (
-          <p style={bodyText}>
-            Top race: <span style={{ color: 'var(--be-gold)' }}>{snapshot.topRace.label}</span> ({snapshot.topRace.count})
-          </p>
-        )}
-      </div>
-
-      <div className="hall-roster-extra">
+      <div>
         <p style={sectionLabel}>Ranks</p>
         <RankCountsLine ranks={snapshot.rankCounts} />
       </div>
+    </div>
+  )
+}
+
+function StatsTable({
+  headers,
+  rows,
+  classColors,
+}: {
+  headers: string[]
+  rows: string[][]
+  classColors?: string[]
+}) {
+  return (
+    <div style={{ overflowX: 'auto', marginTop: 4 }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 280 }}>
+        <thead>
+          <tr>
+            {headers.map((h) => (
+              <th
+                key={h}
+                scope="col"
+                style={{
+                  textAlign: h === 'Now' || h === 'Count' || h === 'Avg Lv' ? 'right' : 'left',
+                  fontFamily: 'var(--be-font-display)',
+                  fontSize: '0.55rem',
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  color: 'rgba(138,122,90,0.85)',
+                  padding: '4px 6px',
+                  borderBottom: '1px solid rgba(61,46,21,0.5)',
+                }}
+              >
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((cells, i) => (
+            <tr key={cells[0] ?? i}>
+              {cells.map((cell, j) => (
+                <td
+                  key={`${i}-${j}`}
+                  style={{
+                    textAlign: j === 0 ? 'left' : 'right',
+                    fontFamily: j === 0 ? 'var(--be-font-display)' : 'monospace',
+                    fontSize: j === 0 ? '0.65rem' : '0.68rem',
+                    color: j === 0 && classColors ? classColors[i] : 'rgba(240,230,200,0.9)',
+                    padding: '5px 6px',
+                    borderBottom: '1px solid rgba(61,46,21,0.25)',
+                    whiteSpace: j === headers.length - 1 ? 'nowrap' : 'normal',
+                  }}
+                >
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }

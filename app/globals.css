@@ -3402,6 +3402,15 @@ input[type=number] { -moz-appearance: textfield; }
   }
 }
 
+.hall-roster-snapshot .hall-roster-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.hall-roster-snapshot .hall-roster-details summary::before {
+  content: '▸ ';
+  color: var(--be-gold);
+}
+
 /* Settings — large fantasy checkboxes (input remains for a11y) */
 .be-checkbox {
   position: relative;
