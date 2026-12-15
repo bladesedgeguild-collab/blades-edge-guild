@@ -1,6 +1,6 @@
--- Link Avatar Odys GRM alt-group characters to Aaron's account (approved one-off).
+-- Link Avatar Odys alts to Aaron's account (approved one-off).
+-- Identified by GRM public note "Alt Avatar Odys" or "Alt Avatar's Lock Summon Army".
 -- Run in Supabase SQL editor after roster sync has imported these GUIDs.
--- Does not release or alter claims on other members.
 
 WITH owner AS (
   SELECT u.id AS user_id, u.claimed_character_id
@@ -17,9 +17,20 @@ SET
   updated_at = NOW()
 FROM owner
 WHERE c.guid IN (
+  'Player-6928-00243BF5', -- Yost Dekker
+  'Player-6928-00242AE6', -- Caitlin Eren
+  'Player-6928-00242E01', -- Æminami Aokenshi
+  'Player-6928-006F634E', -- Ðeerføx Amaki
+  'Player-7055-007392E4', -- Apothecary Apotheosis
+  'Player-7055-015E2F82', -- Treighton Hawke
+  'Player-6928-05878894', -- Tanaris Poortwachter
   'Player-6928-04C7850B', -- Kalim Ðor
-  'Player-6928-00242E01', -- Æminami Aokenshi (Eminami Eokenshi on site)
-  'Player-6928-0587E196'  -- Oosterrijk Poortwachter
+  'Player-6928-0587A15F', -- Scarlet Poortwachter
+  'Player-6928-04C79931', -- Gogh Moðan
+  'Player-6928-0587E196', -- Oosterrijk Poortwachter
+  'Player-7055-04D1E7CA', -- Winter Poortwachter
+  'Player-6928-04C79459', -- Talon Steen
+  'Player-7055-0431F2A6'  -- Quest Ðor
 )
 AND c.id <> owner.claimed_character_id
 AND (c.claimed_by IS NULL OR c.claimed_by = owner.user_id)
