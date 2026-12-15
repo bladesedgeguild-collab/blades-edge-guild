@@ -63,46 +63,48 @@ type Named = { id: string; name: string; last_name: string | null; realm: string
 
 export type MatchResult<T> =
   | { kind: 'guid'; row: T }
-  | { kind: 'name_realm'; row: T }
   | { kind: 'name'; row: T }
   | { kind: 'none' }
   | { kind: 'conflict'; reason: string }
 
-/**
- * Key for the characters (name, realm) unique constraint: NFC-trimmed, then the
- * same case fold as identityKey on the first-name column and on realm.
- */
-export function nameRealmKey(name: string, realm: string): string {
-  const n = name.normalize('NFC').trim()
-  const r = realm.normalize('NFC').trim()
-  return `${n.toUpperCase().toLowerCase().normalize('NFC')}\0${r.toUpperCase().toLowerCase().normalize('NFC')}`
+function realmKey(realm: string): string {
+  return realm.normalize('NFC').trim().toUpperCase().toLowerCase().normalize('NFC')
+}
+
+/** Folded full name + ruleset key for roster matching (not the old first-name-only constraint). */
+export function fullNameRealmKey(first: string, last: string | null | undefined, realm: string): string {
+  return `${identityKey(first, last)}\0${realmKey(realm)}`
+}
+
+function indexFullNameRealm<T extends Named>(map: Map<string, T[]>, key: string, row: T) {
+  map.set(key, [...(map.get(key) ?? []), row])
 }
 
 /**
  * Index DB characters for matching.
  * 1. GUID first. A GUID match wins even if the name changed.
- * 2. Otherwise the (name, realm) pair the unique constraint uses (includes
- *    rows with left_guild_at set). A different GUID still matches the same row.
- * 3. Otherwise an exact identity-key match on first + last name, when exactly
- *    one row has that full name.
- * 4. Legacy: a unique first name when the site row has no last name.
+ * 2. Otherwise normalized first + last + ruleset (includes left_guild_at rows).
+ *    Legacy rows with no last_name also index under the folded full name when
+ *    the stored name column alone equals that full name.
+ *    A different or missing GUID still matches the same row (update, not insert).
+ * Never match on first name alone.
  */
 export function buildMatcher<T extends Named>(dbChars: T[], syncRealm: string) {
   const byGuid = new Map<string, T>()
-  const byNameRealm = new Map<string, T[]>()
-  const byFull = new Map<string, T[]>()
-  const byFirstOnly = new Map<string, T[]>()
-  const uploadRealm = syncRealm
+  const byFullRealm = new Map<string, T[]>()
+  const rKey = realmKey(syncRealm)
   for (const c of dbChars) {
     const g = cleanGuid(c.guid)
     if (g) byGuid.set(g, c)
-    const nrk = nameRealmKey(c.name, c.realm)
-    byNameRealm.set(nrk, [...(byNameRealm.get(nrk) ?? []), c])
-    const k = identityKey(c.name, c.last_name)
-    byFull.set(k, [...(byFull.get(k) ?? []), c])
-    if (!c.last_name?.trim()) {
-      const fk = identityKey(c.name, null)
-      byFirstOnly.set(fk, [...(byFirstOnly.get(fk) ?? []), c])
+    const foldedFull = identityKey(c.name, c.last_name)
+    if (realmKey(c.realm) === rKey) {
+      indexFullNameRealm(byFullRealm, `${foldedFull}\0${rKey}`, c)
+      if (!c.last_name?.trim()) {
+        const legacyFull = identityKey(c.name, null)
+        if (legacyFull !== foldedFull) {
+          indexFullNameRealm(byFullRealm, `${legacyFull}\0${rKey}`, c)
+        }
+      }
     }
   }
   return (uc: UploadedChar): MatchResult<T> => {
@@ -111,21 +113,12 @@ export function buildMatcher<T extends Named>(dbChars: T[], syncRealm: string) {
       const hit = byGuid.get(g)
       if (hit) return { kind: 'guid', row: hit }
     }
-    const nrHits = byNameRealm.get(nameRealmKey(uc.name, uploadRealm)) ?? []
-    if (nrHits.length > 1) {
-      return { kind: 'conflict', reason: 'more than one site row has this first name on this ruleset' }
+    const uploadFull = identityKey(uc.name, uc.last_name)
+    const named = byFullRealm.get(`${uploadFull}\0${rKey}`) ?? []
+    if (named.length > 1) {
+      return { kind: 'conflict', reason: 'more than one site row has this full name on this ruleset' }
     }
-    if (nrHits.length === 1) return { kind: 'name_realm', row: nrHits[0] }
-
-    const named = byFull.get(identityKey(uc.name, uc.last_name)) ?? []
-    if (named.length > 1) return { kind: 'conflict', reason: 'more than one site row has this name' }
     if (named.length === 1) return { kind: 'name', row: named[0] }
-
-    const firstOnly = byFirstOnly.get(identityKey(uc.name, null)) ?? []
-    if (firstOnly.length > 1) {
-      return { kind: 'conflict', reason: 'more than one legacy site row shares this first name' }
-    }
-    if (firstOnly.length === 1) return { kind: 'name', row: firstOnly[0] }
     return { kind: 'none' }
   }
 }
@@ -268,7 +261,7 @@ export type SyncDbRow = {
 
 export type SyncPlan = {
   inserts: { name: string; fields: Record<string, unknown>; warning: string | null; uc: UploadedChar }[]
-  updates: { id: string; name: string; matchedBy: 'guid' | 'name_realm' | 'name'; changes: string[]; fields: Record<string, unknown>; warning: string | null; uc: UploadedChar }[]
+  updates: { id: string; name: string; matchedBy: 'guid' | 'name'; changes: string[]; fields: Record<string, unknown>; warning: string | null; uc: UploadedChar }[]
   unchanged: number
   /** Every upload row that matched an existing row, for profession refresh even when facts are unchanged. */
   matchedProfessions: { id: string; uc: UploadedChar }[]
