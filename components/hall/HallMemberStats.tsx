@@ -4,7 +4,7 @@ const tile: CSSProperties = {
   background: 'rgba(26,18,8,0.6)',
   border: '1px solid rgba(61,46,21,0.5)',
   borderRadius: 4,
-  padding: 22,
+  padding: '18px 22px',
 }
 
 const eyebrow: CSSProperties = {
@@ -13,7 +13,16 @@ const eyebrow: CSSProperties = {
   letterSpacing: '0.18em',
   textTransform: 'uppercase',
   color: 'rgba(201,150,26,0.85)',
-  margin: '0 0 8px',
+  margin: 0,
+  whiteSpace: 'nowrap',
+}
+
+const caption: CSSProperties = {
+  fontFamily: "'Spectral', serif",
+  fontSize: '0.85rem',
+  color: 'rgba(138,122,90,0.8)',
+  margin: 0,
+  whiteSpace: 'nowrap',
 }
 
 export function HallMemberStats({
@@ -28,6 +37,8 @@ export function HallMemberStats({
   uniqueAccountCount: number | null
 }) {
   const accountsDisplay = uniqueAccountCount != null ? String(uniqueAccountCount) : '—'
+  const guildCaption = 'Total members'
+  const accountsCaption = 'Total # unique'
 
   return (
     <div className="hall-member-stats" style={tile}>
@@ -35,26 +46,25 @@ export function HallMemberStats({
         className="hall-member-stats-cols"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
-          gap: 16,
+          gridTemplateColumns: 'minmax(9.5rem, 1.45fr) minmax(5rem, 1fr) minmax(5.5rem, 1fr)',
+          gridTemplateRows: 'auto auto auto',
+          columnGap: 20,
+          rowGap: 6,
           textAlign: 'left',
+          alignItems: 'baseline',
         }}
       >
-        <div>
-          <p style={eyebrow}>Your characters</p>
-          <p className="be-stat" style={{ margin: 0 }}>{yourCharCount}</p>
-          <p className="be-stat-label" style={{ textWrap: 'pretty' }}>{mainLine}</p>
-        </div>
-        <div>
-          <p style={eyebrow}>Guildies</p>
-          <p className="be-stat" style={{ margin: 0 }}>{guildActiveCount}</p>
-          <p className="be-stat-label" style={{ textWrap: 'pretty' }}>total members</p>
-        </div>
-        <div>
-          <p style={eyebrow}>Accounts</p>
-          <p className="be-stat" style={{ margin: 0 }}>{accountsDisplay}</p>
-          <p className="be-stat-label" style={{ textWrap: 'pretty' }}>Total # unique</p>
-        </div>
+        <p style={eyebrow}>Your characters</p>
+        <p style={eyebrow}>Guildies</p>
+        <p style={eyebrow}>Accounts</p>
+
+        <p className="be-stat" style={{ margin: 0 }}>{yourCharCount}</p>
+        <p className="be-stat" style={{ margin: 0 }}>{guildActiveCount}</p>
+        <p className="be-stat" style={{ margin: 0 }}>{accountsDisplay}</p>
+
+        <p className="be-stat-label" style={caption}>{mainLine}</p>
+        <p className="be-stat-label" style={caption}>{guildCaption}</p>
+        <p className="be-stat-label" style={caption}>{accountsCaption}</p>
       </div>
     </div>
   )

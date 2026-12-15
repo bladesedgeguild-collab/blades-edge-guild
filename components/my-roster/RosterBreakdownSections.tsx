@@ -1,4 +1,10 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { ClassSpreadChips } from '@/components/roster/ClassCountGrid'
+import { LevelBandGrid } from '@/components/roster/LevelBandGrid'
+import {
+  MY_ROSTER_CLASS_CHIP_COUNT_SIZE,
+  MY_ROSTER_CLASS_CHIP_NAME_SIZE,
+} from '@/components/roster/roster-stat-tokens'
 import type { RosterBreakdown } from '@/lib/roster-stats'
 
 const CLASS_COLORS: Record<string, string> = {
@@ -39,64 +45,19 @@ export function RosterBreakdownSections({
       {!hideClass && (
       <StatSection title="By class" labelStyle={labelStyle}>
         {myRoster ? (
-          <div
-            className="my-roster-class-cols"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
-              gap: '8px 16px',
-            }}
-          >
-            {stats.classes.length === 0 ? (
-              <span style={{ fontFamily: "'Spectral', serif", fontStyle: 'italic', color: 'rgba(138,122,90,0.55)' }}>—</span>
-            ) : (
-              stats.classes.map((c) => (
-                <div
-                  key={c.className}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'baseline',
-                    gap: 8,
-                    fontFamily: 'var(--be-font-display)',
-                    fontSize: '0.65rem',
-                    letterSpacing: '0.04em',
-                    color: CLASS_COLORS[c.className] ?? '#c9961a',
-                  }}
-                >
-                  <span>{c.className}</span>
-                  <span style={{ fontSize: '1.5rem', lineHeight: 1 }}>{c.count}</span>
-                </div>
-              ))
-            )}
-          </div>
+          <ClassSpreadChips
+            items={stats.classes}
+            nameSize={MY_ROSTER_CLASS_CHIP_NAME_SIZE}
+            countSize={MY_ROSTER_CLASS_CHIP_COUNT_SIZE}
+            classColors={CLASS_COLORS}
+          />
         ) : (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {stats.classes.length === 0 ? (
-              <span style={{ fontFamily: "'Spectral', serif", fontStyle: 'italic', color: 'rgba(138,122,90,0.55)' }}>—</span>
-            ) : (
-              stats.classes.map((c) => (
-                <span
-                  key={c.className}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'baseline',
-                    gap: 6,
-                    fontFamily: 'var(--be-font-display)',
-                    fontSize: '0.65rem',
-                    letterSpacing: '0.04em',
-                    color: CLASS_COLORS[c.className] ?? '#c9961a',
-                    border: `1px solid ${(CLASS_COLORS[c.className] ?? '#c9961a')}55`,
-                    padding: '4px 10px',
-                    borderRadius: 2,
-                  }}
-                >
-                  {c.className}
-                  <span style={{ fontSize: '1.5rem', lineHeight: 1 }}>{c.count}</span>
-                </span>
-              ))
-            )}
-          </div>
+          <ClassSpreadChips
+            items={stats.classes}
+            nameSize="0.65rem"
+            countSize="1.5rem"
+            classColors={CLASS_COLORS}
+          />
         )}
       </StatSection>
       )}
@@ -114,32 +75,7 @@ export function RosterBreakdownSections({
       )}
 
       <StatSection title="By level" labelStyle={labelStyle}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(72px, 1fr))', gap: 8 }}>
-          {stats.levels.map((band) => (
-            <div key={band.label} style={{ textAlign: 'center' }}>
-              <p
-                style={{
-                  margin: 0,
-                  fontFamily: 'monospace',
-                  fontSize: myRoster ? '0.9rem' : '1.8rem',
-                  color: '#f0e6c8',
-                }}
-              >
-                {band.count}
-              </p>
-              <p
-                style={{
-                  margin: 0,
-                  fontFamily: 'var(--be-font-display)',
-                  fontSize: myRoster ? '1.1rem' : '0.55rem',
-                  color: 'rgba(138,122,90,0.7)',
-                }}
-              >
-                Lv {band.label}
-              </p>
-            </div>
-          ))}
-        </div>
+        <LevelBandGrid bands={stats.levels} />
       </StatSection>
     </div>
   )

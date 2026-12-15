@@ -208,7 +208,7 @@ export default async function DashboardPage() {
       <div className="hall-main-grid" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 20 }}>
         <FeaturedGuildEvent event={featuredEvent} />
 
-        <div className="hall-stats-grid" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="hall-stats-grid" style={{ display: 'flex', flexDirection: 'column', gap: 12, alignSelf: 'stretch' }}>
           <HallMemberStats
             yourCharCount={yourCharCount}
             mainLine={mainLine}

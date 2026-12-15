@@ -212,6 +212,12 @@ export function OfficersClient() {
   }
 
   const hasChanges = diff && (diff.new.length > 0 || diff.updated.length > 0 || diff.missing.some((m) => m.willFlag))
+  const uniqueAccountCount =
+    rawData && typeof (rawData as { uniqueAccountCount?: unknown }).uniqueAccountCount === 'number'
+      ? (rawData as { uniqueAccountCount: number }).uniqueAccountCount
+      : null
+  const canSaveUniqueAccounts =
+  Boolean(diff) && !hasChanges && diff!.missing.length === 0 && uniqueAccountCount != null
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
@@ -337,7 +343,9 @@ export function OfficersClient() {
 
             {!hasChanges && diff.missing.length === 0 ? (
               <p style={{ fontFamily: "'Spectral', serif", color: '#8a7a5a', fontSize: '0.9rem', fontStyle: 'italic', marginBottom: '1rem' }}>
-                Everything is up to date. Nothing to apply.
+                {canSaveUniqueAccounts
+                  ? `Roster matches the export (${diff.unchanged} unchanged). Save ${uniqueAccountCount} unique accounts for the Guild Hall tally.`
+                  : 'Everything is up to date. Nothing to apply.'}
               </p>
             ) : (
               <div
@@ -423,7 +431,7 @@ export function OfficersClient() {
             )}
 
             <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-              {hasChanges && (
+              {(hasChanges || canSaveUniqueAccounts) && (
                 <button
                   onClick={handleApply}
                   disabled={applyLoading}
@@ -440,7 +448,11 @@ export function OfficersClient() {
                     opacity: applyLoading ? 0.6 : 1,
                   }}
                 >
-                  {applyLoading ? 'Applying…' : 'Apply Changes'}
+                  {applyLoading
+                    ? 'Applying…'
+                    : hasChanges
+                      ? 'Apply Changes'
+                      : 'Save account count'}
                 </button>
               )}
               <button
