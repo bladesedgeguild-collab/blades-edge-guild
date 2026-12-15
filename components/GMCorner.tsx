@@ -93,6 +93,7 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
               wordWrap: 'break-word',
               overflowWrap: 'break-word',
               hyphens: 'auto',
+              textWrap: 'balance',
             }}
           >
             &ldquo;{quote.trim()}&rdquo;
