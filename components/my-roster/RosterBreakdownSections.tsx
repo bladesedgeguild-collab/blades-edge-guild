@@ -64,9 +64,9 @@ export function RosterBreakdownSections({
 
       {!compact && (
         <StatSection title="By race" labelStyle={labelStyle}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 12px' }}>
+          <div className="roster-by-race-row" style={{ display: 'flex', flexWrap: 'nowrap', gap: '8px 14px', overflowX: 'auto' }}>
             {stats.races.map((r) => (
-              <span key={r.race} style={{ fontFamily: "'Spectral', serif", fontSize: '0.85rem', color: '#c4b490' }}>
+              <span key={r.race} style={{ fontFamily: "'Spectral', serif", fontSize: '0.85rem', color: '#c4b490', whiteSpace: 'nowrap', flexShrink: 0 }}>
                 {r.race} <span style={{ color: 'var(--be-gold)' }}>{r.count}</span>
               </span>
             ))}

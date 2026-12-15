@@ -114,5 +114,5 @@ export function claimSlot(
 export function partyXpWarning(levels: Array<number | null | undefined>, recommendedLevelMax: number): string | null {
   const known = levels.filter((level): level is number => typeof level === 'number');
   if (!known.some(level => level > recommendedLevelMax + LEVEL_FIT_MARGIN)) return null;
-  return 'A high-level member is far above this dungeon. In Forever, their kills give no experience to anyone in the group.';
+  return "Warning: if a member far above this dungeon's level joins your group in Forever, their kills give no experience to anyone in the group.";
 }

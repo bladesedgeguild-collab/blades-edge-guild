@@ -2489,6 +2489,37 @@ input[type=number] { -moz-appearance: textfield; }
   overflow-y: visible;
 }
 
+.lfg-mini-card--roster-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto auto;
+  column-gap: 12px;
+  align-items: start;
+}
+
+.lfg-mini-card--roster-row .lfg-mini-dungeon--roster {
+  grid-column: 1;
+  grid-row: 1;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: unset;
+  max-width: none;
+}
+
+.lfg-mini-card--roster-row .lfg-cal-badge--roster {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-self: end;
+  text-align: right;
+}
+
+.lfg-mini-card--roster-row .lfg-mini-caller,
+.lfg-mini-card--roster-row .lfg-mini-needs,
+.lfg-mini-card--roster-row .lfg-mini-window,
+.lfg-mini-card--roster-row .lfg-mini-view {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 900px) {
   .roster-lfg-strip .lfg-mini-grid {
     grid-template-columns: repeat(3, 1fr) !important;
@@ -2990,7 +3021,17 @@ input[type=number] { -moz-appearance: textfield; }
   z-index: 1;
 }
 
-/* Hall stat tiles — match pre–PR 22/23 sidebar box footprints (content fits inside). */
+/* Hall featured row — taller tiles; banner matches right column height. */
+.be-hall-page .hall-main-grid {
+  align-items: stretch;
+  min-height: 392px;
+}
+
+.be-hall-page .hall-stats-grid {
+  min-height: 100%;
+}
+
+/* Hall stat tiles — equal split of added height between the two right boxes. */
 .be-hall-page .hall-stats-grid > .hall-member-stats,
 .be-hall-page .hall-stats-grid > .hall-quick-stats {
   flex: 1 1 0;
@@ -3004,15 +3045,110 @@ input[type=number] { -moz-appearance: textfield; }
   justify-content: flex-start;
 }
 
-.be-hall-page .hall-member-stats .be-stat-label {
+.be-hall-page .hall-member-stats .hall-member-caption {
   margin-top: 0;
+  padding-bottom: 6px;
+}
+
+.be-hall-page .hall-upcoming-panel {
+  min-height: 318px;
+  display: flex;
+  flex-direction: column;
+}
+
+.be-hall-page .hall-right-stack {
+  min-width: 0;
+}
+
+.be-hall-page .hall-lfg-sidebar {
+  background: rgba(26, 18, 8, 0.6);
+  border: 1px solid rgba(61, 46, 21, 0.5);
+  border-radius: 4px;
+  padding: 18px 20px 20px;
+  margin: 0;
+}
+
+.be-hall-page .hall-lfg-sidebar .lfg-big-heading {
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin: 0 0 12px;
+}
+
+.be-hall-page .active-lfg-grid--sidebar {
+  grid-template-columns: 1fr !important;
+  max-height: none;
+  overflow: visible;
+}
+
+.guildies-roster-statistics {
+  margin-bottom: 0 !important;
+  padding-top: 0.85rem !important;
+  padding-bottom: 1rem !important;
+}
+
+.guildies-roster-statistics .guildies-stats-heading {
+  font-size: 0.775rem;
+  margin: 0 0 10px;
 }
 
 .guildies-stats-layout {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 20px 28px;
-  align-items: start;
+  gap: 16px 24px;
+  align-items: stretch;
+}
+
+.guildies-stats-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.guildies-stats-right {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.guildies-level-inline {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.guildies-level-inline .roster-level-band-label,
+.guildies-level-inline .roster-level-band-count {
+  margin: 0;
+}
+
+.guildies-level-inline .level-band-grid {
+  flex: 1;
+  min-width: 0;
+}
+
+.guildies-spread40-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 1rem;
+  row-gap: 4px;
+}
+
+.guildies-spread40-grid .spread40-cell {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--be-font-display);
+  font-size: 0.58rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.guildies-spread40-grid .spread40-count {
+  font-size: 0.58rem;
+  min-width: 1.1rem;
+  text-align: right;
+  padding-right: 4px;
 }
 
 .guildies-stats-compact-breakdown .roster-breakdown-sections > div {

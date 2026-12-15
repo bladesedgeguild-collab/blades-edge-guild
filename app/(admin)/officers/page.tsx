@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { OfficersClient } from './OfficersClient'
+import { GuildInvitePanel } from './GuildInvitePanel'
 import { isOfficerRole } from '@/lib/officer'
 
 export default async function OfficersPage() {
@@ -37,5 +38,39 @@ export default async function OfficersPage() {
 
   if (!isOfficer) redirect('/dashboard')
 
-  return <OfficersClient />
+  const { data: siteOnlyRaw } = await admin
+    .from('characters')
+    .select('id, name, last_name, class, level, created_at, claimed_by, users(display_name, discord_username)')
+    .eq('imported_from_grm', false)
+    .eq('hide_from_roster', false)
+    .is('left_guild_at', null)
+    .order('created_at', { ascending: false })
+
+  type SiteRow = {
+    id: string
+    name: string
+    last_name: string | null
+    class: string
+    level: number
+    created_at: string
+    claimed_by: string | null
+    users: { display_name: string | null; discord_username: string | null } | null
+  }
+
+  const inviteRows = ((siteOnlyRaw ?? []) as unknown as SiteRow[]).map((row) => ({
+    id: row.id,
+    name: row.name,
+    last_name: row.last_name,
+    class: row.class,
+    level: row.level,
+    created_at: row.created_at,
+    claimLabel: row.users?.display_name || row.users?.discord_username || row.claimed_by || '—',
+  }))
+
+  return (
+    <>
+      <GuildInvitePanel rows={inviteRows} />
+      <OfficersClient />
+    </>
+  )
 }

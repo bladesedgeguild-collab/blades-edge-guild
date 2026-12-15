@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { NextRequest, NextResponse } from 'next/server'
 import { isOfficerUser } from '@/lib/officer'
 import { GUILD } from '@/lib/guild-config'
+import { altGroupMapFromUpload, computeUniqueAccountCount } from '@/lib/grm-unique-accounts'
 import {
   normalizeUploaded,
   planRosterSync,
@@ -48,10 +49,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json()
   const uploaded: UploadedChar[] = normalizeUploaded(body.characters ?? (Array.isArray(body) ? body : []))
   const flagLeft = body?.flagLeft === true
-  const uniqueAccountCount =
-    typeof body?.uniqueAccountCount === 'number' && Number.isFinite(body.uniqueAccountCount)
-      ? Math.round(body.uniqueAccountCount)
-      : null
+  void body?.uniqueAccountCount
 
   if (uploaded.length === 0) {
     return NextResponse.json({ error: 'No characters in payload' }, { status: 400 })
@@ -147,6 +145,13 @@ export async function POST(request: NextRequest) {
     if (error) errors.push(`Profession insert: ${error.message}`)
   }
 
+  const { data: accountRows } = await admin
+    .from('characters')
+    .select('name, last_name, imported_from_grm, left_guild_at, claimed_by, user_id')
+
+  const altMap = altGroupMapFromUpload(uploaded)
+  const uniqueAccountCount = computeUniqueAccountCount(uploaded, altMap, accountRows ?? [])
+
   // Log to grm_imports (counts only)
   try {
     await admin.from('grm_imports').insert({
@@ -159,7 +164,7 @@ export async function POST(request: NextRequest) {
   } catch { /* non-critical */ }
 
   const rosterTouched = added > 0 || updated > 0 || flaggedLeft > 0
-  if (rosterTouched || uniqueAccountCount != null) {
+  if (rosterTouched || Number.isFinite(uniqueAccountCount)) {
     revalidatePath('/')
     revalidatePath('/guildies')
     revalidatePath('/roster')

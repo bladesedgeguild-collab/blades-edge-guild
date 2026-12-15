@@ -16,6 +16,8 @@ export type UploadedChar = {
   note?: string | null
   zone?: string | null
   professions?: { name: string; abbr?: string | null; skill_level?: number }[]
+  /** GRM alt-group id from the roster upload (not stored on characters). */
+  altGroup?: string | null
 }
 
 /** In-game character GUID, for example "Player-6928-004CDB41". */

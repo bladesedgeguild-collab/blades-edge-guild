@@ -116,7 +116,7 @@ export default async function DashboardPage() {
 
   const { data: rosterCharsRaw } = await adminDb
     .from('characters')
-    .select('id, name, last_name, class, race, level, rank_name, last_online_days, claimed_by, user_id, left_guild_at, hide_from_roster, claimed_at, is_main')
+    .select('id, name, last_name, class, race, level, rank_name, last_online_days, claimed_by, user_id, left_guild_at, hide_from_roster, claimed_at, is_main, imported_from_grm')
     .eq('hide_from_roster', false)
     .is('left_guild_at', null)
 
@@ -135,13 +135,15 @@ export default async function DashboardPage() {
     hide_from_roster: boolean | null
     claimed_at: string | null
     is_main: boolean | null
+    imported_from_grm: boolean | null
   }
   const rosterChars = (rosterCharsRaw ?? []) as RosterCharRow[]
+  const grmActiveChars = rosterChars.filter((c) => c.imported_from_grm)
 
-  const guildActiveCount = rosterChars.length
+  const guildActiveCount = grmActiveChars.length
   const uniqueAccountCount = await getLatestUniqueAccountCount(adminDb)
   const guildRosterSnapshot = computeGuildRosterSnapshot(
-    rosterChars.map((c) => ({
+    grmActiveChars.map((c) => ({
       level: c.level,
       class: c.class,
       race: c.race,
@@ -246,10 +248,11 @@ export default async function DashboardPage() {
           })}
         </div>
 
-        <UpcomingEventsList events={upcomingEvents} />
+        <div className="hall-right-stack" style={{ display: 'flex', flexDirection: 'column', gap: 20, minHeight: 0 }}>
+          <UpcomingEventsList events={upcomingEvents} />
+          <ActiveLFGCalls variant="sidebar" />
+        </div>
       </div>
-
-      <ActiveLFGCalls />
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { DUNGEONS, getDungeon } from '@/data/dungeons/index'
 import { memberName, needsSummary, normalizeGroup as sharedGroup, resolveNeeds } from '@/lib/lfg-group'
 import { formatRange, SERVER_TIME_ZONE } from '@/lib/lfg-time'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { LfgRoleName } from '@/components/lfg/LfgRoleName'
 
 const DAY_MAP: Record<string, number> = {
   Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6,
@@ -56,10 +57,26 @@ function getNextOccurrence(
   return { label, countdown }
 }
 
-function CalendarBadge({ daysAvailable, timeStart }: {
+function CalendarBadge({ daysAvailable, timeStart, startsAt }: {
   daysAvailable: string[] | null
   timeStart: string | null
+  startsAt?: string | null
 }) {
+  if (startsAt) {
+    const when = new Date(startsAt)
+    const label = when.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase()
+    const diff = when.getTime() - Date.now()
+    const totalHours = Math.max(0, Math.floor(diff / (1000 * 60 * 60)))
+    const days = Math.floor(totalHours / 24)
+    const hrs = totalHours % 24
+    const countdown = diff <= 0 ? 'Starting soon' : days > 0 ? `in ${days}d ${hrs}h` : hrs > 0 ? `in ${hrs}h` : 'Starting soon'
+    return (
+      <div className="lfg-cal-badge lfg-cal-badge--roster">
+        <div className="lfg-cal-day">{label}</div>
+        <div className="lfg-cal-countdown">{countdown}</div>
+      </div>
+    )
+  }
   const { label, countdown } = getNextOccurrence(daysAvailable, timeStart)
   const isMultiDay = (daysAvailable?.length ?? 0) > 1 && !daysAvailable?.includes('Any')
 
@@ -88,6 +105,8 @@ type LFGPost = {
   user_id?: string
   dungeon_slug: string
   character_name: string
+  character_class?: string | null
+  name_classes?: Record<string, string>
   role: string
   available_window: string | null
   days_available: string[] | null
@@ -143,9 +162,10 @@ interface Props {
   maxItems?: number
   className?: string
   noScroll?: boolean
+  rosterRowLayout?: boolean
 }
 
-export default function LFGMiniBox({ title, columns = 3, maxRows = 2, maxItems, className = '', noScroll = false }: Props) {
+export default function LFGMiniBox({ title, columns = 3, maxRows = 2, maxItems, className = '', noScroll = false, rosterRowLayout = false }: Props) {
   const router = useRouter()
   const isMobile = useIsMobile()
   const [posts, setPosts] = useState<LFGPost[]>([])
@@ -200,14 +220,25 @@ export default function LFGMiniBox({ title, columns = 3, maxRows = 2, maxItems, 
           return (
             <div
               key={post.id}
-              className="lfg-mini-card"
+              className={`lfg-mini-card${rosterRowLayout ? ' lfg-mini-card--roster-row' : ''}`}
               onClick={() => handleClick(post)}
               onMouseEnter={!isMobile ? e => handleMouseEnter(e, post.id) : undefined}
               onMouseLeave={!isMobile ? () => setHoveredId(null) : undefined}
             >
-              <CalendarBadge daysAvailable={post.days_available} timeStart={post.time_start} />
-              <span className="lfg-mini-dungeon">{formatDungeonName(post.dungeon_slug)}</span>
-              <span className="lfg-mini-caller">{post.role} · {post.character_name}</span>
+              {rosterRowLayout ? (
+                <>
+                  <span className="lfg-mini-dungeon lfg-mini-dungeon--roster">{formatDungeonName(post.dungeon_slug)}</span>
+                  <CalendarBadge daysAvailable={post.days_available} timeStart={post.time_start} startsAt={post.starts_at} />
+                </>
+              ) : (
+                <>
+                  <CalendarBadge daysAvailable={post.days_available} timeStart={post.time_start} startsAt={post.starts_at} />
+                  <span className="lfg-mini-dungeon">{formatDungeonName(post.dungeon_slug)}</span>
+                </>
+              )}
+              <span className="lfg-mini-caller">
+                <LfgRoleName role={post.role} name={post.character_name} characterClass={post.character_class} separator=" · " />
+              </span>
               <span className="lfg-mini-needs">{getNeedsText(post)}</span>
               {win && <span className="lfg-mini-window">{win}</span>}
               <span className="lfg-mini-view">View →</span>

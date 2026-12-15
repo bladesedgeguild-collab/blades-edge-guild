@@ -60,9 +60,9 @@ export default function DungeonsClient({ playerLevel, mainName }: Props) {
           </p>
           <div className="df-main-level-bar">
             <p className="df-main-level-text">
-              {mainName ? (
+              {mainName && overrideLevel === null ? (
                 <>
-                  Showing dungeons for your main,{' '}
+                  Showing dungeons for your main{' '}
                   <strong style={{ color: 'var(--be-gold)' }}>{mainName}</strong>
                   {' '}(level {effectiveLevel})
                 </>
@@ -75,7 +75,7 @@ export default function DungeonsClient({ playerLevel, mainName }: Props) {
             </p>
             {mainName && overrideLevel !== null && overrideLevel !== playerLevel && (
               <button type="button" className="df-level-reset" onClick={() => setOverrideLevel(null)}>
-                Reset to main (level {playerLevel})
+                Reset to {mainName} (level {playerLevel})
               </button>
             )}
             <label className="df-level-picker-label">

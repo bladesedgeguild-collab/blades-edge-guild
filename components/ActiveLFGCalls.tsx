@@ -8,6 +8,7 @@ import { DUNGEONS, getDungeon } from '@/data/dungeons/index'
 import { memberName, needsSummary, normalizeGroup as sharedGroup, resolveNeeds } from '@/lib/lfg-group'
 import { formatRange, localFieldsFromInstant, SERVER_TIME_ZONE } from '@/lib/lfg-time'
 import { ScheduleFields } from '@/components/lfg/ScheduleFields'
+import { LfgRoleName, ColoredCharacterName } from '@/components/lfg/LfgRoleName'
 
 const DAY_MAP: Record<string, number> = {
   Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6,
@@ -133,6 +134,8 @@ export type LFGPost = {
   is_owner?: boolean
   dungeon_slug: string
   character_name: string
+  character_class?: string | null
+  name_classes?: Record<string, string>
   role: string
   available_window: string | null
   days_available: string[] | null
@@ -230,7 +233,7 @@ function LFGEditForm({ post, onSave, onCancel }: EditFormProps) {
   )
 }
 
-export default function ActiveLFGCalls() {
+export default function ActiveLFGCalls({ variant = 'full' }: { variant?: 'full' | 'sidebar' }) {
   const router = useRouter()
   const [posts, setPosts] = useState<LFGPost[]>([])
   const [userRole, setUserRole] = useState<string | undefined>()
@@ -283,21 +286,24 @@ export default function ActiveLFGCalls() {
     }
   }
 
+  const sectionClass = variant === 'sidebar' ? 'lfg-big-section hall-lfg-sidebar' : 'lfg-big-section'
+
   return (
-    <section className="lfg-big-section">
+    <section className={sectionClass}>
       <h2 className="lfg-big-heading">Active Dungeon Calls</h2>
       {posts.length === 0 ? (
         <p className="active-lfg-empty">
           No active dungeon calls right now. Be the first to Raise the Banner.
         </p>
       ) : (
-        <div className="active-lfg-grid">
+        <div className={`active-lfg-grid${variant === 'sidebar' ? ' active-lfg-grid--sidebar' : ''}`}>
           {posts.map(post => {
             const group = normalizeGroup(post.current_group)
             const needsText = getNeedsText(post)
             const win = formatWindow(post)
             const isOwner = !!post.is_owner
             const caps = postNeeds(post)
+            const cls = (n: string) => post.name_classes?.[n] ?? post.character_class
 
             return (
               <div
@@ -316,7 +322,8 @@ export default function ActiveLFGCalls() {
                   {formatDungeonName(post.dungeon_slug)}
                 </Link>
                 <div className="lfg-big-meta">
-                  <strong>{post.role} {post.character_name}</strong> is seeking more.{' '}
+                  <LfgRoleName role={post.role} name={post.character_name} characterClass={post.character_class} />
+                  {' '}is seeking more.{' '}
                   <span className="lfg-needs-text">{needsText}</span>
                 </div>
                 {win && <div className="lfg-big-window">{win}</div>}
@@ -331,7 +338,7 @@ export default function ActiveLFGCalls() {
                       </div>
                       <div className="lfg-role-slot">
                         {group.tank[0]
-                          ? <span className="lfg-slot-name">{group.tank[0]}</span>
+                          ? <ColoredCharacterName name={group.tank[0]} characterClass={cls(group.tank[0])} className="lfg-slot-name" />
                           : <span className="lfg-slot-need">NEED</span>
                         }
                       </div>
@@ -343,7 +350,7 @@ export default function ActiveLFGCalls() {
                       </div>
                       <div className="lfg-role-slot">
                         {group.healer[0]
-                          ? <span className="lfg-slot-name">{group.healer[0]}</span>
+                          ? <ColoredCharacterName name={group.healer[0]} characterClass={cls(group.healer[0])} className="lfg-slot-name" />
                           : <span className="lfg-slot-need">NEED</span>
                         }
                       </div>
@@ -361,7 +368,7 @@ export default function ActiveLFGCalls() {
                         {caps.dps > 5
                           ? <span className="lfg-slot-name">{group.dps.join(', ') || 'NEED'}</span>
                           : group.dps[i]
-                            ? <span className="lfg-slot-name">{group.dps[i]}</span>
+                            ? <ColoredCharacterName name={group.dps[i]} characterClass={cls(group.dps[i])} className="lfg-slot-name" />
                             : <span className="lfg-slot-need">NEED</span>}
                       </div>
                     ))}

@@ -18,6 +18,7 @@ type DiffResult = {
   conflicts?: DiffConflict[]
   leaveFlagBlocked?: string | null
   hasLastOnline: boolean
+  uniqueAccountCount?: number
 }
 
 type ApplyResult = {
@@ -156,6 +157,9 @@ export function OfficersClient() {
         setDiffError(data.error ?? 'Failed to compute diff')
       } else {
         setDiff(data)
+        if (typeof data.uniqueAccountCount === 'number' && rawData) {
+          setRawData({ ...(rawData as object), uniqueAccountCount: data.uniqueAccountCount })
+        }
         setStep('preview')
       }
     } catch {
