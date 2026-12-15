@@ -16,7 +16,7 @@ const shell: CSSProperties = {
   border: '1px solid rgba(61,46,21,0.45)',
   borderRadius: 4,
   padding: '18px 22px',
-  marginBottom: '-27px',
+  marginBottom: '-19px',
 }
 
 const sectionLabel: CSSProperties = {
