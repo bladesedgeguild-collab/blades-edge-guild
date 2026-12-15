@@ -1,5 +1,4 @@
 import { Metadata } from 'next'
-import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { EventSuggestionBox } from '@/components/events/EventSuggestionBox'
@@ -10,6 +9,7 @@ import { fetchMemberSecretSantaRoster, fetchOfficerSecretSantaRows } from '@/lib
 import { isOfficerRole } from '@/lib/officer'
 import { isSecretSantaSignupOpen, isUsersActiveCharacter, type ActiveCharacterRow } from '@/lib/secret-santa'
 import { GuildWatermark } from '@/components/landing/GuildWatermark'
+import { SECRET_SANTA_EVENT_BANNER, SECRET_SANTA_EVENT_OVERLAY_GRADIENT } from '@/lib/guild-scenes'
 import '../events.css'
 
 export const metadata: Metadata = {
@@ -67,13 +67,22 @@ export default async function SecretSantaPage() {
     <div className="events-page">
       <GuildWatermark place="dungeons" />
       <div className="events-page-inner page-container secret-santa-page">
-        <header>
-          <p className="events-eyebrow">Winter Veil · Guild event</p>
-          <h1>Guildie Secret Santa Gift Exchange</h1>
-        </header>
-
-        <section className="secret-santa-intro">
-          <div className="secret-santa-intro-copy">
+        <section className="secret-santa-hero" aria-label="Secret Santa event details">
+          <div
+            className="secret-santa-hero-art"
+            aria-hidden
+            style={{ backgroundImage: `url('${SECRET_SANTA_EVENT_BANNER.src}')` }}
+          />
+          <div
+            className="secret-santa-hero-fade"
+            aria-hidden
+            style={{ background: SECRET_SANTA_EVENT_OVERLAY_GRADIENT }}
+          />
+          <div className="secret-santa-hero-content">
+            <header>
+              <p className="events-eyebrow">Winter Veil · Guild event</p>
+              <h1>Guildie Secret Santa Gift Exchange</h1>
+            </header>
             <ul className="secret-santa-facts">
               <li><strong>When:</strong> Tuesday, December 22, 2026</li>
               <li><strong>Time:</strong> 6 PM server time</li>
@@ -83,16 +92,6 @@ export default async function SecretSantaPage() {
             <p className="secret-santa-details-label">Details:</p>
             <p className="events-lead">{DETAILS_PARAGRAPH}</p>
             <p className="events-lead secret-santa-note">{NOTE_PARAGRAPH}</p>
-          </div>
-          <div className="secret-santa-banner-wrap">
-            <Image
-              src="/images/events/secret-santa-banner.jpg"
-              alt="Secret Santa gnome in a festive hat"
-              width={800}
-              height={600}
-              className="secret-santa-banner-img"
-              priority
-            />
           </div>
         </section>
 

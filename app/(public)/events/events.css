@@ -131,11 +131,41 @@
 
 /* ── Secret Santa page ── */
 
-.secret-santa-intro {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1.5rem 2rem;
-  align-items: start;
+.secret-santa-hero {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+}
+
+.secret-santa-hero-art,
+.secret-santa-hero-fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.secret-santa-hero-art {
+  /* Fit full image height so the Santa hat is not cropped; width extends off the left. */
+  background-size: auto 100%;
+  background-position: right center;
+  background-repeat: no-repeat;
+}
+
+.secret-santa-hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: 58%;
+  padding: 0.15rem 0 0.25rem;
+}
+
+.secret-santa-hero-content header {
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 901px) {
+  .secret-santa-hero {
+    min-height: clamp(22rem, 38vw, 30rem);
+  }
 }
 
 .secret-santa-facts {
@@ -172,23 +202,8 @@
 
 .secret-santa-note {
   margin-top: 0.75rem !important;
-  font-size: 0.98rem !important;
-  color: rgba(240, 230, 200, 0.82) !important;
-}
-
-.secret-santa-banner-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
-}
-
-.secret-santa-banner-img {
-  width: 100%;
-  height: auto;
-  max-height: min(70vh, 520px);
-  object-fit: contain;
-  border-radius: 4px;
+  font-style: italic;
+  color: rgba(201, 150, 26, 0.9) !important;
 }
 
 .secret-santa-columns {
@@ -468,12 +483,16 @@
 }
 
 @media (max-width: 900px) {
-  .secret-santa-intro,
   .secret-santa-columns {
     grid-template-columns: 1fr;
   }
 
-  .secret-santa-banner-wrap {
-    order: -1;
+  .secret-santa-hero-content {
+    max-width: 100%;
+    padding: 0.25rem 0 0.5rem;
+  }
+
+  .secret-santa-hero {
+    min-height: 16rem;
   }
 }
