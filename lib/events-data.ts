@@ -8,6 +8,18 @@ export type PublicSantaSignup = {
   classColor: string
 }
 
+export type MemberSantaRosterRow = {
+  signupId: string
+  name: string
+  class: string
+  classColor: string
+  level: number
+  spec: string
+  giftWish: string
+  giftRanking: string[] | null
+  professions: { name: string; abbr: string | null; is_primary: boolean }[]
+}
+
 export type OfficerSantaRow = {
   id: string
   characterName: string
@@ -16,6 +28,7 @@ export type OfficerSantaRow = {
   ownerMainName: string
   spec: string
   giftWish: string
+  giftRanking: string[] | null
 }
 
 export type EventSuggestionRow = {
@@ -24,6 +37,46 @@ export type EventSuggestionRow = {
   details: string | null
   createdAt: string
   submitterName: string
+}
+
+export async function fetchMemberSecretSantaRoster(): Promise<MemberSantaRosterRow[]> {
+  const admin = createAdminClient()
+  const { data: signups } = await admin
+    .from('secret_santa_signups')
+    .select('id, character_id, spec, gift_wish, gift_ranking')
+    .order('created_at', { ascending: true })
+
+  if (!signups?.length) return []
+
+  const charIds = signups.map((s) => s.character_id)
+  const { data: chars } = await admin
+    .from('characters')
+    .select('id, name, last_name, class, level, professions(name, abbr, is_primary)')
+    .in('id', charIds)
+
+  const byId = new Map((chars ?? []).map((c) => [c.id, c]))
+  const out: MemberSantaRosterRow[] = []
+  for (const s of signups) {
+    const c = byId.get(s.character_id)
+    if (!c) continue
+    const cls = c.class as CharacterClass
+    out.push({
+      signupId: s.id,
+      name: fullName(c.name, c.last_name),
+      class: c.class,
+      classColor: CLASS_COLORS[cls] ?? '#8a7a5a',
+      level: c.level ?? 1,
+      spec: s.spec,
+      giftWish: s.gift_wish,
+      giftRanking: (s.gift_ranking as string[] | null) ?? null,
+      professions: (c.professions ?? []).map((p: { name: string; abbr: string | null; is_primary: boolean }) => ({
+        name: p.name,
+        abbr: p.abbr,
+        is_primary: p.is_primary,
+      })),
+    })
+  }
+  return out
 }
 
 export async function fetchPublicSecretSantaSignups(): Promise<PublicSantaSignup[]> {
@@ -60,7 +113,7 @@ export async function fetchOfficerSecretSantaRows(): Promise<OfficerSantaRow[]> 
   const admin = createAdminClient()
   const { data: signups } = await admin
     .from('secret_santa_signups')
-    .select('id, character_id, spec, gift_wish')
+    .select('id, character_id, spec, gift_wish, gift_ranking')
     .order('created_at', { ascending: true })
 
   if (!signups?.length) return []
@@ -112,6 +165,7 @@ export async function fetchOfficerSecretSantaRows(): Promise<OfficerSantaRow[]> 
       ownerMainName: ownerMainName(c?.claimed_by ?? null, c?.user_id ?? null),
       spec: s.spec,
       giftWish: s.gift_wish,
+      giftRanking: (s.gift_ranking as string[] | null) ?? null,
     }
   })
 }

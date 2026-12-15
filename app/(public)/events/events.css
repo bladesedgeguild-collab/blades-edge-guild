@@ -128,3 +128,352 @@
     padding-right: 2rem;
   }
 }
+
+/* ── Secret Santa page ── */
+
+.secret-santa-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem 2rem;
+  align-items: start;
+}
+
+.secret-santa-facts {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  font-family: 'Spectral', serif;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: rgba(240, 230, 200, 0.92);
+}
+
+.secret-santa-facts li {
+  margin-bottom: 0.35rem;
+}
+
+.secret-santa-facts strong {
+  font-family: var(--be-font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--be-gold);
+  margin-right: 0.35rem;
+}
+
+.secret-santa-details-label {
+  font-family: var(--be-font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--be-gold);
+  margin: 0 0 0.35rem;
+}
+
+.secret-santa-note {
+  margin-top: 0.75rem !important;
+  font-size: 0.98rem !important;
+  color: rgba(240, 230, 200, 0.82) !important;
+}
+
+.secret-santa-banner-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.secret-santa-banner-img {
+  width: 100%;
+  height: auto;
+  max-height: min(70vh, 520px);
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.secret-santa-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.secret-santa-signup-panel,
+.secret-santa-roster-panel {
+  padding: 1.25rem 1.35rem;
+  min-width: 0;
+}
+
+.secret-santa-col-title {
+  font-family: var(--be-font-display);
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--be-gold);
+  margin: 0 0 1rem;
+}
+
+.santa-signup-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.santa-signup-login,
+.santa-signup-closed {
+  margin: 0;
+  font-family: 'Spectral', serif;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: rgba(240, 230, 200, 0.88);
+}
+
+.santa-signup-heading {
+  font-family: var(--be-font-display);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(201, 150, 26, 0.85);
+  margin: 0 0 0.65rem;
+}
+
+.santa-signup-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.santa-signup-item {
+  border: 1px solid rgba(61, 46, 21, 0.45);
+  border-radius: 4px;
+  padding: 12px 14px;
+  background: rgba(10, 8, 5, 0.4);
+}
+
+.santa-signup-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.santa-class-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.santa-signup-char-name {
+  font-family: var(--be-font-display);
+  color: #f0e6c8;
+  font-size: 0.92rem;
+}
+
+.santa-main-tag {
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  color: var(--be-gold);
+  font-family: var(--be-font-display);
+}
+
+.santa-char-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.santa-char-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid rgba(61, 46, 21, 0.45);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.santa-char-pick--on {
+  border-color: var(--be-gold);
+  background: rgba(201, 150, 26, 0.08);
+}
+
+.santa-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.santa-field-label {
+  font-family: var(--be-font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: var(--be-gold);
+}
+
+.santa-form-error {
+  margin: 0;
+  color: #f48cba;
+  font-family: 'Spectral', serif;
+}
+
+.santa-signup-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.santa-gift-rank-hint {
+  margin: 0 0 8px;
+  font-family: 'Spectral', serif;
+  font-size: 0.88rem;
+  color: var(--be-muted);
+  line-height: 1.45;
+}
+
+.santa-gift-rank-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.santa-gift-rank-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(61, 46, 21, 0.5);
+  border-radius: 4px;
+  background: rgba(10, 8, 5, 0.55);
+  cursor: grab;
+}
+
+.santa-gift-rank-row--drag {
+  border-color: var(--be-gold);
+}
+
+.santa-gift-rank-num {
+  font-family: var(--be-font-display);
+  font-size: 0.7rem;
+  color: var(--be-gold);
+  min-width: 1.25rem;
+  text-align: center;
+}
+
+.santa-gift-rank-label {
+  flex: 1;
+  font-family: 'Spectral', serif;
+  font-size: 0.92rem;
+  color: #f0e6c8;
+  line-height: 1.35;
+}
+
+.santa-gift-rank-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.santa-gift-rank-btn {
+  padding: 4px 8px;
+  border: 1px solid rgba(61, 46, 21, 0.6);
+  border-radius: 3px;
+  background: rgba(26, 18, 8, 0.8);
+  color: var(--be-gold);
+  cursor: pointer;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.santa-gift-rank-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.santa-gift-rank-reset {
+  margin-top: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--be-muted);
+  font-family: var(--be-font-display);
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.santa-member-roster-wrap {
+  overflow-x: auto;
+}
+
+.santa-member-roster {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'Spectral', serif;
+  font-size: 0.92rem;
+}
+
+.santa-member-roster th {
+  text-align: left;
+  font-family: var(--be-font-display);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(138, 122, 90, 0.9);
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(61, 46, 21, 0.5);
+}
+
+.santa-member-roster td {
+  padding: 10px 8px;
+  vertical-align: top;
+  border-bottom: 1px solid rgba(61, 46, 21, 0.25);
+  color: rgba(240, 230, 200, 0.9);
+}
+
+.santa-roster-gifts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.santa-gift-chip {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid rgba(61, 46, 21, 0.55);
+  background: rgba(10, 8, 5, 0.5);
+  font-size: 0.78rem;
+  color: rgba(240, 230, 200, 0.88);
+  white-space: nowrap;
+}
+
+.santa-roster-muted {
+  color: var(--be-muted);
+}
+
+.santa-roster-legacy-wish {
+  font-style: italic;
+  color: rgba(240, 230, 200, 0.82);
+}
+
+@media (max-width: 900px) {
+  .secret-santa-intro,
+  .secret-santa-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .secret-santa-banner-wrap {
+    order: -1;
+  }
+}

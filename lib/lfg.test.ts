@@ -5,7 +5,13 @@ import { buildLfgWebhookPayload } from '@/lib/discord-lfg'
 import { claimSlot, clampNeeds, needsSummary, openCounts, partyXpWarning, resolveNeeds } from '@/lib/lfg-group'
 import { bannerMatches, discordMentions } from '@/lib/lfg-match'
 import { formatInstant, resolveSchedule, zonedWallTimeToUtc } from '@/lib/lfg-time'
-import { levelFit, levelFitLabel } from '@/lib/level-fit'
+import {
+  dungeonMobsMostlyGray,
+  grayMobLevel,
+  isYourLevelDungeon,
+  levelFit,
+  levelFitLabel,
+} from '@/lib/level-fit'
 import { classRoles, effectiveRoles } from '@/lib/roles'
 
 const deadmines = getDungeon('deadmines')!
@@ -58,6 +64,20 @@ describe('level fit', () => {
     assert.equal(levelFit(deadmines, 60), 'no-xp')
     assert.equal(levelFitLabel('no-xp', deadmines), 'No XP (loot, quests or attunement only)')
     assert.equal(levelFit(getDungeon('hyjal-summit')!, 60), 'active')
+  })
+
+  it('gray-mob thresholds drop dungeons from Your Level when the bottom level is gray', () => {
+    const rol = getDungeon('ruins-of-lordaeron')!
+    assert.equal(grayMobLevel(23), 16)
+    assert.equal(dungeonMobsMostlyGray(hall, 23), true)
+    assert.equal(isYourLevelDungeon(hall, 23), false)
+    assert.equal(dungeonMobsMostlyGray(rol, 23), true)
+    assert.equal(isYourLevelDungeon(rol, 23), false)
+    assert.equal(dungeonMobsMostlyGray(hall, 18), false)
+    assert.equal(isYourLevelDungeon(hall, 18), true)
+    assert.equal(dungeonMobsMostlyGray(hall, 19), true)
+    assert.equal(dungeonMobsMostlyGray(rol, 21), false)
+    assert.equal(dungeonMobsMostlyGray(rol, 22), true)
   })
 })
 

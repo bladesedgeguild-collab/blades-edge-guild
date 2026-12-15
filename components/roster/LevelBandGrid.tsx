@@ -3,9 +3,11 @@ import { ROSTER_LEVEL_COUNT_FONT_SIZE, ROSTER_LEVEL_LABEL_FONT_SIZE } from '@/co
 export function LevelBandGrid({
   bands,
   className = '',
+  countFontSize = ROSTER_LEVEL_COUNT_FONT_SIZE,
 }: {
   bands: { label: string; count: number }[]
   className?: string
+  countFontSize?: string
 }) {
   return (
     <div
@@ -23,7 +25,7 @@ export function LevelBandGrid({
             style={{
               margin: 0,
               fontFamily: 'monospace',
-              fontSize: ROSTER_LEVEL_COUNT_FONT_SIZE,
+              fontSize: countFontSize,
               color: '#f0e6c8',
             }}
           >

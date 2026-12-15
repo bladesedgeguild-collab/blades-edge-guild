@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { isValidGiftRanking } from '@/lib/secret-santa-gifts'
 import { isSecretSantaSignupOpen, isUsersActiveCharacter } from '@/lib/secret-santa'
 
 function closedMessage() {
@@ -33,18 +34,21 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null) as {
     characterId?: string
     spec?: string
-    giftWish?: string
+    giftRanking?: unknown
   } | null
 
   const characterId = body?.characterId
   const spec = body?.spec?.trim() ?? ''
-  const giftWish = body?.giftWish?.trim() ?? ''
+  const giftRanking = body?.giftRanking
 
-  if (!characterId || spec.length < 2 || giftWish.length < 2) {
-    return NextResponse.json({ error: 'Choose a character and answer both questions.' }, { status: 400 })
+  if (!characterId || spec.length < 2) {
+    return NextResponse.json({ error: 'Choose a character and enter your spec.' }, { status: 400 })
   }
-  if (spec.length > 80 || giftWish.length > 200) {
-    return NextResponse.json({ error: 'Please shorten your answers.' }, { status: 400 })
+  if (!isValidGiftRanking(giftRanking)) {
+    return NextResponse.json({ error: 'Please rank every gift category.' }, { status: 400 })
+  }
+  if (spec.length > 80) {
+    return NextResponse.json({ error: 'Please shorten your spec.' }, { status: 400 })
   }
 
   const char = await assertOwnedCharacter(user.id, characterId)
@@ -56,7 +60,8 @@ export async function POST(req: Request) {
     user_id: user.id,
     character_id: characterId,
     spec,
-    gift_wish: giftWish,
+    gift_wish: '',
+    gift_ranking: giftRanking,
   })
 
   if (error) {
@@ -79,15 +84,18 @@ export async function PATCH(req: Request) {
   const body = await req.json().catch(() => null) as {
     signupId?: string
     spec?: string
-    giftWish?: string
+    giftRanking?: unknown
   } | null
 
   const signupId = body?.signupId
   const spec = body?.spec?.trim() ?? ''
-  const giftWish = body?.giftWish?.trim() ?? ''
+  const giftRanking = body?.giftRanking
 
-  if (!signupId || spec.length < 2 || giftWish.length < 2) {
+  if (!signupId || spec.length < 2) {
     return NextResponse.json({ error: 'Invalid update.' }, { status: 400 })
+  }
+  if (!isValidGiftRanking(giftRanking)) {
+    return NextResponse.json({ error: 'Please rank every gift category.' }, { status: 400 })
   }
 
   const { data: row } = await supabase
@@ -101,7 +109,11 @@ export async function PATCH(req: Request) {
 
   const { error } = await supabase
     .from('secret_santa_signups')
-    .update({ spec, gift_wish: giftWish, updated_at: new Date().toISOString() })
+    .update({
+      spec,
+      gift_ranking: giftRanking,
+      updated_at: new Date().toISOString(),
+    })
     .eq('id', signupId)
     .eq('user_id', user.id)
 

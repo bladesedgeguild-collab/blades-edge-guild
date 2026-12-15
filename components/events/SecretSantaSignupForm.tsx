@@ -2,8 +2,13 @@
 
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { GiftRankingInput } from '@/components/events/GiftRankingInput'
 import { CLASS_COLORS, CharacterClass } from '@/types'
 import { fullName } from '@/lib/names'
+import {
+  SECRET_SANTA_GIFT_CATEGORIES,
+  type SecretSantaGiftCategory,
+} from '@/lib/secret-santa-gifts'
 import type { ActiveCharacterRow } from '@/lib/secret-santa'
 
 export type MySantaSignup = {
@@ -11,6 +16,7 @@ export type MySantaSignup = {
   character_id: string
   spec: string
   gift_wish: string
+  gift_ranking: string[] | null
 }
 
 type Props = {
@@ -20,16 +26,25 @@ type Props = {
   isLoggedIn: boolean
 }
 
+const defaultRanking = [...SECRET_SANTA_GIFT_CATEGORIES]
+
+function rankingFromSignup(row: MySantaSignup): SecretSantaGiftCategory[] {
+  if (row.gift_ranking?.length === SECRET_SANTA_GIFT_CATEGORIES.length) {
+    return row.gift_ranking as SecretSantaGiftCategory[]
+  }
+  return defaultRanking
+}
+
 export function SecretSantaSignupForm({ characters, existing, signupOpen, isLoggedIn }: Props) {
   const router = useRouter()
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
   const [spec, setSpec] = useState('')
-  const [giftWish, setGiftWish] = useState('')
+  const [giftRanking, setGiftRanking] = useState<SecretSantaGiftCategory[]>(defaultRanking)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editSpec, setEditSpec] = useState('')
-  const [editGift, setEditGift] = useState('')
+  const [editRanking, setEditRanking] = useState<SecretSantaGiftCategory[]>(defaultRanking)
 
   const signedCharIds = useMemo(() => new Set(existing.map((e) => e.character_id)), [existing])
   const available = characters.filter((c) => !signedCharIds.has(c.id))
@@ -52,9 +67,8 @@ export function SecretSantaSignupForm({ characters, existing, signupOpen, isLogg
       return
     }
     const s = spec.trim()
-    const g = giftWish.trim()
-    if (s.length < 2 || g.length < 2) {
-      setError('Please answer both questions with a short phrase.')
+    if (s.length < 2) {
+      setError('Tell us your spec with a short phrase.')
       return
     }
     setBusy(true)
@@ -64,7 +78,7 @@ export function SecretSantaSignupForm({ characters, existing, signupOpen, isLogg
         const res = await fetch('/api/events/secret-santa', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ characterId, spec: s, giftWish: g }),
+          body: JSON.stringify({ characterId, spec: s, giftRanking }),
         })
         const json = await res.json().catch(() => ({})) as { error?: string }
         if (!res.ok) {
@@ -74,7 +88,7 @@ export function SecretSantaSignupForm({ characters, existing, signupOpen, isLogg
       }
       setSelected(new Set())
       setSpec('')
-      setGiftWish('')
+      setGiftRanking(defaultRanking)
       router.refresh()
     } finally {
       setBusy(false)
@@ -92,7 +106,7 @@ export function SecretSantaSignupForm({ characters, existing, signupOpen, isLogg
         body: JSON.stringify({
           signupId,
           spec: editSpec.trim(),
-          giftWish: editGift.trim(),
+          giftRanking: editRanking,
         }),
       })
       const json = await res.json().catch(() => ({})) as { error?: string }
@@ -129,70 +143,55 @@ export function SecretSantaSignupForm({ characters, existing, signupOpen, isLogg
 
   if (!isLoggedIn) {
     return (
-      <div className="events-panel" style={{ padding: '24px 28px' }}>
-        <p style={{ margin: 0, fontFamily: "'Spectral', serif", fontSize: '1.05rem', lineHeight: 1.55, color: 'rgba(240,230,200,0.88)', textWrap: 'pretty' }}>
-          <a href="/login" style={{ color: 'var(--be-gold)' }}>Log in with Discord</a>
-          {' '}
-          and claim your characters to sign up for Secret Santa.
-        </p>
-      </div>
+      <p className="santa-signup-login">
+        <a href="/login" style={{ color: 'var(--be-gold)' }}>Log in with Discord</a>
+        {' '}
+        and claim your characters to sign up for Secret Santa.
+      </p>
     )
   }
 
   const charById = new Map(characters.map((c) => [c.id, c]))
 
   return (
-    <div className="events-panel" style={{ padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 28 }}>
+    <div className="santa-signup-col">
       {existing.length > 0 && (
-        <section>
-          <h3 style={{ fontFamily: 'var(--be-font-display)', fontSize: '0.85rem', letterSpacing: '0.1em', color: 'var(--be-gold)', margin: '0 0 14px', textTransform: 'uppercase' }}>
-            Your sign-ups
-          </h3>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <section className="santa-signup-section">
+          <ul className="santa-signup-list">
             {existing.map((row) => {
               const c = charById.get(row.character_id)
               const name = c ? fullName(c.name, c.last_name) : 'Character'
               const color = CLASS_COLORS[(c?.class ?? '') as CharacterClass] ?? '#888'
               const editing = editingId === row.id
               return (
-                <li
-                  key={row.id}
-                  style={{
-                    border: '1px solid rgba(61,46,21,0.45)',
-                    borderRadius: 4,
-                    padding: '14px 16px',
-                    background: 'rgba(10,8,5,0.45)',
-                  }}
-                >
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: editing ? 12 : 8 }}>
-                    <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: color }} />
-                    <span style={{ fontFamily: 'var(--be-font-display)', color: '#f0e6c8', fontSize: '0.95rem' }}>{name}</span>
-                    {c?.is_main && (
-                      <span style={{ fontSize: '0.65rem', letterSpacing: '0.08em', color: 'var(--be-gold)', fontFamily: 'var(--be-font-display)' }}>MAIN</span>
-                    )}
+                <li key={row.id} className="santa-signup-item">
+                  <div className="santa-signup-item-head">
+                    <span className="santa-class-dot" style={{ backgroundColor: color }} />
+                    <span className="santa-signup-char-name">{name}</span>
+                    {c?.is_main && <span className="santa-main-tag">MAIN</span>}
                   </div>
                   {editing ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      <input value={editSpec} onChange={(e) => setEditSpec(e.target.value)} style={inputStyle} />
-                      <input value={editGift} onChange={(e) => setEditGift(e.target.value)} style={inputStyle} />
-                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <div className="santa-signup-edit">
+                      <label className="santa-field">
+                        <span className="santa-field-label">What spec are you?</span>
+                        <input value={editSpec} onChange={(e) => setEditSpec(e.target.value)} style={inputStyle} />
+                      </label>
+                      <GiftRankingInput value={editRanking} onChange={setEditRanking} disabled={busy} />
+                      <div className="santa-signup-btn-row">
                         <button type="button" onClick={() => saveEdit(row.id)} disabled={busy} style={goldBtn}>Save</button>
                         <button type="button" onClick={() => setEditingId(null)} style={ghostBtn}>Cancel</button>
                       </div>
                     </div>
                   ) : (
                     <>
-                      <p style={{ margin: '0 0 4px', fontFamily: "'Spectral', serif", fontSize: '0.92rem', color: 'var(--be-muted)' }}>
-                        Spec and gift wish are visible to officers only.
-                      </p>
                       {signupOpen && (
-                        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
+                        <div className="santa-signup-btn-row">
                           <button
                             type="button"
                             onClick={() => {
                               setEditingId(row.id)
                               setEditSpec(row.spec)
-                              setEditGift(row.gift_wish)
+                              setEditRanking(rankingFromSignup(row))
                             }}
                             style={outlineBtn}
                           >
@@ -213,47 +212,31 @@ export function SecretSantaSignupForm({ characters, existing, signupOpen, isLogg
       )}
 
       {signupOpen && available.length > 0 && (
-        <form onSubmit={submitNew} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <h3 style={{ fontFamily: 'var(--be-font-display)', fontSize: '0.85rem', letterSpacing: '0.1em', color: 'var(--be-gold)', margin: 0, textTransform: 'uppercase' }}>
-            Sign up characters
-          </h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <form onSubmit={submitNew} className="santa-signup-section">
+          <h3 className="santa-signup-heading">Sign up characters</h3>
+          <div className="santa-char-picks">
             {available.map((c) => {
               const color = CLASS_COLORS[c.class as CharacterClass] ?? '#888'
               const checked = selected.has(c.id)
               return (
-                <label
-                  key={c.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    padding: '10px 12px',
-                    border: `1px solid ${checked ? 'var(--be-gold)' : 'rgba(61,46,21,0.45)'}`,
-                    borderRadius: 4,
-                    cursor: 'pointer',
-                    background: checked ? 'rgba(201,150,26,0.08)' : 'transparent',
-                  }}
-                >
+                <label key={c.id} className={`santa-char-pick${checked ? ' santa-char-pick--on' : ''}`}>
                   <input type="checkbox" checked={checked} onChange={() => toggleChar(c.id)} />
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: color }} />
-                  <span style={{ fontFamily: 'var(--be-font-display)', color: '#f0e6c8' }}>{fullName(c.name, c.last_name)}</span>
-                  {c.is_main && (
-                    <span style={{ fontSize: '0.65rem', color: 'var(--be-gold)', fontFamily: 'var(--be-font-display)' }}>MAIN</span>
-                  )}
+                  <span className="santa-class-dot" style={{ backgroundColor: color }} />
+                  <span className="santa-signup-char-name">{fullName(c.name, c.last_name)}</span>
+                  {c.is_main && <span className="santa-main-tag">MAIN</span>}
                 </label>
               )
             })}
           </div>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={labelStyle}>What spec are you?</span>
+          <label className="santa-field">
+            <span className="santa-field-label">What spec are you?</span>
             <input value={spec} onChange={(e) => setSpec(e.target.value)} maxLength={80} style={inputStyle} placeholder="e.g. Holy priest" />
           </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={labelStyle}>What kind of gift would make your day?</span>
-            <input value={giftWish} onChange={(e) => setGiftWish(e.target.value)} maxLength={200} style={inputStyle} placeholder="e.g. Fun consumables, cute pets, crafting mats" />
-          </label>
-          {error && <p style={{ margin: 0, color: '#f48cba', fontFamily: "'Spectral', serif" }}>{error}</p>}
+          <div className="santa-field">
+            <span className="santa-field-label">Gift preferences</span>
+            <GiftRankingInput value={giftRanking} onChange={setGiftRanking} disabled={busy} />
+          </div>
+          {error && <p className="santa-form-error">{error}</p>}
           <button type="submit" disabled={busy} style={{ ...goldBtn, alignSelf: 'flex-start' }}>
             {busy ? 'Signing up…' : 'Join Secret Santa'}
           </button>
@@ -261,25 +244,18 @@ export function SecretSantaSignupForm({ characters, existing, signupOpen, isLogg
       )}
 
       {!signupOpen && (
-        <p style={{ margin: 0, fontFamily: "'Spectral', serif", color: 'var(--be-muted)', fontSize: '0.95rem', lineHeight: 1.5 }}>
+        <p className="santa-signup-closed">
           Sign-ups are closed. See you at the gift exchange in Ironforge.
         </p>
       )}
 
       {signupOpen && available.length === 0 && existing.length === 0 && characters.length === 0 && (
-        <p style={{ margin: 0, fontFamily: "'Spectral', serif", color: 'var(--be-muted)' }}>
+        <p className="santa-signup-closed">
           Claim an active guild character on My Roster before you can sign up.
         </p>
       )}
     </div>
   )
-}
-
-const labelStyle: React.CSSProperties = {
-  fontFamily: 'var(--be-font-display)',
-  fontSize: '0.72rem',
-  letterSpacing: '0.06em',
-  color: 'var(--be-gold)',
 }
 
 const inputStyle: React.CSSProperties = {
