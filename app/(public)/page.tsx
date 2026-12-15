@@ -14,7 +14,7 @@ import { GM_CORNER_QUOTE } from '@/lib/gm-corner-quote'
 import { GUILD } from '@/lib/guild-config'
 import { HERO_SLIDES } from '@/lib/guild-scenes'
 import { formatRosterAsOf, mergeHomepageRoster, splitSwornRoster, swornIdentityKeysFromCharacters, type SiteRosterChar } from '@/lib/homepage-roster'
-import { isRegisteredMarqueeCharacter } from '@/lib/guild-owner'
+import { isExcludedOwnerAlt, isRegisteredMarqueeCharacter } from '@/lib/guild-owner'
 import { identityKey } from '@/lib/roster-sync'
 import { countSwornActiveOnSite } from '@/lib/site-characters'
 import { preload } from 'react-dom'
@@ -85,6 +85,15 @@ export default async function LandingPage() {
     if (!row) return false
     return isRegisteredMarqueeCharacter(row, swornKeys, identityKey)
   })
+
+  const notOwnerMarqueeRow = (char: { name: string; last_name: string | null }) => {
+    const row = liveByKey.get(identityKey(char.name, char.last_name))
+    if (!row) return true
+    return !isExcludedOwnerAlt(row)
+  }
+
+  const swornMarquee = sworn.filter(notOwnerMarqueeRow)
+  const unregisteredForPills = unregisteredMarquee.filter(notOwnerMarqueeRow)
 
   const opening = HERO_SLIDES[0]
   preload(opening.src, {
@@ -227,16 +236,17 @@ export default async function LandingPage() {
 
           <RosterBoard
             registeredMarquee={registeredMarquee}
-            unregisteredMarquee={unregisteredMarquee}
-            sworn={sworn}
+            unregisteredMarquee={unregisteredForPills}
+            swornMarquee={swornMarquee}
+            allSworn={sworn}
             members={rosterEntries}
             swornCount={swornCount}
           />
 
           <GuildGallery />
-          <div className="guild-crest-sharp">
+          <div className="guild-crest-watermark" aria-hidden>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/guild-crest_Alpha.png" alt="" width={180} height={180} />
+            <img src="/images/guild-crest_Alpha.png" alt="" width={540} height={540} />
           </div>
           <GuildChronicles />
 

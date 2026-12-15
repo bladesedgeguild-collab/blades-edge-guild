@@ -76,7 +76,15 @@ export function getGuildEvents(now: Date = new Date()): UpcomingEvent[] {
   return getUpcomingEvents(now).filter((e) => e.isGuildEvent)
 }
 
-/** Featured hero panel: next guild event, else next any event. */
+/** Featured hero panel — Guildie Secret Santa until rotation adds more cards. */
 export function getFeaturedHallEvent(now: Date = new Date()): UpcomingEvent | null {
-  return getNextGuildEvent(now) ?? getUpcomingEvents(now)[0] ?? null
+  const santa = EVENTS.find((e) => e.id === 'secret-santa')
+  if (!santa) return null
+  return parseEnd(santa.endAt) >= now.getTime() ? santa : null
 }
+
+export const HALL_CAMPAIGN_PLACEHOLDER = {
+  id: 'leveling-campaign',
+  title: 'Leveling to 60 and running dungeons with guildies',
+  blurb: 'The guild is focused on leveling and running dungeons together.',
+} as const

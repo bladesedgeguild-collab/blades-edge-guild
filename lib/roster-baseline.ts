@@ -32,6 +32,15 @@ export const ROSTER_BASELINE_NOV_11 = {
   } as const satisfies Record<string, number>,
 } as const
 
+/** e.g. "up 147 since the Nov 11 update" */
+export function formatRosterGrowthSinceBaseline(currentCount: number): string {
+  const baseline = ROSTER_BASELINE_NOV_11.characters
+  const delta = currentCount - baseline
+  const direction = delta >= 0 ? 'up' : 'down'
+  const amount = Math.abs(Math.round(delta))
+  return `${direction} ${amount} since the ${ROSTER_BASELINE_NOV_11.label} update`
+}
+
 export function formatGrowthDelta(
   baseline: number,
   current: number,

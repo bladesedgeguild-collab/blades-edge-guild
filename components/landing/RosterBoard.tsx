@@ -20,19 +20,23 @@ function named(chars: RosterChar[], color?: string) {
 export function RosterBoard({
   registeredMarquee,
   unregisteredMarquee,
-  sworn,
+  swornMarquee,
+  allSworn,
   members,
   swornCount,
 }: {
   /** Gold cinematic row — registered only (owner alts excluded). */
   registeredMarquee: RosterChar[]
-  /** Rows 2–3 — never registered characters. */
+  /** Rows 2–3 — never registered characters (owner-tied rows excluded). */
   unregisteredMarquee: RosterChar[]
-  sworn: RosterChar[]
+  /** Left column scroll list — sworn on site, owner alts excluded. */
+  swornMarquee: RosterChar[]
+  /** Full sworn roster keys (for right-column unregistered list). */
+  allSworn: RosterChar[]
   members: RosterChar[]
   swornCount: number
 }) {
-  const swornKeys = new Set(sworn.map((char) => fullName(char.name, char.last_name)))
+  const swornKeys = new Set(allSworn.map((char) => fullName(char.name, char.last_name)))
   const unregistered = members.filter((char) => !swornKeys.has(fullName(char.name, char.last_name)))
 
   return (
@@ -45,8 +49,8 @@ export function RosterBoard({
           have sworn in
         </p>
         <ScrollingNames
-          entries={named(sworn)}
-          speed={Math.max(28, sworn.length * 2.4)}
+          entries={named(swornMarquee)}
+          speed={Math.max(28, swornMarquee.length * 2.4)}
           emptyMessage="The charter is open."
           fullNames
         />

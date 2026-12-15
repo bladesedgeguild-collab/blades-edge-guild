@@ -1,17 +1,30 @@
+import { identityKey } from '@/lib/roster-sync'
+
 /** Site owner / guild master account — non-main claimed chars are hidden from homepage gold marquee. */
 export const OWNER_USER_ID = '00c51ef0-11ee-44c7-a28c-2d11feeb83cf'
+
+const AVATAR_ODYS_KEY = identityKey('Avatar', 'Odys')
 
 export type OwnerAltFilterFields = {
   claimed_by: string | null
   user_id: string | null
   is_main: boolean | null
+  name?: string
+  last_name?: string | null
 }
 
-/** Excludes guild-master account alts from registered marquee rows (main Avatar Odys stays). */
+export function isTiedToOwnerAccount(char: Pick<OwnerAltFilterFields, 'claimed_by' | 'user_id'>): boolean {
+  return char.claimed_by === OWNER_USER_ID || char.user_id === OWNER_USER_ID
+}
+
+/** Excludes guild-master account chars except Avatar Odys (shows once). */
 export function isExcludedOwnerAlt(char: OwnerAltFilterFields): boolean {
-  const accountId = char.claimed_by ?? char.user_id
-  if (accountId !== OWNER_USER_ID) return false
-  return char.is_main !== true
+  if (!isTiedToOwnerAccount(char)) return false
+  if (char.name != null) {
+    const key = identityKey(char.name, char.last_name ?? null)
+    if (key === AVATAR_ODYS_KEY) return false
+  }
+  return true
 }
 
 /** Registered marquee row: sworn on site, excluding guild-master alts. */

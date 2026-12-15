@@ -23,7 +23,8 @@ describe('guild roster snapshot', () => {
     assert.equal(snap.classTable.length, 5)
     assert.ok(snap.levelBracketLine.includes('60: 1'))
     assert.ok(snap.rarestClassNote?.includes('rarest'))
-    assert.equal(snap.levelSteps.find((s) => s.label === 'Lv 40+')?.display, '5')
+    assert.equal(snap.levelSteps.find((s) => s.label === 'Characters')?.display, '5')
+    assert.equal(snap.levelSteps.some((s) => s.label === 'Lv 20+'), false)
   })
 
   it('ignores sentinel last_online_days from GRM', () => {
