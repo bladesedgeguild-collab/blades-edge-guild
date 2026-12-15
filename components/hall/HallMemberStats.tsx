@@ -4,7 +4,10 @@ const tile: CSSProperties = {
   background: 'rgba(26,18,8,0.6)',
   border: '1px solid rgba(61,46,21,0.5)',
   borderRadius: 4,
-  padding: '18px 22px',
+  padding: '22px 22px 20px',
+  display: 'flex',
+  flexDirection: 'column',
+  justifyContent: 'center',
 }
 
 const eyebrow: CSSProperties = {
@@ -46,25 +49,25 @@ export function HallMemberStats({
         className="hall-member-stats-cols"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'minmax(9.5rem, 1.45fr) minmax(5rem, 1fr) minmax(5.5rem, 1fr)',
+          gridTemplateColumns: 'minmax(9rem, 1.35fr) minmax(4.5rem, 0.95fr) minmax(5.5rem, 1.1fr)',
           gridTemplateRows: 'auto auto auto',
-          columnGap: 20,
-          rowGap: 6,
+          columnGap: 14,
+          rowGap: 8,
           textAlign: 'left',
           alignItems: 'baseline',
         }}
       >
         <p style={eyebrow}>Your characters</p>
-        <p style={eyebrow}>Guildies</p>
+        <p style={{ ...eyebrow, paddingLeft: 4 }}>Guildies</p>
         <p style={eyebrow}>Accounts</p>
 
         <p className="be-stat" style={{ margin: 0 }}>{yourCharCount}</p>
         <p className="be-stat" style={{ margin: 0 }}>{guildActiveCount}</p>
         <p className="be-stat" style={{ margin: 0 }}>{accountsDisplay}</p>
 
-        <p className="be-stat-label" style={caption}>{mainLine}</p>
-        <p className="be-stat-label" style={caption}>{guildCaption}</p>
-        <p className="be-stat-label" style={caption}>{accountsCaption}</p>
+        <p className="be-stat-label hall-member-caption" style={caption}>{mainLine}</p>
+        <p className="be-stat-label hall-member-caption" style={caption}>{guildCaption}</p>
+        <p className="be-stat-label hall-member-caption" style={caption}>{accountsCaption}</p>
       </div>
     </div>
   )

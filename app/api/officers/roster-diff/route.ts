@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { isOfficerUser } from '@/lib/officer'
 import { GUILD } from '@/lib/guild-config'
+import { altGroupMapFromUpload, computeUniqueAccountCount } from '@/lib/grm-unique-accounts'
 import {
   normalizeUploaded,
   planRosterSync,
@@ -45,12 +46,28 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'No characters in payload' }, { status: 400 })
   }
 
-  const { data, error } = await admin.from('characters').select(ROSTER_SYNC_COLUMNS)
+  const { data, error } = await admin.from('characters').select(`${ROSTER_SYNC_COLUMNS}, user_id`)
   if (error) return NextResponse.json({ error: `Could not read the roster: ${error.message}` }, { status: 500 })
 
-  const plan = planRosterSync(uploaded, (data ?? []) as unknown as SyncDbRow[], GUILD.ruleset)
+  const dbRows = (data ?? []) as unknown as SyncDbRow[]
+  const plan = planRosterSync(uploaded, dbRows, GUILD.ruleset)
+
+  const altMap = altGroupMapFromUpload(uploaded)
+  const uniqueAccountCount = computeUniqueAccountCount(
+    uploaded,
+    altMap,
+    dbRows.map((c) => ({
+      name: c.name,
+      last_name: c.last_name,
+      imported_from_grm: c.imported_from_grm,
+      left_guild_at: c.left_guild_at,
+      claimed_by: c.claimed_by,
+      user_id: (c as SyncDbRow & { user_id?: string | null }).user_id ?? null,
+    })),
+  )
 
   return NextResponse.json({
+    uniqueAccountCount,
     new: plan.inserts.map((i) => ({
       status: 'NEW',
       name: i.name,

@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import type { UpcomingEvent } from '@/lib/upcoming-events'
 import { GUILD_SCENES } from '@/lib/guild-scenes'
+import { EventDateCalendarSide } from '@/components/events/EventCalendarSide'
 
 const eyebrow: CSSProperties = {
   fontFamily: 'var(--be-font-display)',
@@ -15,7 +16,7 @@ const shell: CSSProperties = {
   background: 'rgba(26,18,8,0.6)',
   border: '1px solid rgba(61,46,21,0.5)',
   borderRadius: 4,
-  minHeight: 260,
+  minHeight: 320,
   position: 'relative',
   overflow: 'hidden',
   width: '100%',
@@ -69,7 +70,7 @@ export function EventListCard({ event, empty, buttonHref, buttonLabel }: EventLi
   const label = buttonLabel ?? 'Sign up / Details'
 
   return (
-    <div style={shell}>
+    <div className="events-featured-card" style={shell}>
       <div
         style={{
           position: 'absolute',
@@ -88,9 +89,18 @@ export function EventListCard({ event, empty, buttonHref, buttonLabel }: EventLi
           zIndex: 1,
         }}
       />
+      {event.id === 'secret-santa' && (
+        <EventDateCalendarSide
+          weekdayStrip="Tuesday"
+          dayNumber="22"
+          dateLine="December 22, 2026"
+          timeLine="Tuesday, 6 PM server time"
+          locationLine="Ironforge, between the Auction House and the Bank"
+        />
+      )}
       <div
-        className="campaign-banner-content"
-        style={{ position: 'absolute', bottom: 0, left: 0, right: '18%', padding: 24, zIndex: 2 }}
+        className="campaign-banner-content events-featured-copy"
+        style={{ position: 'absolute', bottom: 0, left: 0, right: '28%', padding: '34px 24px 24px', zIndex: 2 }}
       >
         <p style={{ ...eyebrow, color: 'var(--be-gold)' }}>Guild event</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { CSSProperties } from 'react'
+import { EventSuggestionCalendarSide } from '@/components/events/EventCalendarSide'
 
 const eyebrow: CSSProperties = {
   fontFamily: 'var(--be-font-display)',
@@ -16,7 +17,7 @@ const shell: CSSProperties = {
   background: 'rgba(26,18,8,0.6)',
   border: '1px solid rgba(61,46,21,0.5)',
   borderRadius: 4,
-  minHeight: 260,
+  minHeight: 320,
   position: 'relative',
   overflow: 'hidden',
   width: '100%',
@@ -71,7 +72,7 @@ export function EventSuggestionCard({ hasEvents, isLoggedIn }: Props) {
   }
 
   return (
-    <div style={shell}>
+    <div className="events-featured-card" style={shell}>
       <div
         style={{
           position: 'absolute',
@@ -79,9 +80,10 @@ export function EventSuggestionCard({ hasEvents, isLoggedIn }: Props) {
           background: 'linear-gradient(135deg, rgba(12,10,6,0.94) 0%, rgba(26,18,8,0.88) 55%, rgba(40,28,12,0.75) 100%)',
         }}
       />
+      <EventSuggestionCalendarSide />
       <div
-        className="campaign-banner-content"
-        style={{ position: 'absolute', bottom: 0, left: 0, right: '18%', padding: 24, zIndex: 2 }}
+        className="campaign-banner-content events-featured-copy"
+        style={{ position: 'absolute', bottom: 0, left: 0, right: '28%', padding: 24, zIndex: 2 }}
       >
         <p style={{ ...eyebrow, color: 'var(--be-gold)' }}>{headline}</p>
         <h2

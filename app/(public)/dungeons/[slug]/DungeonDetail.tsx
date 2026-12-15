@@ -7,6 +7,7 @@ import type { Dungeon, WoWClass } from '@/data/dungeons/types'
 import { GuildWatermark } from '@/components/landing/GuildWatermark'
 import { GroupBoard } from '@/components/lfg/GroupBoard'
 import { ScheduleFields } from '@/components/lfg/ScheduleFields'
+import { LfgRoleName, ColoredCharacterName } from '@/components/lfg/LfgRoleName'
 import { normalizeGroup, partyXpWarning, resolveNeeds, type Needs } from '@/lib/lfg-group'
 import { formatRange, localFieldsFromInstant, SERVER_TIME_ZONE } from '@/lib/lfg-time'
 import { levelFit, levelFitLabel } from '@/lib/level-fit'
@@ -80,11 +81,6 @@ export default function DungeonDetail({
   const selectedChar = userChars.find(character => character.id === selectedCharId) ?? userChars[0]
   const roleOptions = selectedChar ? effectiveRoles(selectedChar.class, selectedChar.roles) : (['DPS'] as LfgRole[])
   const [role, setRole] = useState<LfgRole>(roleOptions[0] ?? 'DPS')
-  const [needs, setNeeds] = useState<Needs>({
-    tank: dungeon.groupComp.tank,
-    healer: dungeon.groupComp.healer,
-    dps: dungeon.groupComp.dps,
-  })
   const [date, setDate] = useState('')
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
@@ -139,7 +135,6 @@ export default function DungeonDetail({
           start,
           end: end || null,
           timeZone,
-          needs,
         }),
       })
       const data = await res.json().catch(() => ({}))
@@ -172,7 +167,7 @@ export default function DungeonDetail({
     const res = await fetch(`/api/dungeons/lfg/${featuredPost.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ notes, date, start, end: end || null, timeZone, needs }),
+      body: JSON.stringify({ notes, date, start, end: end || null, timeZone }),
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
@@ -230,6 +225,66 @@ export default function DungeonDetail({
       </div>
 
       <div className="dd-body">
+        <div className="dd-section dd-section-call">
+          <div className="dd-section-title">
+            Call the guild (post a notice asking guildies to join your group for this dungeon)
+          </div>
+          <div className="dd-lfg-board">
+            {showForm ? (
+              <div className="dd-lfg-form-wrap">
+                <div className="dd-lfg-form-title">Raise the Banner</div>
+                {!isLoggedIn ? (
+                  <p className="dd-lfg-auth-note"><Link href="/login">Log in</Link> to post a LFG request.</p>
+                ) : success ? (
+                  <div className="dd-lfg-success">
+                    <div>Banner raised. Matched guildmates can see it on the site.</div>
+                    <div className="lfg-confirm-time">{success}</div>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSubmit}>
+                    {userChars.length > 0 && (
+                      <div className="dd-lfg-field">
+                        <label className="dd-lfg-label">Posting as</label>
+                        <select className="dd-lfg-select" value={selectedCharId} onChange={event => setSelectedCharId(event.target.value)}>
+                          {userChars.map(character => (
+                            <option key={character.id} value={character.id}>
+                              {character.is_main ? '★ ' : ''}{character.name} — Lvl {character.level} {displayClassName(character.class)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                    <div className="dd-lfg-field">
+                      <label className="dd-lfg-label">Your Role</label>
+                      <select className="dd-lfg-select" value={chosenRole} onChange={event => setRole(event.target.value as LfgRole)}>
+                        {roleOptions.map(option => <option key={option}>{option}</option>)}
+                      </select>
+                    </div>
+                    <ScheduleFields
+                      date={date}
+                      start={start}
+                      end={end}
+                      onChange={next => { setDate(next.date); setStart(next.start); setEnd(next.end) }}
+                    />
+                    {posterWarning && <p className="lfg-xp-warning">{posterWarning}</p>}
+                    {fit === 'locked' && fitLabel && <p className="lfg-xp-warning">{fitLabel}. This character cannot enter yet.</p>}
+                    <div className="dd-lfg-field">
+                      <label className="dd-lfg-label">Notes</label>
+                      <textarea className="dd-lfg-textarea" value={notes} onChange={event => setNotes(event.target.value)} placeholder="Route, attunement, or who you still need" />
+                    </div>
+                    {error && <p className="lfg-xp-warning">{error}</p>}
+                    <button type="submit" className="dd-lfg-btn df-lfg-btn" disabled={submitting || userChars.length === 0}>
+                      {submitting ? 'Raising...' : 'Raise the Banner'}
+                    </button>
+                  </form>
+                )}
+              </div>
+            ) : (
+              <button className="dungeon-own-run-btn" type="button" onClick={() => setShowForm(true)}>Schedule your own run instead?</button>
+            )}
+          </div>
+        </div>
+
         {featuredPost && featuredNeeds && featuredGroup && (
           <div className="dungeon-featured-lfg">
             <div className="dungeon-featured-header">
@@ -244,7 +299,7 @@ export default function DungeonDetail({
               )}
             </div>
             <p className="lfg-big-meta">
-              <strong>{featuredPost.role} {featuredPost.character_name}</strong> is seeking more.
+              <LfgRoleName role={featuredPost.role} name={featuredPost.character_name} /> is seeking more.
             </p>
             {featuredPost.starts_at && timeZone && (
               <div className="dungeon-featured-window">
@@ -279,6 +334,9 @@ export default function DungeonDetail({
 
         <div className="dd-section">
           <div className="dd-section-title">Before You Go</div>
+          <p className="dd-wip-note" style={{ fontFamily: "'Spectral', serif", fontSize: '0.88rem', color: 'rgba(138,122,90,0.85)', margin: '0 0 12px' }}>
+            More dungeon tips coming soon (work in progress).
+          </p>
           <div className="dd-quick-card">
             <div className="dd-quick-row">
               <span><span className="dd-quick-label">Tanks:</span>{dungeon.groupComp.tank}</span>
@@ -403,96 +461,25 @@ export default function DungeonDetail({
         </div>
 
         <div className="dd-section">
-          <div className="dd-section-title">Call the Guild</div>
-          <div className="dd-lfg-board">
-            {showForm ? (
-              <div className="dd-lfg-form-wrap">
-                <div className="dd-lfg-form-title">Raise the Banner</div>
-                {!isLoggedIn ? (
-                  <p className="dd-lfg-auth-note"><Link href="/login">Log in</Link> to post a LFG request.</p>
-                ) : success ? (
-                  <div className="dd-lfg-success">
-                    <div>Banner raised. Matched guildmates can see it on the site.</div>
-                    <div className="lfg-confirm-time">{success}</div>
-                  </div>
-                ) : (
-                  <form onSubmit={handleSubmit}>
-                    {userChars.length > 0 && (
-                      <div className="dd-lfg-field">
-                        <label className="dd-lfg-label">Posting as</label>
-                        <select className="dd-lfg-select" value={selectedCharId} onChange={event => setSelectedCharId(event.target.value)}>
-                          {userChars.map(character => (
-                            <option key={character.id} value={character.id}>
-                              {character.is_main ? '★ ' : ''}{character.name} — Lvl {character.level} {displayClassName(character.class)}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-                    <div className="dd-lfg-field">
-                      <label className="dd-lfg-label">Your Role</label>
-                      <select className="dd-lfg-select" value={chosenRole} onChange={event => setRole(event.target.value as LfgRole)}>
-                        {roleOptions.map(option => <option key={option}>{option}</option>)}
-                      </select>
-                    </div>
-                    <div className="lfg-time-row">
-                      {(['tank', 'healer', 'dps'] as const).map(key => (
-                        <div key={key} className="dd-lfg-field" style={{ flex: 1 }}>
-                          <label className="dd-lfg-label">{key === 'dps' ? 'DPS slots' : `${key[0].toUpperCase()}${key.slice(1)} slots`}</label>
-                          <input
-                            className="dd-lfg-select"
-                            type="number"
-                            min={0}
-                            max={dungeon.maxPlayers}
-                            value={needs[key]}
-                            onChange={event => setNeeds(prev => ({ ...prev, [key]: Number(event.target.value) }))}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                    <ScheduleFields
-                      date={date}
-                      start={start}
-                      end={end}
-                      onChange={next => { setDate(next.date); setStart(next.start); setEnd(next.end) }}
-                    />
-                    {posterWarning && <p className="lfg-xp-warning">{posterWarning}</p>}
-                    {fit === 'locked' && fitLabel && <p className="lfg-xp-warning">{fitLabel}. This character cannot enter yet.</p>}
-                    <div className="dd-lfg-field">
-                      <label className="dd-lfg-label">Notes</label>
-                      <textarea className="dd-lfg-textarea" value={notes} onChange={event => setNotes(event.target.value)} placeholder="Route, attunement, or who you still need" />
-                    </div>
-                    {error && <p className="lfg-xp-warning">{error}</p>}
-                    <button type="submit" className="dd-lfg-btn df-lfg-btn" disabled={submitting || userChars.length === 0}>
-                      {submitting ? 'Raising...' : 'Raise the Banner'}
-                    </button>
-                  </form>
-                )}
-              </div>
-            ) : (
-              <button className="dungeon-own-run-btn" onClick={() => setShowForm(true)}>Schedule your own run instead?</button>
-            )}
-
-            <div className="dd-lfg-posts-wrap">
-              <div className="dd-lfg-posts-title">Active LFG Posts</div>
-              {posts.length === 0 ? (
-                <p className="dd-lfg-empty">No active banners. Be the first to call the guild.</p>
-              ) : posts.map(post => (
-                <div key={post.id} className="dd-lfg-post">
-                  <div>
-                    <span className="dd-lfg-post-name">{post.character_name}</span>
-                    {' '}is seeking more as <span className="dd-lfg-post-role">{post.role}</span>
-                  </div>
-                  {post.starts_at && timeZone ? (
-                    <div className="dd-lfg-post-window">
-                      {formatRange(post.starts_at, post.ends_at, timeZone)}
-                      <div className="lfg-server-hint">Server time: {formatRange(post.starts_at, post.ends_at, SERVER_TIME_ZONE)}</div>
-                    </div>
-                  ) : post.available_window && <div className="dd-lfg-post-window">{post.available_window}</div>}
-                  {post.notes && <div className="dd-lfg-post-notes">{post.notes}</div>}
+          <div className="dd-lfg-posts-wrap">
+            <div className="dd-lfg-posts-title">Active LFG Posts</div>
+            {posts.length === 0 ? (
+              <p className="dd-lfg-empty">No active banners. Be the first to call the guild.</p>
+            ) : posts.map(post => (
+              <div key={post.id} className="dd-lfg-post">
+                <div>
+                  <ColoredCharacterName name={post.character_name} className="dd-lfg-post-name" />
+                  {' '}is seeking more as <span className="dd-lfg-post-role">{post.role}</span>
                 </div>
-              ))}
-            </div>
+                {post.starts_at && timeZone ? (
+                  <div className="dd-lfg-post-window">
+                    {formatRange(post.starts_at, post.ends_at, timeZone)}
+                    <div className="lfg-server-hint">Server time: {formatRange(post.starts_at, post.ends_at, SERVER_TIME_ZONE)}</div>
+                  </div>
+                ) : post.available_window && <div className="dd-lfg-post-window">{post.available_window}</div>}
+                {post.notes && <div className="dd-lfg-post-notes">{post.notes}</div>}
+              </div>
+            ))}
           </div>
         </div>
       </div>

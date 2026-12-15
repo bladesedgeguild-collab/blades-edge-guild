@@ -42,6 +42,18 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  max-width: 100%;
+}
+
+/* Match Guild Hall featured banner width (page-container). */
+.events-stack .events-featured-card {
+  width: 100%;
+}
+
+@media (min-width: 1200px) {
+  .events-page-inner {
+    max-width: 1600px;
+  }
 }
 
 .events-panel {

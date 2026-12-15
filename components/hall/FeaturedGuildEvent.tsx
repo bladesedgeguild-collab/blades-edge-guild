@@ -47,7 +47,8 @@ export function FeaturedGuildEvent({ event }: { event: UpcomingEvent | null }) {
         background: 'rgba(26,18,8,0.6)',
         border: '1px solid rgba(61,46,21,0.5)',
         borderRadius: 4,
-        minHeight: 260,
+        minHeight: '100%',
+        height: '100%',
         position: 'relative',
         overflow: 'hidden',
       }}

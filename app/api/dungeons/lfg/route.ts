@@ -12,6 +12,7 @@ import {
 import { clampNeeds, normalizeGroup } from '@/lib/lfg-group'
 import { resolveSchedule } from '@/lib/lfg-time'
 import { roleKeyOf } from '@/lib/roles'
+import { normalizeDbClass } from '@/lib/wow-class-colors'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 
@@ -59,9 +60,9 @@ export async function POST(req: Request) {
 
   const needs = clampNeeds(
     {
-      tank: Number(body.needs?.tank ?? dungeon.groupComp.tank),
-      healer: Number(body.needs?.healer ?? dungeon.groupComp.healer),
-      dps: Number(body.needs?.dps ?? dungeon.groupComp.dps),
+      tank: dungeon.groupComp.tank,
+      healer: dungeon.groupComp.healer,
+      dps: dungeon.groupComp.dps,
     },
     dungeon.maxPlayers,
     roleKeyOf(role),
@@ -110,7 +111,10 @@ export async function POST(req: Request) {
     console.error('LFG announce error:', announceError)
   }
 
-  const publicPost = { ...post }
-  delete publicPost.user_id
+  const publicPost = {
+    ...post,
+    character_class: normalizeDbClass(character.class),
+  }
+  delete (publicPost as { user_id?: string }).user_id
   return NextResponse.json(publicPost)
 }

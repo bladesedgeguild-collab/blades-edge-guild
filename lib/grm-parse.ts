@@ -12,7 +12,7 @@ import {
   professionsFromCustomNote,
 } from '@/lib/profession-labels'
 import { normalizeForSearch } from '@/lib/names'
-import { countUniqueGrmAccounts } from '@/lib/grm-unique-accounts'
+import { countMergedGrmAccounts } from '@/lib/grm-unique-accounts'
 import type { UploadedChar } from '@/lib/roster-sync'
 
 type LuaValue = string | number | boolean | null | LuaTable
@@ -280,15 +280,15 @@ export function extractGuildMembers(src: string, guildName = 'Blades Edge'): Grm
     const key = normalizeForSearch(f.member.name)
     if (seen.has(key)) continue
     seen.add(key)
-    characters.push(f.member)
+    characters.push({ ...f.member, altGroup: f.altGroup })
     altByName.set(key, f.altGroup)
   }
 
-  const uniqueAccountCount = countUniqueGrmAccounts(
+  const uniqueAccountCount = countMergedGrmAccounts(
     characters.map((c) => ({
       name: c.name,
       last_name: c.last_name,
-      altGroup: altByName.get(normalizeForSearch(c.name)) ?? null,
+      altGroup: c.altGroup ?? altByName.get(normalizeForSearch(c.name)) ?? null,
     })),
   )
 

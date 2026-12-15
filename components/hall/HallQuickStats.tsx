@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { ClassCountGrid } from '@/components/roster/ClassCountGrid'
+import { ClassCountChipColumns } from '@/components/roster/ClassCountGrid'
 import { formatClassLabel, type GuildRosterSnapshot } from '@/lib/guild-roster-snapshot'
 
 const CLASS_COLORS: Record<string, string> = {
@@ -12,16 +12,18 @@ const tile: CSSProperties = {
   background: 'rgba(26,18,8,0.6)',
   border: '1px solid rgba(61,46,21,0.5)',
   borderRadius: 4,
-  padding: 22,
+  padding: '22px 22px 20px',
+  display: 'flex',
+  flexDirection: 'column',
 }
 
 const eyebrow: CSSProperties = {
   fontFamily: 'var(--be-font-display)',
-  fontSize: '0.62rem',
-  letterSpacing: '0.12em',
+  fontSize: '0.7rem',
+  letterSpacing: '0.18em',
   textTransform: 'uppercase',
-  color: 'rgba(201,150,26,0.75)',
-  margin: '0 0 4px',
+  color: 'rgba(201,150,26,0.85)',
+  margin: 0,
 }
 
 const statMid: CSSProperties = {
@@ -42,7 +44,15 @@ export function HallQuickStats({ snapshot }: { snapshot: GuildRosterSnapshot }) 
 
   return (
     <div className="hall-quick-stats" style={tile}>
-      <div className="hall-quick-summary" style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 14px', marginBottom: 10 }}>
+      <div
+        className="hall-quick-summary"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+          gap: 10,
+          marginBottom: 14,
+        }}
+      >
         <div>
           <p style={eyebrow}>Total members</p>
           <p style={statMid}>{snapshot.activeCount}</p>
@@ -61,12 +71,7 @@ export function HallQuickStats({ snapshot }: { snapshot: GuildRosterSnapshot }) 
         </div>
       </div>
 
-      <ClassCountGrid
-        className="hall-quick-class-grid"
-        items={classRows}
-        nameFontSize="0.58rem"
-        countFontSize="0.95rem"
-      />
+      <ClassCountChipColumns className="hall-quick-class-grid" items={classRows} />
     </div>
   )
 }

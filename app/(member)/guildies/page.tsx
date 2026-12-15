@@ -10,11 +10,13 @@ export default async function GuildiesPage() {
 
   const { data: activeRaw } = await supabase
     .from('characters')
-    .select('id, name, last_name, class, race, level, rank_name, rank_index, claimed_by, last_online_days, professions(name, skill_level, is_primary)')
+    .select('id, name, last_name, class, race, level, rank_name, rank_index, claimed_by, last_online_days, imported_from_grm, professions(name, skill_level, is_primary)')
     .eq('hide_from_roster', false)
     .is('left_guild_at', null)
 
-  const activeAll       = (activeRaw ?? []) as unknown as DbRosterChar[]
+  type DbRosterCharExt = DbRosterChar & { imported_from_grm?: boolean | null }
+  const activeAll       = (activeRaw ?? []) as unknown as DbRosterCharExt[]
+  const grmActiveAll    = activeAll.filter((c) => c.imported_from_grm)
   const claimed         = activeAll.filter(c => c.claimed_by !== null) as unknown as RosterChar[]
   const unclaimedActive = activeAll.filter(c => c.claimed_by === null) as unknown as RosterChar[]
 
@@ -26,6 +28,7 @@ export default async function GuildiesPage() {
     .from('characters')
     .select('level, class, race, rank_name, last_online_days')
     .eq('hide_from_roster', false)
+    .eq('imported_from_grm', true)
     .is('left_guild_at', null)
 
   const guildRosterSnapshot = computeGuildRosterSnapshot((rosterForStats ?? []) as {
@@ -40,7 +43,7 @@ export default async function GuildiesPage() {
     <>
       <GuildiesRosterStatistics
         snapshot={guildRosterSnapshot}
-        rosterLevels={activeAll.map((c) => ({ level: c.level, class: c.class, race: c.race }))}
+        rosterLevels={grmActiveAll.map((c) => ({ level: c.level, class: c.class, race: c.race }))}
       />
       <GuildiesClient
         claimed={claimed}

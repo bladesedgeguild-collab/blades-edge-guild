@@ -17,9 +17,14 @@ const eyebrow: CSSProperties = {
   margin: '0 0 12px',
 }
 
+const PLACEHOLDER_ROWS = 4
+
 export function UpcomingEventsList({ events }: { events: UpcomingEvent[] }) {
+  const displayEvents = events.slice(0, PLACEHOLDER_ROWS)
+  const padCount = Math.max(0, PLACEHOLDER_ROWS - displayEvents.length)
+
   return (
-    <div style={tile}>
+    <div className="hall-upcoming-panel" style={tile}>
       <div style={{ padding: '22px 22px 0' }}>
         <p style={eyebrow}>Upcoming</p>
       </div>
@@ -28,7 +33,8 @@ export function UpcomingEventsList({ events }: { events: UpcomingEvent[] }) {
           Nothing on the calendar right now.
         </p>
       ) : (
-        events.map((event) => {
+        <>
+        {displayEvents.map((event) => {
           const inner = (
             <>
               <div style={{ textAlign: 'left', minWidth: 88, flexShrink: 0 }}>
@@ -82,7 +88,20 @@ export function UpcomingEventsList({ events }: { events: UpcomingEvent[] }) {
               {inner}
             </div>
           )
-        })
+        })}
+        {Array.from({ length: padCount }, (_, i) => (
+          <div
+            key={`pad-${i}`}
+            className="hall-upcoming-pad"
+            style={{
+              minHeight: 56,
+              borderTop: '1px solid rgba(61,46,21,0.25)',
+              opacity: 0.35,
+            }}
+            aria-hidden
+          />
+        ))}
+        </>
       )}
     </div>
   )

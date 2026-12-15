@@ -5,6 +5,7 @@ import { describe, it } from 'node:test'
 import { getCharacterArt } from '@/lib/character-art'
 import { GUILD_BANNER, GUILD_ORIGINALS, GUILD_SCENES, HERO_FADE_MS, HERO_INTERVAL_MS, HERO_SLIDES } from '@/lib/guild-scenes'
 import { extractGuildMembers } from '@/lib/grm-parse'
+import { countMergedGrmAccounts } from '@/lib/grm-unique-accounts'
 import {
   RACE_CLASSES,
   allianceComboWarning,
@@ -157,6 +158,13 @@ describe('GRM import privacy and roster writes', () => {
     const parsed = extractGuildMembers(LUA)
     assert.equal(parsed.characters.length, 3)
     assert.equal(parsed.uniqueAccountCount, 2)
+    const merged = countMergedGrmAccounts([
+      { name: 'Brom', last_name: 'Ironbrow', altGroup: 'acct-brom', claimed_by: 'user-a' },
+      { name: 'Brom', last_name: 'Alt', altGroup: 'acct-brom' },
+      { name: 'Aria', last_name: 'Dawn', claimed_by: 'user-b' },
+      { name: 'Solo', last_name: 'One', claimed_by: 'user-b' },
+    ])
+    assert.equal(merged, 2)
     const aria = parsed.characters.find((c) => c.name === 'Aria Dawn')
     const brom = parsed.characters.find((c) => c.name === 'Brom Ironbrow')
     assert.ok(aria)
