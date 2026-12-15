@@ -3396,6 +3396,12 @@ input[type=number] { -moz-appearance: textfield; }
   margin-top: 4px;
 }
 
+@media (max-width: 639px) {
+  .hall-roster-snapshot .hall-roster-extra {
+    display: none !important;
+  }
+}
+
 /* Settings — large fantasy checkboxes (input remains for a11y) */
 .be-checkbox {
   position: relative;

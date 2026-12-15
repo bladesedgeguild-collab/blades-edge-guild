@@ -4,10 +4,15 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { CharacterClass } from '@/types'
 import ActiveLFGCalls from '@/components/ActiveLFGCalls'
 import LFGMiniBox from '@/components/LFGMiniBox'
-import CampaignBanner from '@/components/CampaignBanner'
+import { FeaturedGuildEvent } from '@/components/hall/FeaturedGuildEvent'
+import { HallRosterSnapshot } from '@/components/hall/HallRosterSnapshot'
+import { UpcomingEventsList } from '@/components/hall/UpcomingEventsList'
 import { GUILD, displayRace } from '@/lib/guild-config'
 import { fullName } from '@/lib/names'
-import { countSwornActiveOnSite, isSwornActiveOnSite } from '@/lib/site-characters'
+import { computeGuildRosterSnapshot } from '@/lib/guild-roster-snapshot'
+import { getFeaturedHallEvent, getUpcomingEvents } from '@/lib/upcoming-events'
+import { countRegisteredMemberAccounts, countSwornActiveOnSite, isSwornActiveOnSite } from '@/lib/site-characters'
+
 type MainChar = {
   id: string
   last_name?: string | null
@@ -18,8 +23,6 @@ type MainChar = {
   rank_name: string | null
   professions: { name: string; skill_level: number; is_primary: boolean }[]
 }
-
-type AltChar = { id: string; name: string; class: CharacterClass; level: number }
 
 type FeedEntry = {
   key: string
@@ -50,23 +53,16 @@ const eyebrow: CSSProperties = {
   margin: '0 0 12px',
 }
 
-const PLACEHOLDER_EVENTS = [
-  { date: 'TUE', time: '20:00', name: 'Leveling Group',          signups: 0, cap: 5  },
-  { date: 'THU', time: '20:00', name: 'Dungeon Night',           signups: 0, cap: 10 },
-  { date: 'SAT', time: '14:00', name: 'Guild Meeting',           signups: 0, cap: 50 },
-  { date: 'SUN', time: '20:00', name: 'Roleplay Gathering',      signups: 0, cap: 40 },
-]
-
 function relativeTime(dateStr: string | null): string {
   if (!dateStr) return 'GUILD CREATED'
   const diff = Date.now() - new Date(dateStr).getTime()
-  const mins  = Math.floor(diff / 60_000)
+  const mins = Math.floor(diff / 60_000)
   const hours = Math.floor(diff / 3_600_000)
-  const days  = Math.floor(diff / 86_400_000)
+  const days = Math.floor(diff / 86_400_000)
   if (days >= 7) return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-  if (days > 0)  return `${days} day${days !== 1 ? 's' : ''} ago`
+  if (days > 0) return `${days} day${days !== 1 ? 's' : ''} ago`
   if (hours > 0) return `${hours} hour${hours !== 1 ? 's' : ''} ago`
-  if (mins > 0)  return `${mins} minute${mins !== 1 ? 's' : ''} ago`
+  if (mins > 0) return `${mins} minute${mins !== 1 ? 's' : ''} ago`
   return 'just now'
 }
 
@@ -89,7 +85,6 @@ export default async function DashboardPage() {
   } | null
 
   let mainChar: MainChar | null = null
-  let alts: AltChar[] = []
 
   if (profile?.claimed_character_id) {
     const { data: charData } = await supabase
@@ -98,28 +93,29 @@ export default async function DashboardPage() {
       .eq('id', profile.claimed_character_id)
       .single()
     mainChar = charData as unknown as MainChar
-
-    const { data: altData } = await supabase
-      .from('characters')
-      .select('id, name, class, level')
-      .eq('claimed_by', user?.id ?? '')
-      .neq('id', profile.claimed_character_id)
-    alts = (altData ?? []) as unknown as AltChar[]
   }
 
-  const { count: yourCharCount } = await supabase
+  const { data: yourCharsRaw } = await supabase
     .from('characters')
-    .select('*', { count: 'exact', head: true })
+    .select('id, is_main, left_guild_at, hide_from_roster')
     .eq('claimed_by', user?.id ?? '')
+    .is('left_guild_at', null)
+    .eq('hide_from_roster', false)
 
-  // Use service-role client to bypass RLS for the cross-user count
+  type YourCharRow = { id: string; is_main: boolean | null; left_guild_at: string | null; hide_from_roster: boolean | null }
+  const yourActiveChars = ((yourCharsRaw ?? []) as YourCharRow[])
+  const yourCharCount = yourActiveChars.length
+  const yourAltCount = yourActiveChars.filter((c) => c.is_main !== true).length
+  const yourMainCount = yourActiveChars.filter((c) => c.is_main === true).length
+
   const adminDb = createAdminClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
   )
+
   const { data: rosterCharsRaw } = await adminDb
     .from('characters')
-    .select('id, name, last_name, class, claimed_by, user_id, left_guild_at, hide_from_roster, claimed_at')
+    .select('id, name, last_name, class, race, level, rank_name, last_online_days, claimed_by, user_id, left_guild_at, hide_from_roster, claimed_at, is_main')
     .eq('hide_from_roster', false)
     .is('left_guild_at', null)
 
@@ -128,14 +124,33 @@ export default async function DashboardPage() {
     name: string
     last_name: string | null
     class: string
+    race: string | null
+    level: number
+    rank_name: string | null
+    last_online_days: number | null
     claimed_by: string | null
     user_id: string | null
     left_guild_at: string | null
     hide_from_roster: boolean | null
     claimed_at: string | null
+    is_main: boolean | null
   }
   const rosterChars = (rosterCharsRaw ?? []) as RosterCharRow[]
-  const guildieCount = countSwornActiveOnSite(rosterChars)
+
+  const membersRegistered = countRegisteredMemberAccounts(rosterChars)
+  const charactersClaimed = countSwornActiveOnSite(rosterChars)
+  const guildRosterSnapshot = computeGuildRosterSnapshot(
+    rosterChars.map((c) => ({
+      level: c.level,
+      class: c.class,
+      race: c.race,
+      rank_name: c.rank_name,
+      last_online_days: c.last_online_days,
+    })),
+  )
+
+  const featuredEvent = getFeaturedHallEvent()
+  const upcomingEvents = getUpcomingEvents()
 
   const swornForFeed = rosterChars
     .filter(isSwornActiveOnSite)
@@ -156,16 +171,21 @@ export default async function DashboardPage() {
     { key: 'guild-founded', who: GUILD.guildMaster, what: 'founded Blades Edge', cls: null, when: null },
   ]
 
-  const charCount = yourCharCount ?? 0
   const displayName = (mainChar ? fullName(mainChar.name, mainChar.last_name) : null) || profile?.display_name || 'Adventurer'
+
+  const mainLine =
+    yourMainCount > 0
+      ? `1 main, ${yourAltCount} alt${yourAltCount !== 1 ? 's' : ''}`
+      : yourCharCount > 0
+        ? `${yourCharCount} character${yourCharCount !== 1 ? 's' : ''}`
+        : '0 characters'
 
   return (
     <div className="be-hall-page page-container" style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingTop: '1.75rem', paddingBottom: '1.75rem' }}>
 
-      {/* ── Header ── */}
       <div>
         <p style={{ fontFamily: 'var(--be-font-display)', fontSize: '0.65rem', letterSpacing: '0.2em', color: 'var(--be-gold)', textTransform: 'uppercase', margin: '0 0 6px' }}>
-          Welcome, Founder
+          Guild Hall
         </p>
         <h1 className="character-name hall-greeting-name" style={{ fontFamily: "'Cinzel Decorative', serif", fontSize: '3rem', color: '#f0e6c8', lineHeight: 1, margin: '0 0 8px' }}>
           {displayName}
@@ -184,34 +204,31 @@ export default async function DashboardPage() {
         )}
       </div>
 
-      {/* ── Row 1: Campaign tile (2fr) + Stat tiles (1fr) ── */}
       <div className="hall-main-grid" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 20 }}>
+        <FeaturedGuildEvent event={featuredEvent} />
 
-        {/* Campaign banner */}
-        <CampaignBanner />
-
-        {/* Quick stats column */}
         <div className="hall-stats-grid" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ ...tile, padding: 22 }}>
             <p style={eyebrow}>Your Characters</p>
-            <p className="be-stat" style={{ margin: 0 }}>{charCount}</p>
-            <p className="be-stat-label">1 main · {alts.length} alt{alts.length !== 1 ? 's' : ''}</p>
+            <p className="be-stat" style={{ margin: 0 }}>{yourCharCount}</p>
+            <p className="be-stat-label">{mainLine}</p>
           </div>
           <div style={{ ...tile, padding: 22 }}>
             <p style={eyebrow}>Guildies on the Site</p>
-            <p className="be-stat" style={{ margin: 0 }}>{guildieCount ?? 0}</p>
+            <p className="be-stat" style={{ margin: 0 }}>{membersRegistered}</p>
             <p className="be-stat-label">members registered</p>
+            <p className="be-stat-label" style={{ marginTop: 4, opacity: 0.85 }}>
+              {charactersClaimed} characters claimed
+            </p>
           </div>
         </div>
       </div>
 
-      {/* ── Row 2: Full-width LFG (hidden when no posts) ── */}
+      <HallRosterSnapshot snapshot={guildRosterSnapshot} />
+
       <LFGMiniBox title="Active Dungeon Calls" columns={4} maxRows={2} className="hall-lfg-full" />
 
-      {/* ── Row 3: Hall Feed (1fr) + Upcoming (1fr) ── */}
       <div className="hall-bottom-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-
-        {/* Hall Feed */}
         <div style={tile}>
           <div style={{ padding: '22px 22px 0' }}>
             <p style={eyebrow}>Hall Feed</p>
@@ -238,38 +255,9 @@ export default async function DashboardPage() {
           })}
         </div>
 
-        {/* Upcoming */}
-        <div style={tile}>
-          <div style={{ padding: '22px 22px 0' }}>
-            <p style={eyebrow}>Upcoming</p>
-          </div>
-          {PLACEHOLDER_EVENTS.map((event, i) => (
-            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '12px 22px', borderTop: '1px solid rgba(61,46,21,0.4)' }}>
-              <div style={{ textAlign: 'center', minWidth: 36, flexShrink: 0 }}>
-                <p style={{ margin: 0, fontFamily: 'var(--be-font-display)', fontSize: '0.6rem', letterSpacing: '0.12em', color: 'rgba(138,122,90,0.8)', textTransform: 'uppercase' }}>
-                  {event.date}
-                </p>
-                <p style={{ margin: 0, fontFamily: 'monospace', fontSize: '0.75rem', color: '#f0e6c8' }}>
-                  {event.time}
-                </p>
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ margin: '0 0 5px', fontFamily: 'var(--be-font-display)', fontSize: '0.85rem', color: '#f0e6c8' }}>
-                  {event.name}
-                </p>
-                <div style={{ height: 2, backgroundColor: 'rgba(61,46,21,0.6)', borderRadius: 1, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${(event.signups / event.cap) * 100}%`, backgroundColor: 'var(--be-gold)' }} />
-                </div>
-              </div>
-              <span style={{ fontFamily: 'monospace', fontSize: '0.75rem', color: 'rgba(138,122,90,0.8)', flexShrink: 0 }}>
-                {event.signups}/{event.cap}
-              </span>
-            </div>
-          ))}
-        </div>
+        <UpcomingEventsList events={upcomingEvents} />
       </div>
 
-      {/* ── Active Dungeon Calls (full detail cards) ── */}
       <ActiveLFGCalls />
     </div>
   )

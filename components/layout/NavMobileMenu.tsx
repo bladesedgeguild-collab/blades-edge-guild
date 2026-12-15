@@ -64,7 +64,7 @@ export function NavMobileMenu({ isLoggedIn, isOfficer, displayName, charColor, a
         <div className="nav-mobile-menu">
           {isLoggedIn ? (
             <>
-              <Link href="/dashboard" className="nav-mobile-link" onClick={() => setOpen(false)}>Hall</Link>
+              <Link href="/dashboard" className="nav-mobile-link" onClick={() => setOpen(false)}>Guild Hall</Link>
               <Link href="/my-roster" className="nav-mobile-link" onClick={() => setOpen(false)}>My Roster</Link>
               <Link href="/guildies" className="nav-mobile-link" onClick={() => setOpen(false)}>Guildies</Link>
               <Link href="/dungeons" className="nav-mobile-link" onClick={() => setOpen(false)}>Dungeons</Link>

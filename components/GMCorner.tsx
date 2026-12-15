@@ -68,20 +68,19 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
           className="gm-corner-quote"
           style={{
             position: 'absolute',
-            right: '4%',
+            right: '2%',
+            top: '30%',
             bottom: '15%',
-            width: '32%',
-            height: 'calc(44% + 4.25cqw)',
+            width: '44%',
             boxSizing: 'border-box',
-            padding: '0 1.5%',
+            padding: '0 1%',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'flex-start',
             overflow: 'hidden',
           }}
         >
-          <div style={{ display: 'flow-root', width: '100%', height: '100%' }}>
-            <div className="gm-corner-quote-diagonal" aria-hidden />
+          <div style={{ width: '100%', height: '100%' }}>
             <p
               className="gm-corner-quote-text"
               style={{
@@ -95,6 +94,7 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
                 wordWrap: 'break-word',
                 overflowWrap: 'break-word',
                 hyphens: 'auto',
+                textWrap: 'pretty',
               }}
             >
               &ldquo;{quote.trim()}&rdquo;
@@ -147,16 +147,6 @@ export default function GMCorner({ quote, image, scrollActivate = false }: GMCor
       </div>
 
       <style>{`
-        .gm-corner-quote-diagonal {
-          float: left;
-          width: 38%;
-          height: 100%;
-          min-height: 100%;
-          shape-outside: polygon(0% 0%, 100% 0%, 0% 100%);
-          shape-margin: 1.2%;
-          clip-path: polygon(0% 0%, 100% 0%, 0% 100%);
-          background: transparent;
-        }
         @media (max-width: 767px) {
           .gm-corner-root { display: none !important; }
         }

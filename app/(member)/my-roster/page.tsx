@@ -6,6 +6,8 @@ import { CharacterArtImg } from '@/components/CharacterArtImg'
 import { displayRace } from '@/lib/guild-config'
 import { formatProfessionNames } from '@/lib/profession-labels'
 import { fullName } from '@/lib/names'
+import { RosterStatsBox } from '@/components/my-roster/RosterStatsBox'
+import { computeRosterBreakdown } from '@/lib/roster-stats'
 import { AddAltSection } from './AddAltSection'
 import ActiveLFGCalls from '@/components/ActiveLFGCalls'
 import LFGMiniBox from '@/components/LFGMiniBox'
@@ -58,9 +60,20 @@ export default async function MyRosterPage() {
       .select('id, name, last_name, class, race, level, rank_name, professions(name, skill_level, is_primary)')
       .eq('claimed_by', user?.id ?? '')
       .neq('id', profile.claimed_character_id)
+      .is('left_guild_at', null)
+      .eq('hide_from_roster', false)
       .order('level', { ascending: false })
     alts = (altData ?? []) as unknown as AltChar[]
   }
+
+  const { data: claimedActiveRaw } = await supabase
+    .from('characters')
+    .select('class, race, level')
+    .eq('claimed_by', user?.id ?? '')
+    .is('left_guild_at', null)
+    .eq('hide_from_roster', false)
+
+  const rosterStats = computeRosterBreakdown((claimedActiveRaw ?? []) as { class: string; race: string | null; level: number }[])
 
   if (!mainChar) {
     return (
@@ -144,32 +157,34 @@ export default async function MyRosterPage() {
       {/* ── Body row: Vitals + Alts ── */}
       <div className="roster-body">
 
-        {/* ── Vitals ── */}
-        <div className="vitals-tile" style={{ ...tile, padding: '24px 40px' }}>
-          <p style={{ fontFamily: 'var(--be-font-display)', fontSize: '0.7rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'rgba(201,150,26,0.85)', margin: '0 0 20px' }}>
-            Character Vitals
-          </p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {vitalsRows.map((row) => (
-              <div key={row.label} style={{ display: 'grid', gridTemplateColumns: '120px 1fr', alignItems: 'center', gap: 16, paddingBottom: 10, borderBottom: '1px solid rgba(61,46,21,0.25)' }}>
-                <span style={vLabel}>{row.label}</span>
-                {row.pill && row.value ? (
-                  <span className="be-rank-pill" style={{ justifySelf: 'start', fontSize: '0.6rem', padding: '2px 10px' }}>{row.value}</span>
-                ) : row.classDot ? (
-                  <span style={{ ...vValue, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: charColor, display: 'inline-block', flexShrink: 0 }} />
-                    {row.value}
-                  </span>
-                ) : row.professions ? (
-                  <span style={{ ...vValue, color: row.value ? '#c9961a' : 'rgba(138,122,90,0.5)', fontStyle: row.value ? 'normal' : 'italic' }}>
-                    {row.value ?? 'Prof 1 TBD  Prof 2 TBD'}
-                  </span>
-                ) : (
-                  <span style={vValue}>{row.value ?? '—'}</span>
-                )}
-              </div>
-            ))}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="vitals-tile" style={{ ...tile, padding: '24px 40px' }}>
+            <p style={{ fontFamily: 'var(--be-font-display)', fontSize: '0.7rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'rgba(201,150,26,0.85)', margin: '0 0 20px' }}>
+              Character Vitals
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {vitalsRows.map((row) => (
+                <div key={row.label} style={{ display: 'grid', gridTemplateColumns: '120px 1fr', alignItems: 'center', gap: 16, paddingBottom: 10, borderBottom: '1px solid rgba(61,46,21,0.25)' }}>
+                  <span style={vLabel}>{row.label}</span>
+                  {row.pill && row.value ? (
+                    <span className="be-rank-pill" style={{ justifySelf: 'start', fontSize: '0.6rem', padding: '2px 10px' }}>{row.value}</span>
+                  ) : row.classDot ? (
+                    <span style={{ ...vValue, display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: charColor, display: 'inline-block', flexShrink: 0 }} />
+                      {row.value}
+                    </span>
+                  ) : row.professions ? (
+                    <span style={{ ...vValue, color: row.value ? '#c9961a' : 'rgba(138,122,90,0.5)', fontStyle: row.value ? 'normal' : 'italic' }}>
+                      {row.value ?? 'Prof 1 TBD  Prof 2 TBD'}
+                    </span>
+                  ) : (
+                    <span style={vValue}>{row.value ?? '—'}</span>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
+          <RosterStatsBox stats={rosterStats} />
         </div>
 
         {/* ── Alts (client component owns the tile) ── */}

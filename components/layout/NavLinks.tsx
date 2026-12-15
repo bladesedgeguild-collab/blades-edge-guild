@@ -35,7 +35,7 @@ export function NavLinks({ isLoggedIn, isOfficer }: NavLinksProps) {
             style={{ fontFamily: "'Cinzel', serif", color: '#f0e6c8' }}
             onClick={() => handleNavClick('/dashboard')}
           >
-            Hall
+            Guild Hall
           </Link>
           <Link
             href="/my-roster"
