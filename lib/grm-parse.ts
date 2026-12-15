@@ -12,6 +12,7 @@ import {
   professionsFromCustomNote,
 } from '@/lib/profession-labels'
 import { normalizeForSearch } from '@/lib/names'
+import { countUniqueGrmAccounts } from '@/lib/grm-unique-accounts'
 import type { UploadedChar } from '@/lib/roster-sync'
 
 type LuaValue = string | number | boolean | null | LuaTable
@@ -228,7 +229,7 @@ function toMember(t: LuaTable, keyName: string | undefined): UploadedChar | null
   }
 }
 
-type Found = { member: UploadedChar; guildKey: string }
+type Found = { member: UploadedChar; guildKey: string; altGroup: string | null }
 
 function walk(v: LuaValue, path: (string | number)[], out: Found[], depth = 0) {
   if (!(v instanceof Map) || depth > 8) return
@@ -237,7 +238,12 @@ function walk(v: LuaValue, path: (string | number)[], out: Found[], depth = 0) {
     const keyName = typeof k === 'string' ? k : undefined
     const m = toMember(child, keyName)
     if (m) {
-      out.push({ member: m, guildKey: String(path[path.length - 1] ?? '') })
+      const rawAlt = str(get(child, 'altGroup', 'altgroup'))
+      out.push({
+        member: m,
+        guildKey: String(path[path.length - 1] ?? ''),
+        altGroup: rawAlt && rawAlt.length > 0 ? rawAlt : null,
+      })
       continue
     }
     walk(child, [...path, k], out, depth + 1)
@@ -246,7 +252,12 @@ function walk(v: LuaValue, path: (string | number)[], out: Found[], depth = 0) {
 
 const EXCLUDE_VARS = /left|ban|former|removed|alt_?list|log/i
 
-export type GrmParseResult = { characters: UploadedChar[]; guilds: string[]; source: string }
+export type GrmParseResult = {
+  characters: UploadedChar[]
+  guilds: string[]
+  source: string
+  uniqueAccountCount: number
+}
 
 export function extractGuildMembers(src: string, guildName = 'Blades Edge'): GrmParseResult {
   const vars = parseSavedVariables(src)
@@ -264,11 +275,27 @@ export function extractGuildMembers(src: string, guildName = 'Blades Edge'): Grm
   // De-dupe by name
   const seen = new Set<string>()
   const characters: UploadedChar[] = []
+  const altByName = new Map<string, string | null>()
   for (const f of keep) {
     const key = normalizeForSearch(f.member.name)
     if (seen.has(key)) continue
     seen.add(key)
     characters.push(f.member)
+    altByName.set(key, f.altGroup)
   }
-  return { characters, guilds: matching.length ? matching : guilds, source: candidates.join(', ') }
+
+  const uniqueAccountCount = countUniqueGrmAccounts(
+    characters.map((c) => ({
+      name: c.name,
+      last_name: c.last_name,
+      altGroup: altByName.get(normalizeForSearch(c.name)) ?? null,
+    })),
+  )
+
+  return {
+    characters,
+    guilds: matching.length ? matching : guilds,
+    source: candidates.join(', '),
+    uniqueAccountCount,
+  }
 }

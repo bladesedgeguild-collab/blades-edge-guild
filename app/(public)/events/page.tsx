@@ -2,11 +2,13 @@ import { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { getGuildEvents } from '@/lib/upcoming-events'
 import { EventListCard } from '@/components/events/EventListCard'
-import { EventSuggestionBox } from '@/components/events/EventSuggestionBox'
+import { EventSuggestionCard } from '@/components/events/EventSuggestionCard'
 import { OfficerSuggestionsList } from '@/components/events/OfficerEventsPanels'
 import { fetchEventSuggestions } from '@/lib/events-data'
 import { isOfficerRole } from '@/lib/officer'
 import { GuildWatermark } from '@/components/landing/GuildWatermark'
+import GMCorner from '@/components/GMCorner'
+import { GM_CORNER_QUOTE } from '@/lib/gm-corner-quote'
 import './events.css'
 
 export const metadata: Metadata = {
@@ -26,11 +28,12 @@ export default async function EventsPage() {
 
   const guildEvents = getGuildEvents()
   const suggestions = isOfficer ? await fetchEventSuggestions() : []
+  const hasEvents = guildEvents.length > 0
 
   return (
     <div className="events-page">
       <GuildWatermark place="dungeons" />
-      <div className="events-page-inner">
+      <div className="events-page-inner page-container">
         <header>
           <p className="events-eyebrow">Blades Edge gatherings</p>
           <h1>Guild events</h1>
@@ -40,13 +43,14 @@ export default async function EventsPage() {
         </header>
 
         <div className="events-stack">
-          {guildEvents.length > 0 ? (
+          {hasEvents ? (
             guildEvents.map((event) => (
               <EventListCard key={event.id} event={event} />
             ))
           ) : (
             <EventListCard empty />
           )}
+          <EventSuggestionCard hasEvents={hasEvents} isLoggedIn={!!user} />
         </div>
 
         {isOfficer && (
@@ -66,9 +70,8 @@ export default async function EventsPage() {
             <OfficerSuggestionsList rows={suggestions} />
           </section>
         )}
-
-        <EventSuggestionBox hasEvents={guildEvents.length > 0} isLoggedIn={!!user} />
       </div>
+      <GMCorner scrollActivate quote={GM_CORNER_QUOTE} />
     </div>
   )
 }

@@ -21,9 +21,10 @@ const CONTINENTS: Continent[] = ['All', 'Eastern Kingdoms', 'Kalimdor']
 
 interface Props {
   playerLevel: number
+  mainName: string | null
 }
 
-export default function DungeonsClient({ playerLevel }: Props) {
+export default function DungeonsClient({ playerLevel, mainName }: Props) {
   const [continent, setContinent] = useState<Continent>('All')
   const [kind, setKind] = useState<'All' | 'dungeon' | 'raid'>('All')
   const [overrideLevel, setOverrideLevel] = useState<number | null>(null)
@@ -57,31 +58,46 @@ export default function DungeonsClient({ playerLevel }: Props) {
           <p className="df-subtitle">
             WoW: Forever instances for Alliance, with the level ranges from the Group Finder.
           </p>
+          <div className="df-main-level-bar">
+            <p className="df-main-level-text">
+              {mainName ? (
+                <>
+                  Showing dungeons for your main,{' '}
+                  <strong style={{ color: 'var(--be-gold)' }}>{mainName}</strong>
+                  {' '}(level {effectiveLevel})
+                </>
+              ) : (
+                <>
+                  Showing dungeons for level{' '}
+                  <strong style={{ color: 'var(--be-gold)' }}>{effectiveLevel}</strong>
+                </>
+              )}
+            </p>
+            {mainName && overrideLevel !== null && overrideLevel !== playerLevel && (
+              <button type="button" className="df-level-reset" onClick={() => setOverrideLevel(null)}>
+                Reset to main (level {playerLevel})
+              </button>
+            )}
+            <label className="df-level-picker-label">
+              <span className="df-level-picker-hint">View level</span>
+              <select
+                value={effectiveLevel}
+                onChange={(event) => setOverrideLevel(Number(event.target.value))}
+                className="df-level-select"
+                aria-label="Dungeon level filter"
+              >
+                {Array.from({ length: GUILD.maxLevel }, (_, index) => index + 1).map((level) => (
+                  <option key={level} value={level}>
+                    {level}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
       </div>
 
       <LFGMiniBox title="Active LFG Calls" columns={4} maxRows={2} className="df-lfg-full-section" />
-
-      <div className="df-level-selector">
-        <span className="df-level-label">
-          Showing dungeons for level{' '}
-          <strong style={{ color: 'var(--be-gold)' }}>{effectiveLevel}</strong>
-        </span>
-        {overrideLevel !== null && overrideLevel !== playerLevel && (
-          <button className="df-level-reset" onClick={() => setOverrideLevel(null)}>
-            Reset to {playerLevel}
-          </button>
-        )}
-        <select
-          value={effectiveLevel}
-          onChange={event => setOverrideLevel(Number(event.target.value))}
-          className="df-level-select"
-        >
-          {Array.from({ length: GUILD.maxLevel }, (_, index) => index + 1).map(level => (
-            <option key={level} value={level}>Level {level}</option>
-          ))}
-        </select>
-      </div>
       <p className="df-level-note">
         A green border means the run is in range. Gray means the door is shut or the run is outleveled.
         At level {GUILD.maxLevel}, outleveled runs stay readable: No XP (loot, quests or attunement only).

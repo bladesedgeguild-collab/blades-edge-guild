@@ -217,6 +217,10 @@ export default async function LandingPage() {
       {/* ── Guildies ── */}
       <section className="guild-brown pt-16 pb-20 px-4" style={{ backgroundColor: '#1a1208' }}>
         <GuildWatermark />
+        <div className="guild-crest-watermark" aria-hidden>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/guild-crest_Alpha.png" alt="" width={540} height={540} />
+        </div>
         <div className="max-w-6xl mx-auto">
 
           <div className="text-center mb-10">
@@ -244,10 +248,6 @@ export default async function LandingPage() {
           />
 
           <GuildGallery />
-          <div className="guild-crest-watermark" aria-hidden>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/guild-crest_Alpha.png" alt="" width={540} height={540} />
-          </div>
           <GuildChronicles />
 
         </div>

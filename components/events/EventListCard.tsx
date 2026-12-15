@@ -33,27 +33,30 @@ export function EventListCard({ event, empty, buttonHref, buttonLabel }: EventLi
 
   if (empty) {
     return (
-      <div style={{ ...shell, borderColor: 'rgba(61,46,21,0.35)', background: 'rgba(20,14,6,0.5)' }}>
+      <div style={{ ...shell, borderColor: 'rgba(201,150,26,0.25)', background: 'rgba(20,14,6,0.45)' }}>
         <div
           style={{
             position: 'absolute',
             inset: 0,
-            background: 'linear-gradient(135deg, rgba(12,10,6,0.92) 0%, rgba(30,22,10,0.75) 100%)',
+            background: 'linear-gradient(135deg, rgba(12,10,6,0.88) 0%, rgba(30,22,10,0.65) 100%)',
           }}
         />
-        <div style={{ position: 'relative', zIndex: 1, padding: 28, display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: 260 }}>
-          <p style={{ ...eyebrow, color: 'rgba(201,150,26,0.45)' }}>Guild events</p>
+        <div
+          className="campaign-banner-content"
+          style={{ position: 'absolute', bottom: 0, left: 0, right: '18%', padding: 24, zIndex: 2 }}
+        >
+          <p style={{ ...eyebrow, color: 'rgba(201,150,26,0.5)' }}>Guild events</p>
           <h2
             style={{
               fontFamily: 'var(--be-font-display)',
               fontSize: '1.35rem',
-              color: 'rgba(201,150,26,0.55)',
-              margin: '0 0 10px',
+              color: 'rgba(201,150,26,0.62)',
+              margin: 0,
               lineHeight: 1.3,
               textWrap: 'balance',
             }}
           >
-            No events planned right now, but more are coming soon.
+            Nothing currently scheduled, more coming soon
           </h2>
         </div>
       </div>
