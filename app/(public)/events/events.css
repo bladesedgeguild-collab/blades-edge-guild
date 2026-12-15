@@ -134,7 +134,6 @@
 .secret-santa-hero {
   position: relative;
   overflow: hidden;
-  border-radius: 4px;
   margin: 0;
 }
 
@@ -146,7 +145,8 @@
 }
 
 .secret-santa-hero-art {
-  background-size: cover;
+  /* Fit full image height so the Santa hat is not cropped; width extends off the left. */
+  background-size: auto 100%;
   background-position: right center;
   background-repeat: no-repeat;
 }
@@ -164,7 +164,7 @@
 
 @media (min-width: 901px) {
   .secret-santa-hero {
-    min-height: min(42vh, 520px);
+    min-height: clamp(22rem, 38vw, 30rem);
   }
 }
 
