@@ -174,6 +174,19 @@ export const GUILD_ORIGINALS = {
   ),
 }
 
+/** Secret Santa featured card (Hall + Events). */
+export const SECRET_SANTA_EVENT_BANNER = {
+  src: '/images/events/secret-santa-banner.jpg',
+  position: 'right center',
+} as const
+
+export const EVENT_CARD_OVERLAY_GRADIENT =
+  'linear-gradient(95deg, rgba(10,8,5,0.95) 0%, rgba(10,8,5,0.82) 42%, rgba(10,8,5,0.45) 72%, rgba(10,8,5,0.2) 100%)'
+
+/** Left-to-right read legibility over the Secret Santa art (site bg #1a1208). */
+export const SECRET_SANTA_EVENT_OVERLAY_GRADIENT =
+  'linear-gradient(90deg, #1a1208 0%, rgba(26,18,8,0.94) 36%, rgba(26,18,8,0.52) 58%, rgba(26,18,8,0.12) 100%)'
+
 /** Branding plate. Not a scene, so it is not part of the hero crossfade. */
 export const GUILD_BANNER = {
   src: '/images/guild/blades-edge-banner.webp',
