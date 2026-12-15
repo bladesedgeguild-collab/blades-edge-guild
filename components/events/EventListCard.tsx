@@ -1,7 +1,12 @@
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import type { UpcomingEvent } from '@/lib/upcoming-events'
-import { GUILD_SCENES } from '@/lib/guild-scenes'
+import {
+  EVENT_CARD_OVERLAY_GRADIENT,
+  GUILD_SCENES,
+  SECRET_SANTA_EVENT_BANNER,
+  SECRET_SANTA_EVENT_OVERLAY_GRADIENT,
+} from '@/lib/guild-scenes'
 import { EventDateCalendarSide } from '@/components/events/EventCalendarSide'
 
 const eyebrow: CSSProperties = {
@@ -30,7 +35,12 @@ type EventListCardProps = {
 }
 
 export function EventListCard({ event, empty, buttonHref, buttonLabel }: EventListCardProps) {
-  const bg = GUILD_SCENES.guildies.src
+  const isSecretSanta = event?.id === 'secret-santa'
+  const bg = isSecretSanta ? SECRET_SANTA_EVENT_BANNER.src : GUILD_SCENES.guildies.src
+  const bgPosition = isSecretSanta ? SECRET_SANTA_EVENT_BANNER.position : 'center'
+  const overlayGradient = isSecretSanta
+    ? SECRET_SANTA_EVENT_OVERLAY_GRADIENT
+    : EVENT_CARD_OVERLAY_GRADIENT
 
   if (empty) {
     return (
@@ -77,15 +87,14 @@ export function EventListCard({ event, empty, buttonHref, buttonLabel }: EventLi
           inset: 0,
           backgroundImage: `url('${bg}')`,
           backgroundSize: 'cover',
-          backgroundPosition: 'center',
+          backgroundPosition: bgPosition,
         }}
       />
       <div
         style={{
           position: 'absolute',
           inset: 0,
-          background:
-            'linear-gradient(95deg, rgba(10,8,5,0.95) 0%, rgba(10,8,5,0.82) 42%, rgba(10,8,5,0.45) 72%, rgba(10,8,5,0.2) 100%)',
+          background: overlayGradient,
           zIndex: 1,
         }}
       />
