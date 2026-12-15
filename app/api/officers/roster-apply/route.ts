@@ -15,7 +15,7 @@ import {
 
 /**
  * Apply a GRM roster upload. Same planner as the preview.
- * - Matches by GUID first, then by exact (NFC, case-folded) full name.
+ * - Matches by GUID, then (name, ruleset), then normalized full name.
  * - Never deletes a character. Departed GRM rows get left_guild_at instead.
  * - Never writes note, last_zone, claimed_by, claimed_at, user_id, is_main,
  *   realm (on updates) or hide_from_roster. Rank grants no site privileges.
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
 
   const errors: string[] = plan.conflicts.map((c) => `${c.name}: skipped, ${c.reason}`)
   const warnings: string[] = []
-  const upsertedIds = new Map<UploadedChar, string>()
+  const professionTargets: { id: string; uc: UploadedChar }[] = []
   let added = 0
   let updated = 0
   let flaggedLeft = 0
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     if (ins.warning) warnings.push(`${ins.name}: ${ins.warning}`)
     const { data: inserted, error } = await admin.from('characters').insert(ins.fields).select('id').single()
     if (error) { errors.push(`${ins.name}: ${error.message}`); continue }
-    upsertedIds.set(ins.uc, inserted.id)
+    professionTargets.push({ id: inserted.id, uc: ins.uc })
     added++
   }
 
@@ -77,8 +77,12 @@ export async function POST(request: NextRequest) {
     if (up.warning) warnings.push(`${up.name}: ${up.warning}`)
     const { error } = await admin.from('characters').update(up.fields).eq('id', up.id)
     if (error) { errors.push(`${up.name}: ${error.message}`); continue }
-    upsertedIds.set(up.uc, up.id)
+    professionTargets.push({ id: up.id, uc: up.uc })
     updated++
+  }
+
+  for (const m of plan.matchedProfessions) {
+    if (!professionTargets.some((t) => t.id === m.id)) professionTargets.push(m)
   }
 
   if (flagLeft && !plan.leaveFlagBlocked && plan.leaving.length > 0) {
@@ -98,7 +102,7 @@ export async function POST(request: NextRequest) {
   const profInserts: Record<string, unknown>[] = []
   const charIdsForProfDelete: string[] = []
 
-  for (const [uc, charId] of upsertedIds) {
+  for (const { id: charId, uc } of professionTargets) {
     if (!uc.professions?.length) continue
     charIdsForProfDelete.push(charId)
     uc.professions.forEach((p, idx) => {

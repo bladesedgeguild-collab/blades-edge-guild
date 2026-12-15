@@ -4,7 +4,7 @@ import { identityKey, normalizeUploaded, planRosterSync, rosterWritePlan, type S
 
 function row(p: Partial<SyncDbRow> & { id: string; name: string; last_name: string | null }): SyncDbRow {
   return {
-    guid: null, class: 'MAGE', race: 'Human', sex: null, level: 10, rank_index: 7, rank_name: 'Fresh Recruit',
+    realm: 'Roleplaying', guid: null, class: 'MAGE', race: 'Human', sex: null, level: 10, rank_index: 7, rank_name: 'Fresh Recruit',
     last_online_days: 9999, imported_from_grm: true, claimed_by: null, left_guild_at: null, ...p,
   }
 }
@@ -34,13 +34,28 @@ describe('roster sync planner', () => {
     for (const k of FORBIDDEN) assert.equal(Object.hasOwn(plan.updates[0].fields, k), false, k)
   })
 
-  it('treats a same-name row with a different GUID as a conflict, not a match', () => {
-    const db = [row({ id: 'a', name: 'Aria', last_name: 'Dawn', guid: 'Player-6928-0000000C' })]
-    const up = normalizeUploaded([{ name: 'Aria Dawn', guid: 'Player-7055-0000000D', class: 'MAGE', level: 10 }])
+  it('updates name+realm match when upload GUID differs, keeping the claim', () => {
+    const db = [row({ id: 'a', name: 'Aria', last_name: 'Dawn', guid: 'Player-6928-0000000C', claimed_by: 'u1' })]
+    const up = normalizeUploaded([{ name: 'Aria', last_name: 'Dawn', guid: 'Player-7055-0000000D', class: 'MAGE', level: 10, rank_index: 7, rank_name: 'Fresh Recruit' }])
     const plan = planRosterSync(up, db, 'Roleplaying')
-    assert.equal(plan.updates.length, 0)
     assert.equal(plan.inserts.length, 0)
-    assert.equal(plan.conflicts.length, 1)
+    assert.equal(plan.conflicts.length, 0)
+    assert.equal(plan.updates.length, 1)
+    assert.equal(plan.updates[0].matchedBy, 'name_realm')
+    assert.equal(plan.updates[0].fields.guid, 'Player-7055-0000000D')
+    for (const k of FORBIDDEN) assert.equal(Object.hasOwn(plan.updates[0].fields, k), false, k)
+  })
+
+  it('matches by first name+ruleset when the site row has no last name yet', () => {
+    const db = [row({ id: 'a', name: 'Madambee', last_name: null })]
+    const up = normalizeUploaded([{ name: 'Madambee', last_name: 'Blackthorn', class: 'MAGE', level: 12, rank_index: 7, rank_name: 'Fresh Recruit' }])
+    const plan = planRosterSync(up, db, 'Roleplaying')
+    assert.equal(plan.inserts.length, 0)
+    assert.equal(plan.conflicts.length, 0)
+    assert.equal(plan.updates.length, 1)
+    assert.equal(plan.updates[0].matchedBy, 'name_realm')
+    assert.equal(plan.updates[0].fields.last_name, 'Blackthorn')
+    assert.equal(plan.updates[0].fields.level, 12)
   })
 
   it('NFC-normalizes and case-folds names for duplicate checks, but keeps accents distinct', () => {
@@ -91,16 +106,16 @@ describe('roster sync planner', () => {
     assert.ok(plan.leaveFlagBlocked)
   })
 
-  it('inserts a new row when first names match but full names differ', () => {
+  it('never inserts a second row for the same first name+ruleset', () => {
     const db = [row({ id: 'a', name: 'Kaus', last_name: 'Taine' })]
     const up = normalizeUploaded([
       { name: 'Kaus Taine', class: 'MAGE', level: 10, rank_index: 7, rank_name: 'Fresh Recruit' },
       { name: 'Kaus', last_name: 'Other', class: 'MAGE', level: 10, rank_index: 7, rank_name: 'Fresh Recruit' },
     ])
     const plan = planRosterSync(up, db, 'Roleplaying')
-    assert.equal(plan.inserts.length, 1)
-    assert.equal(plan.inserts[0].name, 'Kaus Other')
-    assert.equal(plan.conflicts.length, 0)
+    assert.equal(plan.inserts.length, 0)
+    assert.equal(plan.conflicts.length, 1)
+    assert.ok(plan.conflicts[0].reason.includes('already matched'))
   })
 
   it('clears the departed flag when a character comes back', () => {
