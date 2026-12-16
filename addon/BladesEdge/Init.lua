@@ -54,6 +54,12 @@ BE.On("SKILL_LINES_CHANGED", function()
   end
 end)
 
+BE.On("TRADE_SKILL_UPDATE", function()
+  if BE:IsActive() then
+    BE.Characters:RefreshCurrent()
+  end
+end)
+
 BE.On("CHAT_MSG_ADDON", function(_, prefix, message, channel, sender)
   BE:OnAddonMessage(prefix, message, channel, Ambiguate(sender, "none"))
 end)

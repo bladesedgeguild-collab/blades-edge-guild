@@ -79,6 +79,7 @@ function M:PrintHelp()
   BE:Print("  /be help — command list")
   BE:Print("  /be lfg — post a dungeon LFG")
   BE:Print("  /be chars — list your tracked characters")
+  BE:Print("  /be prof — print professions on this character")
   BE:Print("  /be officer — officer panel (officers only)")
 end
 
@@ -93,6 +94,8 @@ SlashCmdList["BLADESEDGE"] = function(msg)
     BE.Officer:TogglePanel()
   elseif msg == "lfg" then
     BE.LFG:ShowPostDialog()
+  elseif msg == "prof" or msg == "profs" or msg == "professions" then
+    BE.Professions:PrintForPlayer()
   elseif msg == "chars" then
     local list = BE.Characters:ListForMatching()
     if #list == 0 then

@@ -5,28 +5,50 @@ local M = BE.Options
 local category
 local panel
 local content
-local contentHeight = 0
+local scroll
 local built = false
+
+local LAYOUT_LEFT = 16
+local PAD = 10
+local SECTION_GAP = 20
+local CONTENT_WIDTH = 520
 
 local SHARE_LABEL = "Share character data with guild officers"
 local SHARE_TIP =
   "Shares character names, levels, classes, and professions with Blades Edge officers through the in-game addon relay."
 
+local layoutTail
+
 local function s()
   return BladesEdgeDB.settings
 end
 
-local function nextY(amount)
-  contentHeight = contentHeight - amount
-  return contentHeight
+local function layoutReset(startY)
+  if layoutTail then layoutTail:Hide() end
+  layoutTail = CreateFrame("Frame", nil, content)
+  layoutTail:SetSize(1, 1)
+  layoutTail:SetPoint("TOPLEFT", content, "TOPLEFT", 0, startY)
 end
 
-local function addHeading(text)
-  local y = nextY(24)
-  local t = content:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-  t:SetPoint("TOPLEFT", 16, y)
-  t:SetTextColor(BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3])
-  t:SetText(text)
+local function layoutAttach(widget, leftPad, gapBefore)
+  leftPad = leftPad or LAYOUT_LEFT
+  gapBefore = gapBefore or PAD
+  widget:ClearAllPoints()
+  widget:SetPoint("TOPLEFT", layoutTail, "BOTTOMLEFT", leftPad, -gapBefore)
+  layoutTail:ClearAllPoints()
+  layoutTail:SetPoint("TOPLEFT", widget, "BOTTOMLEFT", -leftPad, 0)
+end
+
+local sliderSeq = 0
+
+local function layoutFinalize()
+  local top = content:GetTop()
+  local bottom = layoutTail:GetBottom()
+  if top and bottom then
+    content:SetHeight(math.max(640, top - bottom + 48))
+  else
+    content:SetHeight(800)
+  end
 end
 
 local function wireTooltip(widget, title, body)
@@ -39,50 +61,125 @@ local function wireTooltip(widget, title, body)
   widget:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
-local function addCheck(label, tooltip, getter, setter, loud)
-  local y = nextY(28)
-  local cb = CreateFrame("CheckButton", nil, content, "UICheckButtonTemplate")
-  cb:SetPoint("TOPLEFT", 20, y)
+local function addHeading(text, firstSection)
+  local block = CreateFrame("Frame", nil, content)
+  block:SetWidth(CONTENT_WIDTH)
+  local t = block:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+  t:SetPoint("TOPLEFT", 0, 0)
+  t:SetTextColor(BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3])
+  t:SetText(text)
+  block:SetHeight(t:GetStringHeight() + 2)
+  layoutAttach(block, LAYOUT_LEFT, firstSection and 0 or SECTION_GAP)
+end
+
+local function addMutedLines(lines, width)
+  width = width or CONTENT_WIDTH - 8
+  local block = CreateFrame("Frame", nil, content)
+  block:SetWidth(width)
+  local y = 0
+  for _, line in ipairs(lines) do
+    local t = block:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    t:SetWidth(width)
+    t:SetJustifyH("LEFT")
+    t:SetTextColor(0.55, 0.48, 0.35)
+    t:SetText(line)
+    t:SetPoint("TOPLEFT", 0, y)
+    y = y - t:GetStringHeight() - 4
+  end
+  block:SetHeight(math.max(12, math.abs(y)))
+  layoutAttach(block, LAYOUT_LEFT + 4, PAD)
+  return block
+end
+
+local function hideSliderLowHigh(slider)
+  local name = slider:GetName()
+  if not name then return end
+  local low = _G[name .. "Low"]
+  local high = _G[name .. "High"]
+  if low then low:Hide() end
+  if high then high:Hide() end
+end
+
+local function addCheck(label, tooltip, getter, setter, loud, disabled)
+  local block = CreateFrame("Frame", nil, content)
+  block:SetWidth(CONTENT_WIDTH)
+  local cb = CreateFrame("CheckButton", nil, block, "UICheckButtonTemplate")
+  cb:SetPoint("TOPLEFT", 4, 0)
   cb:SetChecked(getter())
+  if disabled then
+    cb:Disable()
+    cb:SetAlpha(0.55)
+  end
   cb:SetScript("OnClick", function(self)
+    if disabled then return end
     local v = self:GetChecked()
     setter(v)
     if loud then BE:Print(label .. (v and " enabled." or " disabled.")) end
   end)
-  local t = content:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+  local t = block:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
   t:SetPoint("LEFT", cb, "RIGHT", 4, 0)
-  t:SetWidth(520)
+  t:SetWidth(CONTENT_WIDTH - 40)
   t:SetJustifyH("LEFT")
   t:SetTextColor(unpack(BE_COLOR_INK))
+  if disabled then t:SetAlpha(0.55) end
   t:SetText(label)
+  block:SetHeight(math.max(28, cb:GetHeight()))
   wireTooltip(cb, label, tooltip)
   wireTooltip(t, label, tooltip)
+  layoutAttach(block, LAYOUT_LEFT, PAD)
   return cb
 end
 
-local function addSlider(label, tooltip, minV, maxV, step, getter, setter)
-  local y = nextY(44)
-  local t = content:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-  t:SetPoint("TOPLEFT", 24, y)
-  t:SetTextColor(unpack(BE_COLOR_INK))
-  t:SetText(label)
-  local val = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-  val:SetPoint("LEFT", t, "RIGHT", 8, 0)
+local function addSlider(label, tooltip, minV, maxV, step, getter, setter, disabled)
+  local block = CreateFrame("Frame", nil, content)
+  block:SetWidth(CONTENT_WIDTH)
+  local title = block:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+  title:SetPoint("TOPLEFT", 4, 0)
+  title:SetTextColor(unpack(BE_COLOR_INK))
+  if disabled then title:SetAlpha(0.55) end
+  title:SetText(label)
+  local val = block:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  val:SetPoint("LEFT", title, "RIGHT", 8, 0)
   val:SetTextColor(0.6, 0.55, 0.4)
-  local sl = CreateFrame("Slider", nil, content, "OptionsSliderTemplate")
-  sl:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -6)
-  sl:SetWidth(280)
+  val:SetText(tostring(getter()))
+  sliderSeq = sliderSeq + 1
+  local slName = "BladesEdgeOptSlider" .. sliderSeq
+  local sl = CreateFrame("Slider", slName, block, "OptionsSliderTemplate")
+  sl:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
+  sl:SetWidth(300)
+  sl:SetHeight(16)
   sl:SetMinMaxValues(minV, maxV)
   sl:SetValueStep(step)
   sl:SetObeyStepOnDrag(true)
   sl:SetValue(getter())
+  hideSliderLowHigh(sl)
+  if disabled then
+    sl:Disable()
+    sl:SetAlpha(0.55)
+  end
   sl:SetScript("OnValueChanged", function(_, value)
+    if disabled then return end
     value = math.floor(value / step + 0.5) * step
     setter(value)
     val:SetText(tostring(value))
   end)
-  val:SetText(tostring(getter()))
+  block:SetHeight(52)
   wireTooltip(sl, label, tooltip)
+  layoutAttach(block, LAYOUT_LEFT, PAD)
+end
+
+local function addGoldButton(label, width, onClick, gapBefore)
+  local btn = BE.UI:CreateGoldButton(content, label, width)
+  layoutAttach(btn, LAYOUT_LEFT + 8, gapBefore or PAD)
+  btn:SetScript("OnClick", onClick)
+  return btn
+end
+
+local function isUploaderOfficer()
+  if CanEditOfficerNote and CanEditOfficerNote() then return true end
+  if not IsInGuild() then return false end
+  local _, _, rankIndex = GetGuildInfo("player")
+  return rankIndex ~= nil and rankIndex <= 1
 end
 
 local function allCharacters()
@@ -95,54 +192,100 @@ local function allCharacters()
 end
 
 function M:RefreshCharacterRows()
-  if not content or not content.beCharAnchorY then return end
+  if not content or not content.beCharListAnchor then return end
   if content.beCharRows then
     for _, row in ipairs(content.beCharRows) do row:Hide() end
   end
   content.beCharRows = {}
-  local y = content.beCharAnchorY
+  layoutTail = content.beCharListAnchor
+
   for _, c in ipairs(allCharacters()) do
-    y = y - 26
     local row = CreateFrame("Frame", nil, content)
-    row:SetSize(520, 24)
-    row:SetPoint("TOPLEFT", 20, y)
-    local label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    label:SetPoint("LEFT", 0, 0)
-    label:SetTextColor(unpack(BE_COLOR_INK))
+    row:SetWidth(CONTENT_WIDTH)
     local mark = c.hidden and " (hidden)" or (c.isMain and " (main)" or "")
-    label:SetText(("%s — lvl %d %s%s"):format(c.name, c.level or 0, c.class or "?", mark))
+    local profText = BE.Professions:FormatList(c.professions)
+    local hasProf = profText ~= "—"
+    local title = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    title:SetPoint("TOPLEFT", 0, 0)
+    title:SetWidth(CONTENT_WIDTH - 148)
+    title:SetJustifyH("LEFT")
+    title:SetTextColor(unpack(BE_COLOR_INK))
+    if hasProf then
+      title:SetText(("%s - lvl %d %s%s"):format(c.name, c.level or 0, c.class or "?", mark))
+      local prof = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      prof:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
+      prof:SetWidth(CONTENT_WIDTH - 148)
+      prof:SetJustifyH("LEFT")
+      prof:SetTextColor(0.55, 0.48, 0.35)
+      prof:SetText(profText)
+      row:SetHeight(title:GetStringHeight() + prof:GetStringHeight() + 6)
+    else
+      title:SetText(("%s - lvl %d %s%s"):format(c.name, c.level or 0, c.class or "?", mark))
+      row:SetHeight(math.max(24, title:GetStringHeight() + 4))
+    end
     local mainBtn = BE.UI:CreateGoldButton(row, "Main", 64)
-    mainBtn:SetPoint("RIGHT", -72, 0)
+    mainBtn:SetPoint("TOPRIGHT", -72, 0)
     mainBtn:SetScript("OnClick", function()
       BE.Characters:SetMain(c.name)
       BE:Print(c.name .. " marked as your main.")
       M:RefreshCharacterRows()
     end)
     local hideBtn = BE.UI:CreateGoldButton(row, c.hidden and "Show" or "Hide", 64)
-    hideBtn:SetPoint("RIGHT", 0, 0)
+    hideBtn:SetPoint("TOPRIGHT", 0, 0)
     hideBtn:SetScript("OnClick", function()
       local wasHidden = c.hidden
       BE.Characters:ToggleHidden(c.name)
       BE:Print(c.name .. (wasHidden and " shown for LFG." or " hidden from LFG."))
       M:RefreshCharacterRows()
     end)
+    layoutAttach(row, LAYOUT_LEFT + 4, 6)
     content.beCharRows[#content.beCharRows + 1] = row
   end
-  content:SetHeight(math.max(720, math.abs(y) + 320))
+
+  content.beCharListEnd = layoutTail
+  layoutFinalize()
+end
+
+local function buildOfficerSnapshotSection()
+  local uploader = isUploaderOfficer()
+  local dim = not uploader
+  addHeading("Officers only (companion uploader)")
+  addMutedLines({
+    "Only officers running the Blades Edge companion app on their PC need these.",
+    "If you don't have the companion installed, you can ignore this section.",
+  })
+  addCheck(
+    "Include periodic guild roster snapshots",
+    "Captures a light guild roster at most every few days for the website uploader.",
+    function() return s().rosterSnapshotEnabled end,
+    function(v) s().rosterSnapshotEnabled = v and true or false end,
+    true,
+    dim
+  )
+  addSlider(
+    "Snapshot interval (days)",
+    "Minimum days between optional roster snapshots.",
+    1, 7, 1,
+    function() return s().rosterSnapshotDays or 2 end,
+    function(v) s().rosterSnapshotDays = v end,
+    dim
+  )
 end
 
 local function buildControls()
   local _, headerContentTop = BE.UI:ApplyLogoHeader(content, 8, 8)
   content.beContentTop = headerContentTop
 
+  layoutReset(headerContentTop - 22)
+
   local sub = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  sub:SetPoint("TOPLEFT", 20, headerContentTop - 18)
+  sub:SetPoint("TOPLEFT", layoutTail, "BOTTOMLEFT", LAYOUT_LEFT + 4, -6)
   sub:SetTextColor(0.55, 0.48, 0.35)
   sub:SetText("Guild addon — LFG, alt awareness, officer sharing")
+  layoutTail:ClearAllPoints()
+  layoutTail:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", -(LAYOUT_LEFT + 4), 0)
 
-  contentHeight = headerContentTop - 34
-
-  addHeading("Sharing")
+  addHeading("Sharing", true)
   addCheck(SHARE_LABEL, SHARE_TIP, function() return s().shareEnabled end, function(v)
     s().shareEnabled = v and true or false
     if v and BE:IsActive() then
@@ -150,22 +293,9 @@ local function buildControls()
       BE.Relay:BroadcastClaims()
     end
   end, true)
-
-  addHeading("Guild roster snapshot")
-  addCheck(
-    "Include periodic guild roster snapshots",
-    "Captures a light guild roster at most every few days for officers.",
-    function() return s().rosterSnapshotEnabled end,
-    function(v) s().rosterSnapshotEnabled = v and true or false end,
-    true
-  )
-  addSlider(
-    "Snapshot interval (days)",
-    "Minimum days between optional roster snapshots.",
-    1, 7, 1,
-    function() return s().rosterSnapshotDays or 2 end,
-    function(v) s().rosterSnapshotDays = v end
-  )
+  addMutedLines({
+    "Sharing happens automatically between addon users in game; no companion app needed.",
+  })
 
   addHeading("Dungeon LFG")
   addCheck(
@@ -182,9 +312,7 @@ local function buildControls()
     function(v) s().openOnAnyAlt = v and true or false end,
     false
   )
-  local postBtn = BE.UI:CreateGoldButton(content, "Post LFG…", 130)
-  postBtn:SetPoint("TOPLEFT", 24, nextY(36))
-  postBtn:SetScript("OnClick", function() BE.LFG:ShowPostDialog() end)
+  addGoldButton("Post LFG…", 130, function() BE.LFG:ShowPostDialog() end)
 
   addHeading("LFG popup")
   addCheck(
@@ -217,16 +345,12 @@ local function buildControls()
   )
 
   addHeading("My characters")
-  local hint = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-  hint:SetPoint("TOPLEFT", 24, nextY(8))
-  hint:SetWidth(520)
-  hint:SetJustifyH("LEFT")
-  hint:SetTextColor(0.55, 0.48, 0.35)
-  hint:SetText("Mark your main and hide alts you do not want offered for dungeon matches.")
-  content.beCharAnchorY = nextY(22)
+  addMutedLines({
+    "Mark your main and hide alts you do not want offered for dungeon matches.",
+  })
+  content.beCharListAnchor = layoutTail
   M:RefreshCharacterRows()
-
-  contentHeight = -math.max(420, math.abs(content.beCharAnchorY) + 26 * #allCharacters())
+  layoutTail = content.beCharListEnd or layoutTail
 
   addHeading("Interface")
   addCheck(
@@ -242,17 +366,17 @@ local function buildControls()
 
   if BE:IsOfficer() then
     addHeading("Officers")
-    local offBtn = BE.UI:CreateGoldButton(content, "Open officer panel", 160)
-    offBtn:SetPoint("TOPLEFT", 24, nextY(36))
-    offBtn:SetScript("OnClick", function() BE.Officer:TogglePanel() end)
+    local offBtn = addGoldButton("Open officer panel", 160, function() BE.Officer:TogglePanel() end)
     wireTooltip(offBtn, "Officer panel", "Read-only view of addon-relayed alt groups on this PC.")
   end
 
   addHeading("Data")
-  local resetBtn = BE.UI:CreateGoldButton(content, "Reset addon data…", 160)
-  resetBtn:SetPoint("TOPLEFT", 24, nextY(36))
-  resetBtn:SetScript("OnClick", function() M:ConfirmReset() end)
+  local resetBtn = addGoldButton("Reset addon data…", 160, function() M:ConfirmReset() end)
   wireTooltip(resetBtn, "Reset addon data", "Clears relay cache, snapshots, and LFG snoozes on this PC.")
+
+  buildOfficerSnapshotSection()
+
+  layoutFinalize()
 end
 
 function M:ConfirmReset()
@@ -292,12 +416,19 @@ function M:EnsurePanel()
   BE.UI:ApplyPanelBackdrop(border)
   border:SetBackdropColor(26 / 255, 18 / 255, 8 / 255, 0.85)
 
-  local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", 12, -8)
-  scroll:SetPoint("BOTTOMRIGHT", -28, 12)
+  scroll = CreateFrame("ScrollFrame", "BladesEdgeOptionsScroll", panel, "UIPanelScrollFrameTemplate")
+  scroll:SetPoint("TOPLEFT", 8, -6)
+  scroll:SetPoint("BOTTOMRIGHT", -8, 8)
+  local scrollBar = scroll.ScrollBar or (scroll:GetName() and _G[scroll:GetName() .. "ScrollBar"])
+  if scrollBar then
+    scrollBar:ClearAllPoints()
+    scrollBar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 4, -16)
+    scrollBar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 4, 16)
+  end
 
   content = CreateFrame("Frame", nil, scroll)
-  content:SetSize(560, 800)
+  content:SetWidth(CONTENT_WIDTH + 32)
+  content:SetHeight(800)
   scroll:SetScrollChild(content)
 
   buildControls()
