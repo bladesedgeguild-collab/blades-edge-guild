@@ -5,6 +5,9 @@ local DEFAULTS = {
   version = 1,
   account = "",
   clientBuild = "",
+  guildMember = false,
+  guildName = "",
+  nonMemberNotified = false,
   firstRunComplete = false,
   settings = {
     shareEnabled = false,
@@ -13,6 +16,11 @@ local DEFAULTS = {
     lastRosterSnapshot = 0,
     openForDungeons = false,
     openOnAnyAlt = true,
+    popupSoundEnabled = true,
+    popupHoldInCombat = true,
+    popupHoldInInstances = true,
+    snoozeMinutes = 30,
+    minimapButton = true,
   },
   characters = {},
   rosterSnapshot = nil,
@@ -44,6 +52,12 @@ function BE:InitDB()
   if not BladesEdgeDB.relay then BladesEdgeDB.relay = CopyTable(DEFAULTS.relay) end
   if not BladesEdgeDB.settings then BladesEdgeDB.settings = CopyTable(DEFAULTS.settings) end
   if not BladesEdgeDB.characters then BladesEdgeDB.characters = {} end
+  if not BladesEdgeDB.lfg then BladesEdgeDB.lfg = CopyTable(DEFAULTS.lfg) end
+  for k, v in pairs(DEFAULTS.settings) do
+    if BladesEdgeDB.settings[k] == nil then
+      BladesEdgeDB.settings[k] = v
+    end
+  end
   BladesEdgeDB.clientBuild = GetBuildInfo and GetBuildInfo() or BladesEdgeDB.clientBuild
 end
 
@@ -74,6 +88,14 @@ end
 
 function BE:IsShareEnabled()
   return BladesEdgeDB.settings.shareEnabled == true
+end
+
+function BE:IsActive()
+  return BE.Guild and BE.Guild.guildReady and BE.Guild.inBladesEdge
+end
+
+function BE:CanShare()
+  return self:IsActive() and self:IsShareEnabled()
 end
 
 function BE:IsOfficer()

@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { ADDON_ZIP_URL, COMPANION_ZIP_URL } from '@/lib/addon-downloads'
 import type { AddonOfficersSnapshot } from '@/lib/addon-officers-data'
 
 const ADDON_SAVEDVARS_HINT =
@@ -31,12 +32,15 @@ type TokenRow = {
   last_used_at: string | null
 }
 
+type AddonProfession = { name: string; skill: number }
+
 type AddonChar = {
   name: string
   class: string | null
   level: number | null
   account_key: string
   is_main: boolean
+  professions?: AddonProfession[]
   siteClaimed: boolean
 }
 
@@ -142,11 +146,11 @@ export function AddonIntakePanel({ initial }: { initial: AddonOfficersSnapshot }
       <div>
         <strong style={{ color: '#f0e6c8' }}>Downloads</strong>
         <p style={{ color: '#8a7a5a', fontSize: '0.9rem' }}>
-          <a href="/downloads/BladesEdge-Addon.zip" style={{ color: '#c9961a' }}>
+          <a href={ADDON_ZIP_URL} style={{ color: '#c9961a' }} rel="noopener noreferrer">
             Blades Edge addon (.zip)
           </a>
           {' · '}
-          <a href="/downloads/BladesEdge-Companion.zip" style={{ color: '#c9961a' }}>
+          <a href={COMPANION_ZIP_URL} style={{ color: '#c9961a' }} rel="noopener noreferrer">
             Windows companion uploader (.zip)
           </a>
         </p>
@@ -236,6 +240,7 @@ export function AddonIntakePanel({ initial }: { initial: AddonOfficersSnapshot }
                 <th>Name</th>
                 <th>Class</th>
                 <th>Lvl</th>
+                <th>Professions</th>
                 <th>Account</th>
                 <th>Site claim</th>
               </tr>
@@ -246,6 +251,11 @@ export function AddonIntakePanel({ initial }: { initial: AddonOfficersSnapshot }
                   <td>{c.name}{c.is_main ? ' ★' : ''}</td>
                   <td>{c.class ?? '—'}</td>
                   <td>{c.level ?? '—'}</td>
+                  <td style={{ color: '#8a7a5a' }}>
+                    {(c.professions ?? [])
+                      .map((p) => `${p.name} ${p.skill}`)
+                      .join(' · ') || '—'}
+                  </td>
                   <td style={{ color: '#8a7a5a' }}>{c.account_key}</td>
                   <td>{c.siteClaimed ? 'claimed' : 'unclaimed'}</td>
                 </tr>

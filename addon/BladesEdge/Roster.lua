@@ -9,7 +9,7 @@ end
 
 function M:MaybeSnapshot()
   local s = BE:Settings()
-  if not BE:IsShareEnabled() or not s.rosterSnapshotEnabled then return end
+  if not BE:CanShare() or not s.rosterSnapshotEnabled then return end
   if not IsInGuild() then return end
   local interval = s.rosterSnapshotDays or 2
   if daysSince(s.lastRosterSnapshot) < interval then return end
@@ -44,6 +44,8 @@ function M:Capture()
   end
   BladesEdgeDB.rosterSnapshot = {
     capturedAt = date("!%Y-%m-%dT%H:%M:%SZ"),
+    guildName = BE_GUILD_NAME,
+    bladesEdgeGuild = true,
     entries = entries,
   }
 end

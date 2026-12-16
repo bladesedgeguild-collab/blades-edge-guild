@@ -23,7 +23,7 @@ function BE:RegisterComms()
 end
 
 function BE:SendAddonMessage(msg)
-  if not IsInGuild() then return end
+  if not BE:IsActive() or not IsInGuild() then return end
   if C_ChatInfo and C_ChatInfo.SendAddonMessage then
     C_ChatInfo.SendAddonMessage(BE_ADDON_PREFIX, msg, "GUILD")
   else
@@ -59,6 +59,8 @@ end
 
 function BE:OnAddonMessage(prefix, message, channel, sender)
   if prefix ~= BE_ADDON_PREFIX or channel ~= "GUILD" then return end
+  if not BE:IsActive() then return end
+  if not BE.Guild:IsCurrentGuildMember(sender) then return end
   if message:sub(1, 2) == "C|" then
     local payload, from = assembleChunk(sender, message)
     if payload then

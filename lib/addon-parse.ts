@@ -29,6 +29,11 @@ function get(t: LuaTable, key: string): unknown {
   return undefined
 }
 
+export type ParsedAddonProfession = {
+  name: string
+  skill: number
+}
+
 export type ParsedAddonCharacter = {
   name: string
   class: string | null
@@ -37,6 +42,7 @@ export type ParsedAddonCharacter = {
   spec: string | null
   isMain: boolean
   hidden: boolean
+  professions: ParsedAddonProfession[]
 }
 
 export type ParsedRosterEntry = {
@@ -58,6 +64,28 @@ export type ParsedAddonReport = {
   relayLastSeen: Record<string, string>
 }
 
+function walkProfessions(raw: unknown): ParsedAddonProfession[] {
+  const t = asTable(raw)
+  if (!t) return []
+  const out: ParsedAddonProfession[] = []
+  const keys = [...t.keys()].filter((k): k is number => typeof k === 'number').sort((a, b) => a - b)
+  const iter = keys.length ? keys.map((k) => t.get(k)) : [...t.values()]
+  for (const item of iter) {
+    const row = asTable(item)
+    if (row) {
+      const name = str(get(row, 'name'))
+      const skill = num(get(row, 'skill')) ?? num(get(row, 'skill_level'))
+      if (name) out.push({ name, skill: skill ?? 0 })
+      continue
+    }
+    if (typeof item === 'string') {
+      const m = item.match(/^([^:]+):(\d+)$/)
+      if (m) out.push({ name: m[1], skill: Number(m[2]) })
+    }
+  }
+  return out
+}
+
 function walkCharacters(charsTable: LuaTable): ParsedAddonCharacter[] {
   const out: ParsedAddonCharacter[] = []
   for (const [k, raw] of charsTable) {
@@ -73,6 +101,7 @@ function walkCharacters(charsTable: LuaTable): ParsedAddonCharacter[] {
       spec: str(get(t, 'spec')) ?? null,
       isMain: bool(get(t, 'isMain')) ?? false,
       hidden: bool(get(t, 'hidden')) ?? false,
+      professions: walkProfessions(get(t, 'professions')),
     })
   }
   return out.sort((a, b) => a.name.localeCompare(b.name))
@@ -123,16 +152,30 @@ export function parseBladesEdgeSavedVariables(src: string): ParsedAddonReport {
 
   const wowClientBuild = str(get(root, 'clientBuild')) ?? null
 
+  const guildMember =
+    bool(get(root, 'guildMember')) ?? false
+  const guildName = str(get(root, 'guildName'))
+  const bladesEdgeOk = guildMember && guildName === 'Blades Edge'
+
   const charsTable = asTable(get(root, 'characters'))
-  const characters = charsTable ? walkCharacters(charsTable) : []
+  let characters = charsTable ? walkCharacters(charsTable) : []
 
   let rosterSnapshot: ParsedAddonReport['rosterSnapshot'] = null
   const rosterRoot = asTable(get(root, 'rosterSnapshot'))
-  if (rosterRoot) {
-    rosterSnapshot = {
-      capturedAt: str(get(rosterRoot, 'capturedAt')) ?? null,
-      entries: walkRoster(get(rosterRoot, 'entries')),
+  if (rosterRoot && bladesEdgeOk) {
+    const rosterGuild = str(get(rosterRoot, 'guildName'))
+    const rosterFlag = bool(get(rosterRoot, 'bladesEdgeGuild'))
+    if (rosterFlag !== false && (rosterGuild == null || rosterGuild === 'Blades Edge')) {
+      rosterSnapshot = {
+        capturedAt: str(get(rosterRoot, 'capturedAt')) ?? null,
+        entries: walkRoster(get(rosterRoot, 'entries')),
+      }
     }
+  }
+
+  if (!bladesEdgeOk) {
+    characters = []
+    rosterSnapshot = null
   }
 
   const relayLastSeen: Record<string, string> = {}

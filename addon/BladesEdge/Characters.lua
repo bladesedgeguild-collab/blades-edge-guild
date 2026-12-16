@@ -22,8 +22,11 @@ function M:RefreshCurrent()
   rec.race = raceFile
   rec.level = level
   rec.spec = detectSpec()
+  rec.professions = BE.Professions:CollectForUnit("player")
   rec.updatedAt = time()
-  BladesEdgeDB.relay.lastSeen[name] = date("!%Y-%m-%d")
+  if BE:CanShare() then
+    BladesEdgeDB.relay.lastSeen[name] = date("!%Y-%m-%d")
+  end
 end
 
 function M:ListForMatching()
