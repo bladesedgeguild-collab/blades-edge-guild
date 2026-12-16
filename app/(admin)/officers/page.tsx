@@ -4,6 +4,7 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { OfficersClient } from './OfficersClient'
 import { GuildInvitePanel } from './GuildInvitePanel'
+import { fetchAddonOfficersSnapshot } from '@/lib/addon-officers-data'
 import { isOfficerRole } from '@/lib/officer'
 
 export default async function OfficersPage() {
@@ -57,6 +58,8 @@ export default async function OfficersPage() {
     users: { display_name: string | null; discord_username: string | null } | null
   }
 
+  const addonSnapshot = await fetchAddonOfficersSnapshot(admin)
+
   const inviteRows = ((siteOnlyRaw ?? []) as unknown as SiteRow[]).map((row) => ({
     id: row.id,
     name: row.name,
@@ -70,7 +73,7 @@ export default async function OfficersPage() {
   return (
     <>
       <GuildInvitePanel rows={inviteRows} />
-      <OfficersClient />
+      <OfficersClient addonSnapshot={addonSnapshot} />
     </>
   )
 }
