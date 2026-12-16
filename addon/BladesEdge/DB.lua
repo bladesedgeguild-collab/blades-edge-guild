@@ -1,0 +1,84 @@
+BE = BE or {}
+local BE = BE
+
+local DEFAULTS = {
+  version = 1,
+  account = "",
+  clientBuild = "",
+  firstRunComplete = false,
+  settings = {
+    shareEnabled = false,
+    rosterSnapshotEnabled = true,
+    rosterSnapshotDays = 2,
+    lastRosterSnapshot = 0,
+    openForDungeons = false,
+    openOnAnyAlt = true,
+  },
+  characters = {},
+  rosterSnapshot = nil,
+  relay = {
+    claims = {},
+    roster = {},
+    lastSeen = {},
+    officerRoster = {},
+  },
+  lfg = {
+    snoozeUntil = {},
+    backups = {},
+  },
+}
+
+function BE:InitDB()
+  if type(BladesEdgeDB) ~= "table" then
+    BladesEdgeDB = {}
+  end
+  for k, v in pairs(DEFAULTS) do
+    if BladesEdgeDB[k] == nil then
+      if type(v) == "table" then
+        BladesEdgeDB[k] = CopyTable(v)
+      else
+        BladesEdgeDB[k] = v
+      end
+    end
+  end
+  if not BladesEdgeDB.relay then BladesEdgeDB.relay = CopyTable(DEFAULTS.relay) end
+  if not BladesEdgeDB.settings then BladesEdgeDB.settings = CopyTable(DEFAULTS.settings) end
+  if not BladesEdgeDB.characters then BladesEdgeDB.characters = {} end
+  BladesEdgeDB.clientBuild = GetBuildInfo and GetBuildInfo() or BladesEdgeDB.clientBuild
+end
+
+function BE:GetAccountKey()
+  if BladesEdgeDB.account and BladesEdgeDB.account ~= "" then
+    return BladesEdgeDB.account
+  end
+  local realm = GetRealmName and GetRealmName() or "Unknown"
+  return ("realm:%s"):format(realm)
+end
+
+function BE:SetAccountKey(key)
+  BladesEdgeDB.account = key
+end
+
+function BE:GetCharRecord(name)
+  name = name or UnitName("player")
+  if not name then return nil end
+  if not BladesEdgeDB.characters[name] then
+    BladesEdgeDB.characters[name] = { name = name }
+  end
+  return BladesEdgeDB.characters[name]
+end
+
+function BE:Settings()
+  return BladesEdgeDB.settings
+end
+
+function BE:IsShareEnabled()
+  return BladesEdgeDB.settings.shareEnabled == true
+end
+
+function BE:IsOfficer()
+  if not IsInGuild() then return false end
+  local _, _, rankIndex = GetGuildInfo("player")
+  -- Rank 0 = GM, 1–2 typically officers on small guilds.
+  return rankIndex ~= nil and rankIndex <= 2
+end

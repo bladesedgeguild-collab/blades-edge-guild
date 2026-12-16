@@ -1,8 +1,10 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { AddonIntakePanel } from './AddonIntakePanel'
 import { MemberManagement } from './MemberManagement'
 import { extractGuildMembers } from '@/lib/grm-parse'
+import type { AddonOfficersSnapshot } from '@/lib/addon-officers-data'
 
 type DiffNew = { status: 'NEW'; name: string; change: string }
 type DiffUpdated = { status: 'UPDATED'; dbName: string; uploadedName: string; change: string; dbId: string }
@@ -53,7 +55,7 @@ const cardStyle: React.CSSProperties = {
   padding: '1.5rem',
 }
 
-export function OfficersClient() {
+export function OfficersClient({ addonSnapshot }: { addonSnapshot: AddonOfficersSnapshot }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const folderCopiedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [step, setStep] = useState<Step>('upload')
@@ -530,6 +532,8 @@ export function OfficersClient() {
           </div>
         )}
       </section>
+
+      <AddonIntakePanel initial={addonSnapshot} />
 
       {/* ── MEMBER MANAGEMENT ── */}
       <section>

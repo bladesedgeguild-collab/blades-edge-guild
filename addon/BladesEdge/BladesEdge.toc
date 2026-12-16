@@ -1,0 +1,22 @@
+## Interface: 16001
+## Title: Blades Edge
+## Notes: Guild companion — LFG, alt groups, optional roster sharing for bladesedgeguild.com
+## Author: Blades Edge Guild
+## Version: 0.1.0-test
+## SavedVariables: BladesEdgeDB
+## IconTexture: Interface\AddOns\BladesEdge\Textures\crest.tga
+
+Constants.lua
+DungeonsData.lua
+LevelFit.lua
+DB.lua
+Comms.lua
+Characters.lua
+Relay.lua
+LFG.lua
+Popup.lua
+Roster.lua
+Officer.lua
+Settings.lua
+Minimap.lua
+Init.lua
