@@ -30,12 +30,6 @@ local function layoutReset(startY)
   layoutTail:SetPoint("TOPLEFT", content, "TOPLEFT", 0, startY)
 end
 
-local function layoutGap(extra)
-  extra = extra or PAD
-  layoutTail:ClearAllPoints()
-  layoutTail:SetPoint("TOPLEFT", layoutTail, "TOPLEFT", 0, -extra)
-end
-
 local function layoutAttach(widget, leftPad, gapBefore)
   leftPad = leftPad or LAYOUT_LEFT
   gapBefore = gapBefore or PAD
