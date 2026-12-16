@@ -132,28 +132,15 @@ function M:RefreshCharacterRows()
 end
 
 local function buildControls()
-  contentHeight = -88
-
-  local banner = content:CreateTexture(nil, "ARTWORK")
-  banner:SetTexture("Interface\\AddOns\\BladesEdge\\Textures\\banner.tga")
-  banner:SetHeight(64)
-  banner:SetPoint("TOPLEFT", 8, -8)
-  banner:SetPoint("TOPRIGHT", -8, -8)
-
-  local crest = content:CreateTexture(nil, "OVERLAY")
-  crest:SetTexture("Interface\\AddOns\\BladesEdge\\Textures\\crest_64.tga")
-  crest:SetSize(40, 40)
-  crest:SetPoint("TOPLEFT", 20, -16)
-
-  local title = content:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-  title:SetPoint("LEFT", crest, "RIGHT", 8, 0)
-  title:SetTextColor(BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3])
-  title:SetText("Blades Edge")
+  local _, headerContentTop = BE.UI:ApplyLogoHeader(content, 8, 8)
+  content.beContentTop = headerContentTop
 
   local sub = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
+  sub:SetPoint("TOPLEFT", 20, headerContentTop - 18)
   sub:SetTextColor(0.55, 0.48, 0.35)
   sub:SetText("Guild addon — LFG, alt awareness, officer sharing")
+
+  contentHeight = headerContentTop - 34
 
   addHeading("Sharing")
   addCheck(SHARE_LABEL, SHARE_TIP, function() return s().shareEnabled end, function(v)

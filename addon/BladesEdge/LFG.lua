@@ -24,29 +24,29 @@ function M:ShowPostDialog()
   if postFrame and postFrame:IsShown() then return end
 
   if not postFrame then
-    postFrame = BE.UI:CreateGuildFrame("BELFGLPost", 420, 280, "Blades Edge")
-    postFrame.beTitle:SetText("Post LFG")
+    postFrame = BE.UI:CreateGuildFrame("BELFGLPost", 420, 440)
+    BE.UI:CreateFrameHeading(postFrame, "Post LFG")
 
     postFrame.note = BE.UI:CreateBodyText(postFrame, 380)
-    postFrame.note:SetPoint("TOP", 0, -98)
+    postFrame.note:SetPoint("TOPLEFT", 20, postFrame.beContentTop - 22)
     postFrame.note:SetText("Announce a dungeon group to guild members running this addon.")
 
     postFrame.tank = CreateFrame("CheckButton", nil, postFrame, "UICheckButtonTemplate")
-    postFrame.tank:SetPoint("TOPLEFT", 24, -140)
+    postFrame.tank:SetPoint("TOPLEFT", postFrame.note, "BOTTOMLEFT", 4, -14)
     postFrame.tank:SetChecked(true)
     postFrame.tank.label = postFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     postFrame.tank.label:SetPoint("LEFT", postFrame.tank, "RIGHT", 4, 0)
     postFrame.tank.label:SetText("Need tank")
 
     postFrame.healer = CreateFrame("CheckButton", nil, postFrame, "UICheckButtonTemplate")
-    postFrame.healer:SetPoint("TOPLEFT", 24, -168)
+    postFrame.healer:SetPoint("TOPLEFT", postFrame.tank, "BOTTOMLEFT", 0, -8)
     postFrame.healer:SetChecked(true)
     postFrame.healer.label = postFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     postFrame.healer.label:SetPoint("LEFT", postFrame.healer, "RIGHT", 4, 0)
     postFrame.healer.label:SetText("Need healer")
 
     postFrame.dps = CreateFrame("CheckButton", nil, postFrame, "UICheckButtonTemplate")
-    postFrame.dps:SetPoint("TOPLEFT", 24, -196)
+    postFrame.dps:SetPoint("TOPLEFT", postFrame.healer, "BOTTOMLEFT", 0, -8)
     postFrame.dps:SetChecked(false)
     postFrame.dps.label = postFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     postFrame.dps.label:SetPoint("LEFT", postFrame.dps, "RIGHT", 4, 0)
