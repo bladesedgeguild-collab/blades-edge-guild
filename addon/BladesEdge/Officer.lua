@@ -6,7 +6,7 @@ local panel
 
 function M:TogglePanel()
   if not BE:IsOfficer() then
-    print("|cffc9961aBlades Edge|r — officer tools require guild officer rank.")
+    BE:Print("Officer tools require a guild officer rank.")
     return
   end
   if panel and panel:IsShown() then
@@ -19,25 +19,21 @@ end
 
 function M:BuildPanel()
   if panel then return end
-  panel = CreateFrame("Frame", "BEOfficerPanel", UIParent, "BasicFrameTemplateWithInset")
-  panel:SetSize(520, 420)
-  panel:SetPoint("CENTER")
-  panel.title = panel:CreateFontString(nil, "OVERLAY")
-  panel.title:SetFontObject("GameFontHighlight")
-  panel.title:SetPoint("TOP", 0, -5)
-  panel.title:SetText("Blades Edge — Officer View (addon data)")
+  panel = BE.UI:CreateGuildFrame("BEOfficerPanel", 540, 460, "Blades Edge")
+  panel.beTitle:SetText("Officer view (addon data)")
 
   local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", 12, -30)
-  scroll:SetPoint("BOTTOMRIGHT", -30, 12)
+  scroll:SetPoint("TOPLEFT", 14, -104)
+  scroll:SetPoint("BOTTOMRIGHT", -32, 14)
   local child = CreateFrame("Frame", nil, scroll)
-  child:SetSize(460, 800)
+  child:SetSize(480, 900)
   scroll:SetScrollChild(child)
 
   panel.text = child:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   panel.text:SetPoint("TOPLEFT", 0, 0)
-  panel.text:SetWidth(460)
+  panel.text:SetWidth(480)
   panel.text:SetJustifyH("LEFT")
+  panel.text:SetTextColor(unpack(BE_COLOR_INK))
 
   panel:SetScript("OnShow", function()
     panel.text:SetText(M:BuildText())
@@ -51,11 +47,26 @@ function M:BuildText()
   for name, info in pairs(BladesEdgeDB.relay.claims or {}) do
     local key = info.accountKey or "?"
     byAccount[key] = byAccount[key] or {}
-    table.insert(byAccount[key], name)
+    table.insert(byAccount[key], { name = name, info = info })
   end
-  for acct, names in pairs(byAccount) do
-    table.sort(names)
+  for acct, rows in pairs(byAccount) do
+    table.sort(rows, function(a, b) return a.name < b.name end)
+    local names = {}
+    for _, row in ipairs(rows) do
+      local prof = BE.Professions:FormatList(row.info.professions)
+      names[#names + 1] = ("%s (%s)"):format(row.name, prof)
+    end
     lines[#lines + 1] = ("  %s → %s"):format(acct, table.concat(names, ", "))
+  end
+  lines[#lines + 1] = ""
+  lines[#lines + 1] = "|cFFC9961AYour characters on this PC:|r"
+  for _, c in ipairs(BE.Characters:ListForMatching()) do
+    lines[#lines + 1] = ("  %s%s lvl %d — %s"):format(
+      c.name,
+      c.isMain and " (main)" or "",
+      c.level or 0,
+      BE.Professions:FormatList(c.professions)
+    )
   end
   lines[#lines + 1] = ""
   lines[#lines + 1] = "|cFFC9961ALast seen with addon:|r"

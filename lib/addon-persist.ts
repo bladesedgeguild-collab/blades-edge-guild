@@ -47,6 +47,7 @@ export async function persistAddonReport(
         spec: c.spec,
         is_main: c.isMain,
         hidden: c.hidden,
+        professions: c.professions,
         reported_by_addon: true,
         verified: false,
       })),

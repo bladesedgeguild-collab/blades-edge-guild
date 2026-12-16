@@ -26,7 +26,7 @@ export async function fetchAddonOfficersSnapshot(admin: SupabaseClient): Promise
     reportIds.length
       ? admin
           .from('addon_characters')
-          .select('report_id, account_key, name, class, race, level, is_main, hidden, verified')
+          .select('report_id, account_key, name, class, race, level, is_main, hidden, professions, verified')
           .in('report_id', reportIds)
           .order('name')
       : Promise.resolve({ data: [] }),

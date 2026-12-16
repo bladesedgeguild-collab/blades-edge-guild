@@ -2,138 +2,113 @@ BE = BE or {}
 BE.Settings = {}
 local M = BE.Settings
 
-local panel
+local firstRunFrame
+local membersOnlyFrame
+
+local OPT_IN_TEXT =
+  "Are you okay with the Blades Edge addon sharing your character names, levels, classes, and professions with Blades Edge guild officers?"
+
+function M:ShowMembersOnly()
+  if not BE.Guild.guildReady or BE.Guild.inBladesEdge then return end
+  if BladesEdgeDB.nonMemberNotified then return end
+  BladesEdgeDB.nonMemberNotified = true
+
+  if not membersOnlyFrame then
+    membersOnlyFrame = BE.UI:CreateGuildFrame("BEMembersOnly", 400, 200, "Blades Edge")
+    local body = BE.UI:CreateBodyText(membersOnlyFrame, 360)
+    body:SetPoint("TOP", 0, -96)
+    body:SetText(
+      "This addon is for members of the Blades Edge guild only. It will not send or store guild data while you are not in Blades Edge."
+    )
+    local ok = BE.UI:CreateGoldButton(membersOnlyFrame, "OK", 100)
+    ok:SetPoint("BOTTOM", 0, 18)
+    ok:SetScript("OnClick", function() membersOnlyFrame:Hide() end)
+  end
+  membersOnlyFrame:Show()
+end
 
 function M:ShowFirstRun()
+  if not BE.Guild.inBladesEdge then
+    self:ShowMembersOnly()
+    return
+  end
   if BladesEdgeDB.firstRunComplete then return end
-  StaticPopup_Show("BE_FIRST_RUN")
-end
 
-StaticPopupDialogs["BE_FIRST_RUN"] = {
-  text = "Share your characters with Blades Edge officers and the guild site? This sends alt names, class, and level only when you upload via the companion tool. Nothing leaves your PC except through that uploader.",
-  button1 = "Enable sharing",
-  button2 = "Not now",
-  button3 = "Open /be settings",
-  OnAccept = function()
-    BladesEdgeDB.settings.shareEnabled = true
-    BladesEdgeDB.firstRunComplete = true
-  end,
-  OnCancel = function()
-    BladesEdgeDB.settings.shareEnabled = false
-    BladesEdgeDB.firstRunComplete = true
-  end,
-  OnAlt = function()
-    BladesEdgeDB.firstRunComplete = true
-    BE.Settings:TogglePanel()
-  end,
-  timeout = 0,
-  whileDead = true,
-  hideOnEscape = true,
-  preferredIndex = 3,
-}
+  if not firstRunFrame then
+    firstRunFrame = BE.UI:CreateGuildFrame("BEFirstRun", 440, 240, "Blades Edge")
+    firstRunFrame.beTitle:SetText("Welcome")
+    local body = BE.UI:CreateBodyText(firstRunFrame, 400)
+    body:SetPoint("TOP", 0, -98)
+    body:SetText(OPT_IN_TEXT)
 
-function M:TogglePanel()
-  if panel and panel:IsShown() then
-    panel:Hide()
-    return
-  end
-  self:BuildPanel()
-  panel:Show()
-end
-
-function M:BuildPanel()
-  if panel then
-    panel:Show()
-    return
-  end
-  panel = CreateFrame("Frame", "BESettingsPanel", UIParent, "BasicFrameTemplateWithInset")
-  panel:SetSize(440, 360)
-  panel:SetPoint("CENTER")
-  panel.title = panel:CreateFontString(nil, "OVERLAY")
-  panel.title:SetFontObject("GameFontHighlight")
-  panel.title:SetPoint("TOP", 0, -5)
-  panel.title:SetText("Blades Edge — /be settings")
-
-  local y = -40
-  local function addCheck(label, getter, setter)
-    local cb = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-    cb:SetPoint("TOPLEFT", 16, y)
-    cb:SetChecked(getter())
-    cb:SetScript("OnClick", function(self)
-      setter(self:GetChecked())
+    local yes = BE.UI:CreateGoldButton(firstRunFrame, "Yes", 110)
+    yes:SetPoint("BOTTOMRIGHT", firstRunFrame, "BOTTOM", -8, 20)
+    yes:SetScript("OnClick", function()
+      BladesEdgeDB.settings.shareEnabled = true
+      BladesEdgeDB.firstRunComplete = true
+      firstRunFrame:Hide()
+      BE.Characters:RefreshCurrent()
+      BE.Relay:BroadcastClaims()
+      BE:Print("Sharing enabled. Change anytime under Options → AddOns → Blades Edge.")
     end)
-    local t = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    t:SetPoint("LEFT", cb, "RIGHT", 4, 0)
-    t:SetText(label)
-    y = y - 28
-    return cb
+
+    local no = BE.UI:CreateGoldButton(firstRunFrame, "No", 110)
+    no:SetPoint("BOTTOMLEFT", firstRunFrame, "BOTTOM", 8, 20)
+    no:SetScript("OnClick", function()
+      BladesEdgeDB.settings.shareEnabled = false
+      BladesEdgeDB.firstRunComplete = true
+      firstRunFrame:Hide()
+      BE:Print("Sharing left off. You can enable it under Options → AddOns → Blades Edge.")
+    end)
+
+    local opts = BE.UI:CreateGoldButton(firstRunFrame, "Settings", 110)
+    opts:SetPoint("BOTTOM", 0, 20)
+    opts:SetScript("OnClick", function()
+      BladesEdgeDB.firstRunComplete = true
+      firstRunFrame:Hide()
+      BE.Options:Open()
+    end)
   end
-
-  addCheck(
-    "Share my characters with officers and the guild site (companion upload)",
-    function() return BladesEdgeDB.settings.shareEnabled end,
-    function(v) BladesEdgeDB.settings.shareEnabled = v and true or false end
-  )
-  addCheck(
-    "Include light guild roster snapshots (at most every 2 days)",
-    function() return BladesEdgeDB.settings.rosterSnapshotEnabled end,
-    function(v) BladesEdgeDB.settings.rosterSnapshotEnabled = v and true or false end
-  )
-  addCheck(
-    "Open for dungeons (matches find you first)",
-    function() return BladesEdgeDB.settings.openForDungeons end,
-    function(v) BladesEdgeDB.settings.openForDungeons = v and true or false end
-  )
-  addCheck(
-    "Open for dungeons on any alt on this account",
-    function() return BladesEdgeDB.settings.openOnAnyAlt end,
-    function(v) BladesEdgeDB.settings.openOnAnyAlt = v and true or false end
-  )
-
-  local lfgBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-  lfgBtn:SetSize(160, 24)
-  lfgBtn:SetPoint("TOPLEFT", 16, y - 10)
-  lfgBtn:SetText("Post LFG…")
-  lfgBtn:SetScript("OnClick", function() M:ShowLfgDialog() end)
-
-  if BE:IsOfficer() then
-    local offBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    offBtn:SetSize(160, 24)
-    offBtn:SetPoint("LEFT", lfgBtn, "RIGHT", 8, 0)
-    offBtn:SetText("Officer view")
-    offBtn:SetScript("OnClick", function() BE.Officer:TogglePanel() end)
-  end
+  firstRunFrame:Show()
 end
 
-function M:ShowLfgDialog()
-  if not BE_DUNGEONS or #BE_DUNGEONS == 0 then return end
-  local d = BE_DUNGEONS[1]
-  for _, cand in ipairs(BE_DUNGEONS) do
-    if cand.availableNow and BE_LevelFit.isYourLevelDungeon(cand, UnitLevel("player") or 1) then
-      d = cand
-      break
-    end
-  end
-  BE.LFG:Post(d.id, { tank = 1, healer = 1, dps = 0 }, "Posted from /be panel")
+function M:PrintHelp()
+  BE:Print("Commands:")
+  BE:Print("  /be — open addon settings (Options → AddOns)")
+  BE:Print("  /be help — command list")
+  BE:Print("  /be lfg — post a dungeon LFG")
+  BE:Print("  /be chars — list your tracked characters")
+  BE:Print("  /be officer — officer panel (officers only)")
 end
 
 SLASH_BLADESEDGE1 = "/be"
 SlashCmdList["BLADESEDGE"] = function(msg)
   msg = (msg or ""):gsub("^%s+", ""):gsub("%s+$", ""):lower()
-  if msg == "officer" then
+  if msg == "" or msg == "settings" or msg == "config" then
+    BE.Options:Open()
+  elseif msg == "help" or msg == "?" then
+    M:PrintHelp()
+  elseif msg == "officer" then
     BE.Officer:TogglePanel()
   elseif msg == "lfg" then
-    M:ShowLfgDialog()
+    BE.LFG:ShowPostDialog()
   elseif msg == "chars" then
-    for _, c in ipairs(BE.Characters:ListForMatching()) do
-      print(("- %s%s lvl %d %s"):format(
+    local list = BE.Characters:ListForMatching()
+    if #list == 0 then
+      BE:Print("No characters tracked yet — log in on each alt while in Blades Edge.")
+      return
+    end
+    BE:Print("Characters on this PC:")
+    for _, c in ipairs(list) do
+      BE:Print(("  %s%s — lvl %d %s (%s)"):format(
         c.name,
-        c.isMain and " (main)" or "",
+        c.isMain and " [main]" or "",
         c.level or 0,
-        c.class or "?"
+        c.class or "?",
+        BE.Professions:FormatList(c.professions)
       ))
     end
   else
-    M:TogglePanel()
+    BE:Print('Unknown command. Try |cFFC9961A/be help|r.')
   end
 end

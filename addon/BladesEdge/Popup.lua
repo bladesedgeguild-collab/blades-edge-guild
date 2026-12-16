@@ -4,69 +4,47 @@ local M = BE.Popup
 
 local queue = {}
 local frame
+local snoozeBtn
 
 local function ensureFrame()
   if frame then return frame end
-  frame = CreateFrame("Frame", "BEBLFGPopup", UIParent, "BackdropTemplate")
-  frame:SetSize(360, 220)
-  frame:SetPoint("CENTER")
-  frame:SetBackdrop({
-    bgFile = "Interface\\Buttons\\WHITE8X8",
-    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-    tile = true,
-    tileSize = 16,
-    edgeSize = 16,
-    insets = { left = 4, right = 4, top = 4, bottom = 4 },
-  })
-  frame:SetBackdropColor(0.10, 0.07, 0.03, 0.95)
-  frame:SetBackdropBorderColor(0.79, 0.59, 0.10, 1)
-  frame:Hide()
+  frame = BE.UI:CreateGuildFrame("BEBLFGPopup", 400, 260, "Blades Edge LFG")
+  frame.beTitle:SetText("Dungeon match")
 
-  local crest = frame:CreateTexture(nil, "ARTWORK")
-  crest:SetTexture("Interface\\AddOns\\BladesEdge\\Textures\\crest.tga")
-  crest:SetSize(40, 40)
-  crest:SetPoint("TOPLEFT", 12, -10)
-
-  frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  frame.title:SetPoint("TOPLEFT", crest, "TOPRIGHT", 8, -4)
-  frame.title:SetTextColor(0.79, 0.59, 0.10)
-
-  frame.body = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  frame.body:SetPoint("TOPLEFT", 16, -58)
-  frame.body:SetWidth(328)
-  frame.body:SetJustifyH("LEFT")
+  frame.body = BE.UI:CreateBodyText(frame, 360)
+  frame.body:SetPoint("TOP", 0, -100)
 
   local function mkBtn(text, anchor, x, y, handler)
-    local b = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    b:SetSize(110, 22)
+    local b = BE.UI:CreateGoldButton(frame, text, 100)
     b:SetPoint(anchor, x, y)
-    b:SetText(text)
     b:SetScript("OnClick", handler)
     return b
   end
 
   frame.data = nil
 
-  mkBtn("Interested", "BOTTOMLEFT", 16, 14, function()
+  mkBtn("Interested", "BOTTOMLEFT", 18, 16, function()
     local d = frame.data
     if d then BE.LFG:SendInterest(d.id, d.matchChar.name, d.poster) end
     frame:Hide()
     M:ShowNext()
   end)
 
-  mkBtn("Snooze 30m", "BOTTOMLEFT", 132, 14, function()
+  snoozeBtn = mkBtn("Snooze", "BOTTOMLEFT", 130, 16, function()
     local name = UnitName("player")
-    if name then BladesEdgeDB.lfg.snoozeUntil[name] = time() + 30 * 60 end
+    local mins = BladesEdgeDB.settings.snoozeMinutes or 30
+    if name then BladesEdgeDB.lfg.snoozeUntil[name] = time() + mins * 60 end
+    BE:Print(("LFG popups snoozed for %d minutes."):format(mins))
     frame:Hide()
     M:ShowNext()
   end)
 
-  mkBtn("Decline", "BOTTOMLEFT", 248, 14, function()
+  mkBtn("Decline", "BOTTOMLEFT", 242, 16, function()
     frame:Hide()
     M:ShowNext()
   end)
 
-  mkBtn("Backup", "BOTTOMLEFT", 132, 42, function()
+  mkBtn("Backup", "BOTTOMLEFT", 130, 46, function()
     local d = frame.data
     if d then BE.LFG:SendBackup(d.id, d.matchChar.name) end
     frame:Hide()
@@ -77,6 +55,7 @@ local function ensureFrame()
 end
 
 function M:Show(payload)
+  if not BE:IsActive() then return end
   local f = ensureFrame()
   f.data = payload
   local needs = payload.needs
@@ -84,7 +63,6 @@ function M:Show(payload)
   if (needs.tank or 0) > 0 then needParts[#needParts + 1] = "tank" end
   if (needs.healer or 0) > 0 then needParts[#needParts + 1] = "healer" end
   if (needs.dps or 0) > 0 then needParts[#needParts + 1] = "dps" end
-  f.title:SetText("Blades Edge LFG")
   f.body:SetText(
     ("%s is looking for %s (needs %s).\n\nYour alt %s (lvl %d) fits as %s."):format(
       payload.poster,
@@ -95,6 +73,14 @@ function M:Show(payload)
       payload.role or "?"
     )
   )
+  if snoozeBtn then
+    local mins = BladesEdgeDB.settings.snoozeMinutes or 30
+    snoozeBtn:SetText(("Snooze %dm"):format(mins))
+  end
+  local st = BladesEdgeDB.settings
+  if st.popupSoundEnabled ~= false and PlaySound then
+    pcall(PlaySound, 567) -- UI tape measure / light tick
+  end
   f:Show()
 end
 
@@ -109,6 +95,7 @@ function M:ShowNext()
 end
 
 function M:OnUpdateTick()
+  if not BE:IsActive() then return end
   if BE.LFG:ShouldHoldPopup() then return end
   if #queue > 0 and (not frame or not frame:IsShown()) then
     self:ShowNext()

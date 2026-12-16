@@ -6,7 +6,7 @@ local lastForward = 0
 local FORWARD_INTERVAL = 30
 
 function M:NoteLocal()
-  if not BE:IsShareEnabled() then return end
+  if not BE:CanShare() then return end
   local name = UnitName("player")
   if name then
     BladesEdgeDB.relay.lastSeen[name] = date("!%Y-%m-%d")
@@ -14,7 +14,7 @@ function M:NoteLocal()
 end
 
 function M:BroadcastClaims()
-  if not BE:IsShareEnabled() or not IsInGuild() then return end
+  if not BE:CanShare() or not IsInGuild() then return end
   local chars = {}
   for _, rec in pairs(BladesEdgeDB.characters) do
     if type(rec) == "table" and rec.name and not rec.hidden then
@@ -23,6 +23,7 @@ function M:BroadcastClaims()
         rec.class or "",
         tostring(rec.level or 0),
         rec.isMain and "1" or "0",
+        BE.Professions:Encode(rec.professions),
       }, "\31")
     end
   end
@@ -31,18 +32,21 @@ function M:BroadcastClaims()
 end
 
 function M:OnMessage(rest, sender)
+  if not BE.Guild:IsCurrentGuildMember(sender) then return end
   local kind, body = rest:match("^([^|]+)|(.*)$")
   if kind == "CLAIM" then
     local accountKey, pack = body:match("^([^|]+)|(.*)$")
     if not accountKey then return end
     for entry in string.gmatch(pack, "[^\30]+") do
-      local name, classFile, level, isMain = entry:match("([^\31]+)\31([^\31]*)\31(%d+)\31([01])")
+      local name, classFile, level, isMain, profRaw =
+        entry:match("([^\31]+)\31([^\31]*)\31(%d+)\31([01])\31?(.*)")
       if name and name ~= UnitName("player") then
         BladesEdgeDB.relay.claims[name] = {
           accountKey = accountKey,
           class = classFile,
           level = tonumber(level),
           isMain = isMain == "1",
+          professions = BE.Professions:Decode(profRaw or ""),
           from = sender,
           at = time(),
         }
