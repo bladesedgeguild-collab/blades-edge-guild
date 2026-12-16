@@ -43,7 +43,7 @@ function U:ApplyLogoHeader(parent, insetX, insetTop)
 
   local logo = parent:CreateTexture(nil, "ARTWORK", nil, 1)
   logo:SetTexture(TEX .. h.file)
-  logo:SetTexCoord(h.u0, h.v0, h.u1, h.v1)
+  logo:SetTexCoord(h.u0, h.u1, h.v0, h.v1)
   logo:SetHeight(logoH)
   logo:SetPoint("TOPLEFT", parent, "TOPLEFT", insetX, -insetTop)
   logo:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -insetX, -insetTop)

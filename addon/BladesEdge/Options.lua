@@ -17,39 +17,60 @@ local SHARE_LABEL = "Share character data with guild officers"
 local SHARE_TIP =
   "Shares character names, levels, classes, and professions with Blades Edge officers through the in-game addon relay."
 
-local layoutTail
+local contentCursorY
+local charSection
+local lowerSection
+local lowerCursorY
+local placingInLower = false
 
 local function s()
   return BladesEdgeDB.settings
 end
 
-local function layoutReset(startY)
-  if layoutTail then layoutTail:Hide() end
-  layoutTail = CreateFrame("Frame", nil, content)
-  layoutTail:SetSize(1, 1)
-  layoutTail:SetPoint("TOPLEFT", content, "TOPLEFT", 0, startY)
+local function layoutParent()
+  return placingInLower and lowerSection or content
 end
 
-local function layoutAttach(widget, leftPad, gapBefore)
+local function attachWidget(widget, leftPad, gapBefore, minHeight)
   leftPad = leftPad or LAYOUT_LEFT
   gapBefore = gapBefore or PAD
-  widget:ClearAllPoints()
-  widget:SetPoint("TOPLEFT", layoutTail, "BOTTOMLEFT", leftPad, -gapBefore)
-  layoutTail:ClearAllPoints()
-  layoutTail:SetPoint("TOPLEFT", widget, "BOTTOMLEFT", -leftPad, 0)
+  minHeight = minHeight or 0
+  local parent = layoutParent()
+  local cy = placingInLower and lowerCursorY or contentCursorY
+  local blockH = widget:GetHeight()
+  if not blockH or blockH == 0 then
+    blockH = math.max(minHeight, 1)
+    widget:SetHeight(blockH)
+  else
+    blockH = math.max(minHeight, blockH)
+    widget:SetHeight(blockH)
+  end
+  widget:SetPoint("TOPLEFT", parent, "TOPLEFT", leftPad, cy - gapBefore)
+  local nextY = cy - gapBefore - blockH
+  if placingInLower then
+    lowerCursorY = nextY
+  else
+    contentCursorY = nextY
+  end
+end
+
+function M:UpdateContentHeight()
+  if not content then return end
+  local charTop = content.beCharSectionTopY or 0
+  local charH = charSection and charSection:GetHeight() or 0
+  local lowerH = lowerSection and math.max(0, -lowerCursorY) or 0
+  content:SetHeight(math.max(640, charTop + charH + SECTION_GAP + lowerH + 48))
+end
+
+local function updateContentWidth()
+  if not scroll or not content then return end
+  local w = scroll:GetWidth()
+  if w and w > 0 then
+    content:SetWidth(math.max(CONTENT_WIDTH + 32, w - 4))
+  end
 end
 
 local sliderSeq = 0
-
-local function layoutFinalize()
-  local top = content:GetTop()
-  local bottom = layoutTail:GetBottom()
-  if top and bottom then
-    content:SetHeight(math.max(640, top - bottom + 48))
-  else
-    content:SetHeight(800)
-  end
-end
 
 local function wireTooltip(widget, title, body)
   widget:SetScript("OnEnter", function()
@@ -62,19 +83,20 @@ local function wireTooltip(widget, title, body)
 end
 
 local function addHeading(text, firstSection)
-  local block = CreateFrame("Frame", nil, content)
+  local block = CreateFrame("Frame", nil, layoutParent())
   block:SetWidth(CONTENT_WIDTH)
   local t = block:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
   t:SetPoint("TOPLEFT", 0, 0)
   t:SetTextColor(BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3])
   t:SetText(text)
-  block:SetHeight(t:GetStringHeight() + 2)
-  layoutAttach(block, LAYOUT_LEFT, firstSection and 0 or SECTION_GAP)
+  local th = math.max(20, t:GetStringHeight())
+  block:SetHeight(th + 2)
+  attachWidget(block, LAYOUT_LEFT, firstSection and 0 or SECTION_GAP, 20)
 end
 
 local function addMutedLines(lines, width)
   width = width or CONTENT_WIDTH - 8
-  local block = CreateFrame("Frame", nil, content)
+  local block = CreateFrame("Frame", nil, layoutParent())
   block:SetWidth(width)
   local y = 0
   for _, line in ipairs(lines) do
@@ -84,10 +106,10 @@ local function addMutedLines(lines, width)
     t:SetTextColor(0.55, 0.48, 0.35)
     t:SetText(line)
     t:SetPoint("TOPLEFT", 0, y)
-    y = y - t:GetStringHeight() - 4
+    y = y - math.max(12, t:GetStringHeight()) - 4
   end
   block:SetHeight(math.max(12, math.abs(y)))
-  layoutAttach(block, LAYOUT_LEFT + 4, PAD)
+  attachWidget(block, LAYOUT_LEFT + 4, PAD, 12)
   return block
 end
 
@@ -101,7 +123,7 @@ local function hideSliderLowHigh(slider)
 end
 
 local function addCheck(label, tooltip, getter, setter, loud, disabled)
-  local block = CreateFrame("Frame", nil, content)
+  local block = CreateFrame("Frame", nil, layoutParent())
   block:SetWidth(CONTENT_WIDTH)
   local cb = CreateFrame("CheckButton", nil, block, "UICheckButtonTemplate")
   cb:SetPoint("TOPLEFT", 4, 0)
@@ -126,12 +148,12 @@ local function addCheck(label, tooltip, getter, setter, loud, disabled)
   block:SetHeight(math.max(28, cb:GetHeight()))
   wireTooltip(cb, label, tooltip)
   wireTooltip(t, label, tooltip)
-  layoutAttach(block, LAYOUT_LEFT, PAD)
+  attachWidget(block, LAYOUT_LEFT, PAD, 28)
   return cb
 end
 
 local function addSlider(label, tooltip, minV, maxV, step, getter, setter, disabled)
-  local block = CreateFrame("Frame", nil, content)
+  local block = CreateFrame("Frame", nil, layoutParent())
   block:SetWidth(CONTENT_WIDTH)
   local title = block:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
   title:SetPoint("TOPLEFT", 4, 0)
@@ -165,12 +187,12 @@ local function addSlider(label, tooltip, minV, maxV, step, getter, setter, disab
   end)
   block:SetHeight(52)
   wireTooltip(sl, label, tooltip)
-  layoutAttach(block, LAYOUT_LEFT, PAD)
+  attachWidget(block, LAYOUT_LEFT, PAD, 52)
 end
 
 local function addGoldButton(label, width, onClick, gapBefore)
-  local btn = BE.UI:CreateGoldButton(content, label, width)
-  layoutAttach(btn, LAYOUT_LEFT + 8, gapBefore or PAD)
+  local btn = BE.UI:CreateGoldButton(layoutParent(), label, width)
+  attachWidget(btn, LAYOUT_LEFT + 8, gapBefore or PAD, 26)
   btn:SetScript("OnClick", onClick)
   return btn
 end
@@ -192,15 +214,15 @@ local function allCharacters()
 end
 
 function M:RefreshCharacterRows()
-  if not content or not content.beCharListAnchor then return end
+  if not charSection then return end
   if content.beCharRows then
     for _, row in ipairs(content.beCharRows) do row:Hide() end
   end
   content.beCharRows = {}
-  layoutTail = content.beCharListAnchor
 
+  local y = 0
   for _, c in ipairs(allCharacters()) do
-    local row = CreateFrame("Frame", nil, content)
+    local row = CreateFrame("Frame", nil, charSection)
     row:SetWidth(CONTENT_WIDTH)
     local mark = c.hidden and " (hidden)" or (c.isMain and " (main)" or "")
     local profText = BE.Professions:FormatList(c.professions)
@@ -218,7 +240,7 @@ function M:RefreshCharacterRows()
       prof:SetJustifyH("LEFT")
       prof:SetTextColor(0.55, 0.48, 0.35)
       prof:SetText(profText)
-      row:SetHeight(title:GetStringHeight() + prof:GetStringHeight() + 6)
+      row:SetHeight(math.max(24, title:GetStringHeight() + prof:GetStringHeight() + 6))
     else
       title:SetText(("%s - lvl %d %s%s"):format(c.name, c.level or 0, c.class or "?", mark))
       row:SetHeight(math.max(24, title:GetStringHeight() + 4))
@@ -238,12 +260,13 @@ function M:RefreshCharacterRows()
       BE:Print(c.name .. (wasHidden and " shown for LFG." or " hidden from LFG."))
       M:RefreshCharacterRows()
     end)
-    layoutAttach(row, LAYOUT_LEFT + 4, 6)
+    row:SetPoint("TOPLEFT", charSection, "TOPLEFT", 0, y)
+    y = y - row:GetHeight() - 6
     content.beCharRows[#content.beCharRows + 1] = row
   end
 
-  content.beCharListEnd = layoutTail
-  layoutFinalize()
+  charSection:SetHeight(math.max(28, -y))
+  M:UpdateContentHeight()
 end
 
 local function buildOfficerSnapshotSection()
@@ -276,14 +299,16 @@ local function buildControls()
   local _, headerContentTop = BE.UI:ApplyLogoHeader(content, 8, 8)
   content.beContentTop = headerContentTop
 
-  layoutReset(headerContentTop - 22)
+  contentCursorY = headerContentTop - 22
 
   local sub = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  sub:SetPoint("TOPLEFT", layoutTail, "BOTTOMLEFT", LAYOUT_LEFT + 4, -6)
+  sub:SetWidth(CONTENT_WIDTH)
+  sub:SetJustifyH("LEFT")
   sub:SetTextColor(0.55, 0.48, 0.35)
   sub:SetText("Guild addon — LFG, alt awareness, officer sharing")
-  layoutTail:ClearAllPoints()
-  layoutTail:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", -(LAYOUT_LEFT + 4), 0)
+  local subH = math.max(12, sub:GetStringHeight())
+  sub:SetPoint("TOPLEFT", content, "TOPLEFT", LAYOUT_LEFT + 4, contentCursorY - 6)
+  contentCursorY = contentCursorY - 6 - subH
 
   addHeading("Sharing", true)
   addCheck(SHARE_LABEL, SHARE_TIP, function() return s().shareEnabled end, function(v)
@@ -348,9 +373,20 @@ local function buildControls()
   addMutedLines({
     "Mark your main and hide alts you do not want offered for dungeon matches.",
   })
-  content.beCharListAnchor = layoutTail
+
+  local charAnchorY = contentCursorY - PAD
+  content.beCharSectionTopY = math.abs(charAnchorY)
+  charSection = CreateFrame("Frame", nil, content)
+  charSection:SetWidth(CONTENT_WIDTH)
+  charSection:SetPoint("TOPLEFT", content, "TOPLEFT", LAYOUT_LEFT + 4, charAnchorY)
+  charSection:SetHeight(28)
   M:RefreshCharacterRows()
-  layoutTail = content.beCharListEnd or layoutTail
+
+  placingInLower = true
+  lowerSection = CreateFrame("Frame", nil, content)
+  lowerSection:SetWidth(CONTENT_WIDTH + 16)
+  lowerSection:SetPoint("TOPLEFT", charSection, "BOTTOMLEFT", -(LAYOUT_LEFT + 4), -SECTION_GAP)
+  lowerCursorY = 0
 
   addHeading("Interface")
   addCheck(
@@ -376,7 +412,8 @@ local function buildControls()
 
   buildOfficerSnapshotSection()
 
-  layoutFinalize()
+  lowerSection:SetHeight(math.max(1, -lowerCursorY + 8))
+  M:UpdateContentHeight()
 end
 
 function M:ConfirmReset()
@@ -432,6 +469,15 @@ function M:EnsurePanel()
   scroll:SetScrollChild(content)
 
   buildControls()
+  updateContentWidth()
+
+  panel:SetScript("OnShow", function()
+    updateContentWidth()
+    M:UpdateContentHeight()
+  end)
+  scroll:SetScript("OnSizeChanged", function()
+    updateContentWidth()
+  end)
 
   if Settings and Settings.RegisterCanvasLayoutCategory then
     category = Settings.RegisterCanvasLayoutCategory(panel, "Blades Edge")
@@ -447,6 +493,7 @@ end
 
 function M:Open()
   self:EnsurePanel()
+  updateContentWidth()
   if M.openMode == "settings" and Settings and Settings.OpenToCategory and category then
     Settings.OpenToCategory(category:GetID())
   elseif M.openMode == "interface" and InterfaceOptionsFrame_Show then
