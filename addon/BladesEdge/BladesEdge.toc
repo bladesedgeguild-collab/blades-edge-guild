@@ -2,7 +2,7 @@
 ## Title: Blades Edge
 ## Notes: Blades Edge guild — LFG, alt groups, and optional officer sharing for bladesedgeguild.com
 ## Author: Blades Edge Guild
-## Version: 0.2.1
+## Version: 0.3.0
 ## SavedVariables: BladesEdgeDB
 ## IconTexture: Interface\AddOns\BladesEdge\Textures\crest.tga
 
@@ -18,10 +18,10 @@ Comms.lua
 Characters.lua
 Relay.lua
 LFG.lua
+Hub.lua
 Popup.lua
 Roster.lua
 Officer.lua
 Options.lua
 Settings.lua
-Minimap.lua
 Init.lua

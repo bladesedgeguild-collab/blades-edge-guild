@@ -2,104 +2,174 @@ BE = BE or {}
 BE.LFG = {}
 local M = BE.LFG
 
-local openPosts = {}
+M.activePosts = {}
 
-local function decodeNeeds(s)
+local function encodeNeeds(s)
   local t, h, d = s:match("^(%d+),(%d+),(%d+)$")
   return { tank = tonumber(t) or 0, healer = tonumber(h) or 0, dps = tonumber(d) or 0 }
 end
 
-local function encodeNeeds(needs)
+local function encodeNeedsTable(needs)
   return ("%d,%d,%d"):format(needs.tank or 0, needs.healer or 0, needs.dps or 0)
 end
 
-local postFrame
-
-function M:ShowPostDialog()
-  if not BE:IsActive() then
-    BE:Print("LFG is for Blades Edge guild members only.")
-    return
+local function needsFromPosterRole(role)
+  local needs = { tank = 0, healer = 0, dps = 0 }
+  if role == "tank" then
+    needs.healer, needs.dps = 1, 1
+  elseif role == "healer" then
+    needs.tank, needs.dps = 1, 1
+  else
+    needs.tank, needs.healer = 1, 1
   end
-  if not BE_DUNGEONS or #BE_DUNGEONS == 0 then return end
-  if postFrame and postFrame:IsShown() then return end
-
-  if not postFrame then
-    postFrame = BE.UI:CreateGuildFrame("BELFGLPost", 420, 440)
-    BE.UI:CreateFrameHeading(postFrame, "Post LFG")
-
-    postFrame.note = BE.UI:CreateBodyText(postFrame, 380)
-    postFrame.note:SetPoint("TOPLEFT", 20, postFrame.beContentTop - 22)
-    postFrame.note:SetText("Announce a dungeon group to guild members running this addon.")
-
-    postFrame.tank = CreateFrame("CheckButton", nil, postFrame, "UICheckButtonTemplate")
-    postFrame.tank:SetPoint("TOPLEFT", postFrame.note, "BOTTOMLEFT", 4, -14)
-    postFrame.tank:SetChecked(true)
-    postFrame.tank.label = postFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    postFrame.tank.label:SetPoint("LEFT", postFrame.tank, "RIGHT", 4, 0)
-    postFrame.tank.label:SetText("Need tank")
-
-    postFrame.healer = CreateFrame("CheckButton", nil, postFrame, "UICheckButtonTemplate")
-    postFrame.healer:SetPoint("TOPLEFT", postFrame.tank, "BOTTOMLEFT", 0, -8)
-    postFrame.healer:SetChecked(true)
-    postFrame.healer.label = postFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    postFrame.healer.label:SetPoint("LEFT", postFrame.healer, "RIGHT", 4, 0)
-    postFrame.healer.label:SetText("Need healer")
-
-    postFrame.dps = CreateFrame("CheckButton", nil, postFrame, "UICheckButtonTemplate")
-    postFrame.dps:SetPoint("TOPLEFT", postFrame.healer, "BOTTOMLEFT", 0, -8)
-    postFrame.dps:SetChecked(false)
-    postFrame.dps.label = postFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    postFrame.dps.label:SetPoint("LEFT", postFrame.dps, "RIGHT", 4, 0)
-    postFrame.dps.label:SetText("Need DPS")
-
-    local postBtn = BE.UI:CreateGoldButton(postFrame, "Post", 120)
-    postBtn:SetPoint("BOTTOM", 0, 20)
-    postBtn:SetScript("OnClick", function()
-      local d = postFrame.dungeon
-      if not d then return end
-      local needs = {
-        tank = postFrame.tank:GetChecked() and 1 or 0,
-        healer = postFrame.healer:GetChecked() and 1 or 0,
-        dps = postFrame.dps:GetChecked() and 1 or 0,
-      }
-      M:Post(d.id, needs, "Posted from /be")
-      postFrame:Hide()
-    end)
-  end
-
-  local level = UnitLevel("player") or 1
-  local pick = BE_DUNGEONS[1]
-  for _, cand in ipairs(BE_DUNGEONS) do
-    if cand.availableNow and BE_LevelFit.isYourLevelDungeon(cand, level) then
-      pick = cand
-      break
-    end
-  end
-  postFrame.dungeon = pick
-  postFrame.note:SetText(("Post a group for |cFFC9961A%s|r (your level %d)."):format(pick.name, level))
-  postFrame:Show()
+  return needs
 end
 
-function M:Post(dungeonId, needs, note)
+local function esc(s)
+  return (s or ""):gsub("|", "/"):sub(1, 80)
+end
+
+local function playerClassFile()
+  local _, classFile = UnitClass("player")
+  return classFile or "?"
+end
+
+function M:GetPost(id)
+  return self.activePosts[id]
+end
+
+function M:ListActivePosts()
+  local list = {}
+  for _, p in pairs(self.activePosts) do
+    list[#list + 1] = p
+  end
+  table.sort(list, function(a, b)
+    if a.timing ~= b.timing then return a.timing == BE_TIMING_NOW end
+    return (a.postedAt or 0) > (b.postedAt or 0)
+  end)
+  return list
+end
+
+function M:StorePost(post)
+  post.postedAt = post.postedAt or time()
+  self.activePosts[post.id] = post
+  if BE.Hub and BE.Hub.Refresh then
+    BE.Hub:Refresh()
+  end
+end
+
+function M:RemovePost(id, silent)
+  local post = self.activePosts[id]
+  if not post then return end
+  self.activePosts[id] = nil
+  if BE.Hub and BE.Hub.Refresh then
+    BE.Hub:Refresh()
+  end
+  if not silent and post.isMine then
+    BE:SendTyped("LFG", ("CANCEL|%s|%s"):format(id, post.poster or ""))
+  end
+end
+
+function M:SortedDungeons()
+  local level = UnitLevel("player") or 1
+  local list = {}
+  for _, d in ipairs(BE_DUNGEONS or {}) do
+    if d.availableNow then list[#list + 1] = d end
+  end
+  table.sort(list, function(a, b)
+    local fa = BE_LevelFit.isYourLevelDungeon(a, level) and 1 or 0
+    local fb = BE_LevelFit.isYourLevelDungeon(b, level) and 1 or 0
+    if fa ~= fb then return fa > fb end
+    return (a.recMin or 0) < (b.recMin or 0)
+  end)
+  return list
+end
+
+function M:PostDungeon(dungeonId, role, timing, note)
   if not BE:IsActive() then return end
   local d = BE_DUNGEON_BY_ID[dungeonId]
   if not d or not d.availableNow then
     BE:Print("That dungeon is not available.")
     return
   end
+  role = role or "dps"
+  timing = timing or BE_TIMING_NOW
   local id = ("%s-%d"):format(UnitName("player") or "?", time())
   local poster = UnitName("player") or "?"
-  local msg = ("POST|%s|%s|%s|%s|%s|%s"):format(
+  local msg = ("POST|D|%s|%s|%s|%s|%s|%s|%s|%s"):format(
     id,
     dungeonId,
-    encodeNeeds(needs),
-    (note or ""):gsub("|", "/"):sub(1, 80),
+    role,
+    timing,
+    esc(note),
     poster,
-    tostring(UnitLevel("player") or 1)
+    tostring(UnitLevel("player") or 1),
+    playerClassFile()
   )
-  openPosts[id] = { poster = poster, dungeonId = dungeonId, needs = needs, note = note, backups = {} }
+  local post = {
+    id = id,
+    kind = "dungeon",
+    poster = poster,
+    posterLevel = UnitLevel("player") or 1,
+    class = playerClassFile(),
+    timing = timing,
+    dungeonId = dungeonId,
+    dungeon = d,
+    role = role,
+    note = note or "",
+    isMine = true,
+    sender = poster,
+  }
+  self:StorePost(post)
   BE:SendTyped("LFG", msg)
-  BE:Print("LFG posted to the guild addon channel.")
+  BE:Print("Posted to the guild — check Active Guild Posts in the Hub.")
+end
+
+function M:PostQuest(questMode, zone, questName, timing, note)
+  if not BE:IsActive() then return end
+  timing = timing or BE_TIMING_NOW
+  questMode = questMode or "casual"
+  zone = esc(zone)
+  questName = esc(questName)
+  local id = ("%s-%d"):format(UnitName("player") or "?", time())
+  local poster = UnitName("player") or "?"
+  local msg = ("POST|Q|%s|%s|%s|%s|%s|%s|%s|%s|%s"):format(
+    id,
+    questMode,
+    zone,
+    questName,
+    timing,
+    esc(note),
+    poster,
+    tostring(UnitLevel("player") or 1),
+    playerClassFile()
+  )
+  local post = {
+    id = id,
+    kind = "quest",
+    poster = poster,
+    posterLevel = UnitLevel("player") or 1,
+    class = playerClassFile(),
+    timing = timing,
+    questMode = questMode,
+    zone = zone,
+    questName = questName,
+    note = note or "",
+    isMine = true,
+    sender = poster,
+  }
+  self:StorePost(post)
+  BE:SendTyped("LFG", msg)
+  BE:Print("Quest group post sent to the guild.")
+end
+
+function M:CancelMine(id)
+  local post = self.activePosts[id]
+  if not post or not post.isMine then return end
+  BE:SendTyped("LFG", ("CANCEL|%s|%s"):format(id, post.poster or ""))
+  self.activePosts[id] = nil
+  if BE.Hub and BE.Hub.Refresh then BE.Hub:Refresh() end
+  BE:Print("Your group post was removed.")
 end
 
 function M:OnMessage(rest, sender)
@@ -107,12 +177,75 @@ function M:OnMessage(rest, sender)
   local kind, body = rest:match("^([^|]+)|(.*)$")
   if kind == "POST" then
     self:OnPost(body, sender)
+  elseif kind == "CANCEL" then
+    self:OnCancel(body, sender)
   elseif kind == "RESP" then
     self:OnResponse(body, sender)
   end
 end
 
 function M:OnPost(body, sender)
+  local sub, rest = body:match("^([^|]+)|(.*)$")
+  if sub == "D" then
+    self:OnPostDungeon(rest, sender)
+  elseif sub == "Q" then
+    self:OnPostQuest(rest, sender)
+  else
+    self:OnPostLegacy(body, sender)
+  end
+end
+
+function M:OnPostDungeon(body, sender)
+  local id, dungeonId, role, timing, note, poster, posterLevel, classFile = body:match(
+    "^([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]*)|([^|]+)|(%d+)|([^|]+)$"
+  )
+  if not id or poster == UnitName("player") then return end
+  local dungeon = BE_DUNGEON_BY_ID[dungeonId]
+  if not dungeon then return end
+  local post = {
+    id = id,
+    kind = "dungeon",
+    poster = poster,
+    posterLevel = tonumber(posterLevel) or 1,
+    class = classFile,
+    timing = timing or BE_TIMING_NOW,
+    dungeonId = dungeonId,
+    dungeon = dungeon,
+    role = role or "dps",
+    note = note or "",
+    isMine = false,
+    sender = sender,
+  }
+  self:StorePost(post)
+  local needs = needsFromPosterRole(post.role)
+  self:MaybeNotifyMatch(id, dungeon, needs, note, poster, sender, timing, "dungeon", post)
+end
+
+function M:OnPostQuest(body, sender)
+  local id, questMode, zone, questName, timing, note, poster, posterLevel, classFile = body:match(
+    "^([^|]+)|([^|]+)|([^|]+)|([^|]*)|([^|]+)|([^|]*)|([^|]+)|(%d+)|([^|]+)$"
+  )
+  if not id or poster == UnitName("player") then return end
+  local post = {
+    id = id,
+    kind = "quest",
+    poster = poster,
+    posterLevel = tonumber(posterLevel) or 1,
+    class = classFile,
+    timing = timing or BE_TIMING_NOW,
+    questMode = questMode,
+    zone = zone,
+    questName = questName,
+    note = note or "",
+    isMine = false,
+    sender = sender,
+  }
+  self:StorePost(post)
+  self:MaybeNotifyQuest(post, sender)
+end
+
+-- Legacy POST|id|dungeonId|needs|note|poster|level
+function M:OnPostLegacy(body, sender)
   local id, dungeonId, needsStr, note, poster, posterLevel = body:match(
     "^([^|]+)|([^|]+)|([^|]+)|([^|]*)|([^|]+)|(%d+)$"
   )
@@ -120,7 +253,17 @@ function M:OnPost(body, sender)
   local dungeon = BE_DUNGEON_BY_ID[dungeonId]
   if not dungeon then return end
   local needs = decodeNeeds(needsStr)
-  self:MaybeNotifyMatch(id, dungeon, needs, note, poster, sender)
+  self:MaybeNotifyMatch(id, dungeon, needs, note, poster, sender, BE_TIMING_NOW, "dungeon", nil)
+end
+
+function M:OnCancel(body, sender)
+  local id, poster = body:match("^([^|]+)|([^|]*)$")
+  if not id then return end
+  local post = self.activePosts[id]
+  if post and post.poster ~= UnitName("player") then
+    self.activePosts[id] = nil
+    if BE.Hub and BE.Hub.Refresh then BE.Hub:Refresh() end
+  end
 end
 
 function M:Snoozed()
@@ -136,12 +279,16 @@ function M:ShouldHoldPopup()
   return false
 end
 
-function M:MaybeNotifyMatch(id, dungeon, needs, note, poster, sender)
-  if self:Snoozed() then return end
-  local settings = BE:Settings()
-  if settings.openForDungeons then
-    -- prefer open players: still show popup for matching alts
+function M:DeliverPopup(payload)
+  if self:ShouldHoldPopup() then
+    BE.Popup:Queue(payload)
+  else
+    BE.Popup:Show(payload)
   end
+end
+
+function M:MaybeNotifyMatch(id, dungeon, needs, note, poster, sender, timing, kind, postRef)
+  if BE:PopupsPaused() or self:Snoozed() then return end
   local matchChar, role
   for _, char in ipairs(BE.Characters:ListForMatching()) do
     if char.name ~= poster then
@@ -156,6 +303,7 @@ function M:MaybeNotifyMatch(id, dungeon, needs, note, poster, sender)
 
   local payload = {
     id = id,
+    kind = kind or "dungeon",
     dungeon = dungeon,
     needs = needs,
     note = note,
@@ -163,29 +311,63 @@ function M:MaybeNotifyMatch(id, dungeon, needs, note, poster, sender)
     matchChar = matchChar,
     role = role,
     sender = sender,
+    timing = timing or BE_TIMING_NOW,
+    post = postRef,
   }
-  if self:ShouldHoldPopup() then
-    BE.Popup:Queue(payload)
-  else
-    BE.Popup:Show(payload)
+  self:DeliverPopup(payload)
+end
+
+function M:MaybeNotifyQuest(post, sender)
+  if BE:PopupsPaused() or self:Snoozed() then return end
+  local matchChar
+  for _, char in ipairs(BE.Characters:ListForMatching()) do
+    if char.name ~= post.poster then
+      matchChar = char
+      break
+    end
   end
+  if not matchChar then
+    matchChar = { name = UnitName("player") or "?", level = UnitLevel("player") or 1 }
+  end
+  local payload = {
+    id = post.id,
+    kind = "quest",
+    poster = post.poster,
+    matchChar = matchChar,
+    sender = sender,
+    timing = post.timing,
+    post = post,
+    zone = post.zone,
+    questName = post.questName,
+    questMode = post.questMode,
+    note = post.note,
+  }
+  self:DeliverPopup(payload)
 end
 
 function M:OnResponse(body, sender)
   local action, postId, charName = body:match("^([^|]+)|([^|]+)|([^|]*)$")
-  if action == "INTEREST" and openPosts[postId] then
-    BE:Print((charName or sender) .. " is interested in your group.")
-  elseif action == "BACKUP" and openPosts[postId] then
-    openPosts[postId].backups[charName or sender] = true
+  if action == "INTEREST" then
+    local post = self.activePosts[postId]
+    if post and post.isMine then
+      BE:Print((charName or sender) .. " is interested in your group post.")
+    end
+  elseif action == "BACKUP" then
     BE:Print("Backup noted: " .. (charName or sender))
   end
 end
 
-function M:SendInterest(postId, charName, poster)
+function M:SendInterest(postId, charName, poster, post)
   BE:SendTyped("LFG", ("RESP|INTEREST|%s|%s"):format(postId, charName))
   if poster then
+    local label = "dungeon"
+    if post and post.kind == "quest" then
+      label = post.questName ~= "" and post.questName or post.zone or "questing"
+    elseif post and post.dungeon then
+      label = post.dungeon.name
+    end
     SendChatMessage(
-      ("Hi — my alt %s fits your dungeon LFG. Interested!"):format(charName),
+      ("Hi — %s is interested in your %s post!"):format(charName, label),
       "WHISPER",
       nil,
       poster
@@ -193,6 +375,25 @@ function M:SendInterest(postId, charName, poster)
   end
 end
 
-function M:SendBackup(postId, charName)
-  BE:SendTyped("LFG", ("RESP|BACKUP|%s|%s"):format(postId, charName))
+function M:ShowPostDialog()
+  if BE.Hub and BE.Hub.Open then
+    BE.Hub:Open("dungeon")
+    return
+  end
+  BE:Print("Open the Blades Edge Hub with |cFFC9961A/be|r.")
+end
+
+function M:TimingLabel(timing)
+  return timing == BE_TIMING_SOON and "Looking Soon" or "Ready Now"
+end
+
+function M:FormatPostSummary(post)
+  local badge = ("[%s]"):format(self:TimingLabel(post.timing))
+  if post.kind == "quest" then
+    local mode = post.questMode == "elite" and "Elite/Rare" or "Casual"
+    local target = post.questName ~= "" and post.questName or mode
+    return badge, ("%s — %s (%s)"):format(post.poster, target, post.zone or "?")
+  end
+  local role = post.role and post.role:upper() or "DPS"
+  return badge, ("%s — %s [%s]"):format(post.poster, post.dungeon and post.dungeon.name or "?", role)
 end

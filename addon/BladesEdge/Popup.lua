@@ -5,17 +5,75 @@ local M = BE.Popup
 local queue = {}
 local frame
 local snoozeBtn
+local snoozeHint
+
+local function timingAccent(timing)
+  if timing == BE_TIMING_SOON then
+    return BE_COLOR_SOON, "Looking Soon"
+  end
+  return BE_COLOR_READY, "Ready Now"
+end
+
+function M:GetSoundKit()
+  local st = BladesEdgeDB.settings
+  local idx = st.popupSoundIndex or 1
+  local sounds = {}
+  for _, entry in ipairs(BE_POPUP_SOUNDS or {}) do
+    if entry.kit then sounds[#sounds + 1] = entry end
+  end
+  if #sounds == 0 then return nil end
+  if idx < 1 then idx = 1 end
+  if idx > #sounds then idx = #sounds end
+  return sounds[idx].kit
+end
+
+function M:PlayPopupSound()
+  local st = BladesEdgeDB.settings
+  if st.popupSoundEnabled == false or not PlaySound then return end
+  local kit = self:GetSoundKit()
+  if kit then pcall(PlaySound, kit) end
+end
+
+function M:PreviewSoundAt(index)
+  local sounds = {}
+  for _, entry in ipairs(BE_POPUP_SOUNDS or {}) do
+    if entry.kit then sounds[#sounds + 1] = entry end
+  end
+  if #sounds == 0 or not PlaySound then return end
+  if index < 1 then index = 1 end
+  if index > #sounds then index = #sounds end
+  pcall(PlaySound, sounds[index].kit)
+end
+
+function M:ListSounds()
+  local sounds = {}
+  for _, entry in ipairs(BE_POPUP_SOUNDS or {}) do
+    if entry.kit then sounds[#sounds + 1] = entry end
+  end
+  return sounds
+end
 
 local function ensureFrame()
   if frame then return frame end
-  frame = BE.UI:CreateGuildFrame("BEBLFGPopup", 400, 400)
-  BE.UI:CreateFrameHeading(frame, "Dungeon match")
+  frame = BE.UI:CreateGuildFrame("BEBLFGPopup", 420, 420)
+  frame.beAccent = frame:CreateTexture(nil, "BACKGROUND")
+  frame.beAccent:SetColorTexture(0.1, 1, 0.43, 0.12)
+  frame.beAccent:SetPoint("TOPLEFT", 8, frame.beContentTop + 4)
+  frame.beAccent:SetPoint("TOPRIGHT", -8, frame.beContentTop + 4)
+  frame.beAccent:SetHeight(64)
 
-  frame.body = BE.UI:CreateBodyText(frame, 360)
-  frame.body:SetPoint("TOPLEFT", 20, frame.beContentTop - 22)
+  frame.heading = BE.UI:CreateFrameHeading(frame, "Guild group")
+
+  frame.body = BE.UI:CreateBodyText(frame, 380)
+  frame.body:ClearAllPoints()
+  frame.body:SetPoint("TOPLEFT", 20, frame.beContentTop - 28)
+
+  frame.timingBadge = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  frame.timingBadge:SetPoint("TOPLEFT", frame.body, "BOTTOMLEFT", 0, -8)
+  frame.timingBadge:SetJustifyH("LEFT")
 
   local function mkBtn(text, anchor, x, y, handler)
-    local b = BE.UI:CreateGoldButton(frame, text, 100)
+    local b = BE.UI:CreateGoldButton(frame, text, 108)
     b:SetPoint(anchor, x, y)
     b:SetScript("OnClick", handler)
     return b
@@ -25,62 +83,92 @@ local function ensureFrame()
 
   mkBtn("Interested", "BOTTOMLEFT", 18, 16, function()
     local d = frame.data
-    if d then BE.LFG:SendInterest(d.id, d.matchChar.name, d.poster) end
+    if d then
+      BE.LFG:SendInterest(d.id, d.matchChar.name, d.poster, d.post or d)
+    end
     frame:Hide()
     M:ShowNext()
   end)
 
-  snoozeBtn = mkBtn("Snooze", "BOTTOMLEFT", 130, 16, function()
+  snoozeBtn = mkBtn("Snooze (30m)", "BOTTOMLEFT", 134, 16, function()
     local name = UnitName("player")
     local mins = BladesEdgeDB.settings.snoozeMinutes or 30
     if name then BladesEdgeDB.lfg.snoozeUntil[name] = time() + mins * 60 end
-    BE:Print(("LFG popups snoozed for %d minutes."):format(mins))
+    BE:Print(("Group popups snoozed for %d minutes."):format(mins))
     frame:Hide()
     M:ShowNext()
   end)
 
-  mkBtn("Decline", "BOTTOMLEFT", 242, 16, function()
+  mkBtn("Decline", "BOTTOMLEFT", 250, 16, function()
     frame:Hide()
     M:ShowNext()
   end)
 
-  mkBtn("Backup", "BOTTOMLEFT", 130, 46, function()
-    local d = frame.data
-    if d then BE.LFG:SendBackup(d.id, d.matchChar.name) end
-    frame:Hide()
-    M:ShowNext()
-  end)
+  snoozeHint = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  snoozeHint:SetPoint("TOPLEFT", snoozeBtn, "TOPRIGHT", 6, -2)
+  snoozeHint:SetWidth(120)
+  snoozeHint:SetJustifyH("LEFT")
+  snoozeHint:SetTextColor(0.5, 0.45, 0.32)
+  snoozeHint:SetText("Change snooze in\nOptions.")
 
   return frame
 end
 
 function M:Show(payload)
-  if not BE:IsActive() then return end
+  if not BE:IsActive() or BE:PopupsPaused() then return end
   local f = ensureFrame()
   f.data = payload
-  local needs = payload.needs
-  local needParts = {}
-  if (needs.tank or 0) > 0 then needParts[#needParts + 1] = "tank" end
-  if (needs.healer or 0) > 0 then needParts[#needParts + 1] = "healer" end
-  if (needs.dps or 0) > 0 then needParts[#needParts + 1] = "dps" end
-  f.body:SetText(
-    ("%s is looking for %s (needs %s).\n\nYour alt %s (lvl %d) fits as %s."):format(
-      payload.poster,
-      payload.dungeon.name,
-      table.concat(needParts, ", "),
-      payload.matchChar.name,
-      payload.matchChar.level or 0,
-      payload.role or "?"
-    )
-  )
+  local timing = payload.timing or BE_TIMING_NOW
+  local accent, timingName = timingAccent(timing)
+  f.beAccent:SetColorTexture(accent[1], accent[2], accent[3], 0.14)
+
+  local title = "Dungeon match"
+  local body
+  if payload.kind == "quest" or (payload.post and payload.post.kind == "quest") then
+    title = "Quest group"
+    local post = payload.post or payload
+    local target = (post.questName and post.questName ~= "") and post.questName or (post.zone or "questing")
+    if timing == BE_TIMING_SOON then
+      body = ("%s is looking to run %s soon in %s.\n\nLet them know if you're interested so you can coordinate a time."):format(
+        payload.poster,
+        target,
+        post.zone or "?"
+      )
+    else
+      body = ("%s is ready for %s in %s right now.\n\nInterested?"):format(payload.poster, target, post.zone or "?")
+    end
+  else
+    local dungeon = payload.dungeon
+    local dname = dungeon and dungeon.name or "a dungeon"
+    if timing == BE_TIMING_SOON then
+      body = ("%s is looking to run %s soon.\n\nLet them know if you're interested so you can coordinate a time."):format(
+        payload.poster,
+        dname
+      )
+    else
+      body = ("%s is ready to run %s right now.\n\nInterested?"):format(payload.poster, dname)
+    end
+    if payload.matchChar then
+      body = body
+        .. ("\n\nYour alt %s (lvl %d) fits as %s."):format(
+          payload.matchChar.name,
+          payload.matchChar.level or 0,
+          payload.role or "?"
+        )
+    end
+  end
+
+  f.heading:SetText(title)
+  f.body:SetText(body)
+  f.timingBadge:SetTextColor(accent[1], accent[2], accent[3])
+  f.timingBadge:SetText(("[%s]"):format(timingName))
+
   if snoozeBtn then
     local mins = BladesEdgeDB.settings.snoozeMinutes or 30
-    snoozeBtn:SetText(("Snooze %dm"):format(mins))
+    snoozeBtn:SetText(("Snooze (%dm)"):format(mins))
   end
-  local st = BladesEdgeDB.settings
-  if st.popupSoundEnabled ~= false and PlaySound then
-    pcall(PlaySound, 567) -- UI tape measure / light tick
-  end
+
+  self:PlayPopupSound()
   f:Show()
 end
 
@@ -95,7 +183,7 @@ function M:ShowNext()
 end
 
 function M:OnUpdateTick()
-  if not BE:IsActive() then return end
+  if not BE:IsActive() or BE:PopupsPaused() then return end
   if BE.LFG:ShouldHoldPopup() then return end
   if #queue > 0 and (not frame or not frame:IsShown()) then
     self:ShowNext()

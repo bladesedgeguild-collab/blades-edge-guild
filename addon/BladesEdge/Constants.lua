@@ -19,3 +19,18 @@ BE_HEADER_LOGO = {
 }
 
 BE_CHUNK_SIZE = 200
+
+BE_TIMING_NOW = "now"
+BE_TIMING_SOON = "soon"
+BE_COLOR_READY = { 0.10, 1.0, 0.43 }
+BE_COLOR_SOON = { 0.45, 0.78, 1.0 }
+
+BE_POPUP_SOUNDS = {
+  { key = "ready", label = "Ready Check", kit = SOUNDKIT and SOUNDKIT.READY_CHECK },
+  { key = "tell", label = "Tell Message", kit = SOUNDKIT and SOUNDKIT.TELL_MESSAGE },
+  { key = "ping", label = "Map Ping", kit = SOUNDKIT and SOUNDKIT.MAP_PING },
+  { key = "quest", label = "Quest Complete", kit = SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_COMPLETE },
+  { key = "level", label = "Level Up", kit = SOUNDKIT and SOUNDKIT.LEVELUP },
+  { key = "alarm", label = "Alarm Clock", kit = SOUNDKIT and SOUNDKIT.ALARM_CLOCK_WARNING_3 },
+  { key = "raid", label = "Raid Warning", kit = SOUNDKIT and SOUNDKIT.RAID_WARNING },
+}
