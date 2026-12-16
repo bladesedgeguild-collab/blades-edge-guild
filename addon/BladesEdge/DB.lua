@@ -14,13 +14,13 @@ local DEFAULTS = {
     rosterSnapshotEnabled = true,
     rosterSnapshotDays = 2,
     lastRosterSnapshot = 0,
-    openForDungeons = false,
+    pausePopups = false,
     openOnAnyAlt = true,
     popupSoundEnabled = true,
+    popupSoundIndex = 1,
     popupHoldInCombat = true,
     popupHoldInInstances = true,
     snoozeMinutes = 30,
-    minimapButton = true,
   },
   characters = {},
   rosterSnapshot = nil,
@@ -58,7 +58,17 @@ function BE:InitDB()
       BladesEdgeDB.settings[k] = v
     end
   end
+  if BladesEdgeDB.settings.pausePopups == nil then
+    BladesEdgeDB.settings.pausePopups = false
+  end
+  if BladesEdgeDB.settings.popupSoundIndex == nil then
+    BladesEdgeDB.settings.popupSoundIndex = 1
+  end
   BladesEdgeDB.clientBuild = GetBuildInfo and GetBuildInfo() or BladesEdgeDB.clientBuild
+end
+
+function BE:PopupsPaused()
+  return BladesEdgeDB.settings.pausePopups == true
 end
 
 function BE:GetAccountKey()

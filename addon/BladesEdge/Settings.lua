@@ -75,9 +75,10 @@ end
 
 function M:PrintHelp()
   BE:Print("Commands:")
-  BE:Print("  /be — open addon settings (Options → AddOns)")
+  BE:Print("  /be — Blades Edge Hub (group finder & posts)")
+  BE:Print("  /be options — Options → AddOns → Blades Edge")
   BE:Print("  /be help — command list")
-  BE:Print("  /be lfg — post a dungeon LFG")
+  BE:Print("  /be lfg — dungeon group finder in the Hub")
   BE:Print("  /be chars — list your tracked characters")
   BE:Print("  /be prof — print professions on this character")
   BE:Print("  /be officer — officer panel (officers only)")
@@ -86,14 +87,16 @@ end
 SLASH_BLADESEDGE1 = "/be"
 SlashCmdList["BLADESEDGE"] = function(msg)
   msg = (msg or ""):gsub("^%s+", ""):gsub("%s+$", ""):lower()
-  if msg == "" or msg == "settings" or msg == "config" then
+  if msg == "" or msg == "hub" then
+    BE.Hub:Open("home")
+  elseif msg == "settings" or msg == "config" or msg == "options" then
     BE.Options:Open()
   elseif msg == "help" or msg == "?" then
     M:PrintHelp()
   elseif msg == "officer" then
     BE.Officer:TogglePanel()
   elseif msg == "lfg" then
-    BE.LFG:ShowPostDialog()
+    BE.Hub:Open("dungeon")
   elseif msg == "prof" or msg == "profs" or msg == "professions" then
     BE.Professions:PrintForPlayer()
   elseif msg == "chars" then

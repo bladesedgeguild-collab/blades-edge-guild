@@ -24,7 +24,6 @@ BE.On("ADDON_LOADED", function(_, name)
   if name ~= "BladesEdge" then return end
   BE:InitDB()
   BE:RegisterComms()
-  BE.Minimap:Init()
   C_Timer.After(0, function()
     BE.Options:EnsurePanel()
   end)

@@ -322,14 +322,17 @@ local function buildControls()
     "Sharing happens automatically between addon users in game; no companion app needed.",
   })
 
-  addHeading("Dungeon LFG")
+  addHeading("Dungeon & quest popups")
   addCheck(
-    "Open for dungeons",
-    "Guildies running this addon can match your alts to their dungeon posts.",
-    function() return s().openForDungeons end,
-    function(v) s().openForDungeons = v and true or false end,
+    "Pause dungeon & quest popups",
+    "Turn this on if you want a break from group popups for a bit.",
+    function() return s().pausePopups == true end,
+    function(v) s().pausePopups = v and true or false end,
     true
   )
+  addMutedLines({
+    "Turn this on if you want a break from group popups for a bit. If you never want guild group popups, you can simply disable or uninstall the addon.",
+  })
   addCheck(
     "Match on any alt on this account",
     "Any alt on this WoW account may be offered for dungeon matches.",
@@ -337,26 +340,68 @@ local function buildControls()
     function(v) s().openOnAnyAlt = v and true or false end,
     false
   )
-  addGoldButton("Post LFG…", 130, function() BE.LFG:ShowPostDialog() end)
-
-  addHeading("LFG popup")
   addCheck(
     "Play sound on match popup",
-    "Plays a short interface sound when a dungeon match popup appears.",
+    "Plays a short interface sound when a group match popup appears.",
     function() return s().popupSoundEnabled ~= false end,
     function(v) s().popupSoundEnabled = v and true or false end,
     false
   )
+
+  do
+    local block = CreateFrame("Frame", nil, layoutParent())
+    block:SetWidth(CONTENT_WIDTH)
+    local title = block:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    title:SetPoint("TOPLEFT", 4, 0)
+    title:SetTextColor(unpack(BE_COLOR_INK))
+    title:SetText("Popup sound")
+    local sounds = BE.Popup:ListSounds()
+    local label = block:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    label:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
+    label:SetWidth(220)
+    label:SetJustifyH("LEFT")
+    label:SetTextColor(0.6, 0.55, 0.4)
+    local function refreshLabel()
+      local idx = s().popupSoundIndex or 1
+      if idx < 1 then idx = 1 end
+      if idx > #sounds then idx = #sounds end
+      label:SetText(sounds[idx] and sounds[idx].label or "Default")
+    end
+    refreshLabel()
+    local prev = BE.UI:CreateGoldButton(block, "<", 28)
+    prev:SetPoint("TOPLEFT", label, "TOPRIGHT", 8, 4)
+    prev:SetScript("OnClick", function()
+      local idx = (s().popupSoundIndex or 1) - 1
+      if idx < 1 then idx = #sounds end
+      s().popupSoundIndex = idx
+      refreshLabel()
+    end)
+    local nextBtn = BE.UI:CreateGoldButton(block, ">", 28)
+    nextBtn:SetPoint("LEFT", prev, "RIGHT", 4, 0)
+    nextBtn:SetScript("OnClick", function()
+      local idx = (s().popupSoundIndex or 1) + 1
+      if idx > #sounds then idx = 1 end
+      s().popupSoundIndex = idx
+      refreshLabel()
+    end)
+    local playBtn = BE.UI:CreateGoldButton(block, "Play", 56)
+    playBtn:SetPoint("LEFT", nextBtn, "RIGHT", 8, 0)
+    playBtn:SetScript("OnClick", function()
+      BE.Popup:PreviewSoundAt(s().popupSoundIndex or 1)
+    end)
+    block:SetHeight(52)
+    attachWidget(block, LAYOUT_LEFT, PAD, 52)
+  end
   addCheck(
     "Hold popups during combat",
-    "Queue dungeon match popups until you leave combat.",
+    "Queue group match popups until you leave combat.",
     function() return s().popupHoldInCombat ~= false end,
     function(v) s().popupHoldInCombat = v and true or false end,
     false
   )
   addCheck(
     "Hold popups in instances",
-    "Queue dungeon match popups while inside an instance.",
+    "Queue group match popups while inside an instance.",
     function() return s().popupHoldInInstances ~= false end,
     function(v) s().popupHoldInInstances = v and true or false end,
     false
@@ -372,7 +417,30 @@ local function buildControls()
   addHeading("My characters")
   addMutedLines({
     "Mark your main and hide alts you do not want offered for dungeon matches.",
+    "To pull alts from another WoW account, whisper-sync while both characters are online with this addon.",
   })
+
+  do
+    local block = CreateFrame("Frame", nil, layoutParent())
+    block:SetWidth(CONTENT_WIDTH)
+    local title = block:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    title:SetPoint("TOPLEFT", 4, 0)
+    title:SetTextColor(unpack(BE_COLOR_INK))
+    title:SetText("Sync another account")
+    local edit = CreateFrame("EditBox", nil, block, "InputBoxTemplate")
+    edit:SetSize(200, 24)
+    edit:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
+    edit:SetMaxLetters(24)
+    if block.beSyncEdit then block.beSyncEdit = edit end
+    M.syncNameEdit = edit
+    local syncBtn = BE.UI:CreateGoldButton(block, "Sync Alts", 100)
+    syncBtn:SetPoint("LEFT", edit, "RIGHT", 10, 0)
+    syncBtn:SetScript("OnClick", function()
+      BE.Characters:RequestSyncFrom(edit:GetText())
+    end)
+    block:SetHeight(48)
+    attachWidget(block, LAYOUT_LEFT, PAD, 48)
+  end
 
   local charAnchorY = contentCursorY - PAD
   content.beCharSectionTopY = math.abs(charAnchorY)
@@ -389,16 +457,7 @@ local function buildControls()
   lowerCursorY = 0
 
   addHeading("Interface")
-  addCheck(
-    "Show minimap button",
-    "Show or hide the Blades Edge crest button near the minimap.",
-    function() return s().minimapButton ~= false end,
-    function(v)
-      s().minimapButton = v and true or false
-      BE.Minimap:ApplyVisibility()
-    end,
-    true
-  )
+  addGoldButton("Open Blades Edge Hub", 170, function() BE.Hub:Open("home") end, PAD)
 
   if BE:IsOfficer() then
     addHeading("Officers")
