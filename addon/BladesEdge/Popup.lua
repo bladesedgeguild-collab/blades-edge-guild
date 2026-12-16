@@ -8,11 +8,11 @@ local snoozeBtn
 
 local function ensureFrame()
   if frame then return frame end
-  frame = BE.UI:CreateGuildFrame("BEBLFGPopup", 400, 260, "Blades Edge LFG")
-  frame.beTitle:SetText("Dungeon match")
+  frame = BE.UI:CreateGuildFrame("BEBLFGPopup", 400, 400)
+  BE.UI:CreateFrameHeading(frame, "Dungeon match")
 
   frame.body = BE.UI:CreateBodyText(frame, 360)
-  frame.body:SetPoint("TOP", 0, -100)
+  frame.body:SetPoint("TOPLEFT", 20, frame.beContentTop - 22)
 
   local function mkBtn(text, anchor, x, y, handler)
     local b = BE.UI:CreateGoldButton(frame, text, 100)

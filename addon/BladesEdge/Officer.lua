@@ -19,11 +19,11 @@ end
 
 function M:BuildPanel()
   if panel then return end
-  panel = BE.UI:CreateGuildFrame("BEOfficerPanel", 540, 460, "Blades Edge")
-  panel.beTitle:SetText("Officer view (addon data)")
+  panel = BE.UI:CreateGuildFrame("BEOfficerPanel", 540, 520)
+  BE.UI:CreateFrameHeading(panel, "Officer view (addon data)")
 
   local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", 14, -104)
+  scroll:SetPoint("TOPLEFT", 14, panel.beContentTop - 6)
   scroll:SetPoint("BOTTOMRIGHT", -32, 14)
   local child = CreateFrame("Frame", nil, scroll)
   child:SetSize(480, 900)

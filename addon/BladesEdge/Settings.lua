@@ -10,13 +10,14 @@ local OPT_IN_TEXT =
 
 function M:ShowMembersOnly()
   if not BE.Guild.guildReady or BE.Guild.inBladesEdge then return end
-  if BladesEdgeDB.nonMemberNotified then return end
-  BladesEdgeDB.nonMemberNotified = true
+  local rec = BE:GetCharRecord()
+  if rec.nonMemberNotified then return end
+  rec.nonMemberNotified = true
 
   if not membersOnlyFrame then
-    membersOnlyFrame = BE.UI:CreateGuildFrame("BEMembersOnly", 400, 200, "Blades Edge")
-    local body = BE.UI:CreateBodyText(membersOnlyFrame, 360)
-    body:SetPoint("TOP", 0, -96)
+    membersOnlyFrame = BE.UI:CreateGuildFrame("BEMembersOnly", 420, 360)
+    local body = BE.UI:CreateBodyText(membersOnlyFrame, 380)
+    body:SetPoint("TOPLEFT", 20, membersOnlyFrame.beContentTop - 8)
     body:SetText(
       "This addon is for members of the Blades Edge guild only. It will not send or store guild data while you are not in Blades Edge."
     )
@@ -35,10 +36,10 @@ function M:ShowFirstRun()
   if BladesEdgeDB.firstRunComplete then return end
 
   if not firstRunFrame then
-    firstRunFrame = BE.UI:CreateGuildFrame("BEFirstRun", 440, 240, "Blades Edge")
-    firstRunFrame.beTitle:SetText("Welcome")
+    firstRunFrame = BE.UI:CreateGuildFrame("BEFirstRun", 440, 480)
+    BE.UI:CreateFrameHeading(firstRunFrame, "Welcome")
     local body = BE.UI:CreateBodyText(firstRunFrame, 400)
-    body:SetPoint("TOP", 0, -98)
+    body:SetPoint("TOPLEFT", 20, firstRunFrame.beContentTop - 24)
     body:SetText(OPT_IN_TEXT)
 
     local yes = BE.UI:CreateGoldButton(firstRunFrame, "Yes", 110)

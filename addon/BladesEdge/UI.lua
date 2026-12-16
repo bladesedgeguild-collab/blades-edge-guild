@@ -9,6 +9,10 @@ local GOLD = BE_COLOR_GOLD
 local INK = BE_COLOR_INK
 local MUTED = { 0.54, 0.48, 0.35 }
 
+local HEADER_INSET_X = 8
+local HEADER_INSET_TOP = 8
+local HEADER_PAD_BELOW = 10
+
 local BACKDROP = {
   bgFile = "Interface\\Buttons\\WHITE8X8",
   edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -18,52 +22,67 @@ local BACKDROP = {
   insets = { left = 5, right = 5, top = 5, bottom = 5 },
 }
 
+local function logoPixelAspect()
+  local h = BE_HEADER_LOGO
+  local cw = (h.u1 - h.u0) * h.canvasW
+  local ch = (h.v1 - h.v0) * h.canvasH
+  return cw / ch
+end
+
+function U:LogoHeaderHeight(frameWidth, insetX)
+  insetX = insetX or HEADER_INSET_X
+  local innerW = frameWidth - insetX * 2
+  return innerW / logoPixelAspect()
+end
+
+function U:ApplyLogoHeader(parent, insetX, insetTop)
+  insetX = insetX or HEADER_INSET_X
+  insetTop = insetTop or HEADER_INSET_TOP
+  local h = BE_HEADER_LOGO
+  local logoH = self:LogoHeaderHeight(parent:GetWidth(), insetX)
+
+  local logo = parent:CreateTexture(nil, "ARTWORK", nil, 1)
+  logo:SetTexture(TEX .. h.file)
+  logo:SetTexCoord(h.u0, h.v0, h.u1, h.v1)
+  logo:SetHeight(logoH)
+  logo:SetPoint("TOPLEFT", parent, "TOPLEFT", insetX, -insetTop)
+  logo:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -insetX, -insetTop)
+
+  local contentTop = -(insetTop + logoH + HEADER_PAD_BELOW)
+  return logo, contentTop
+end
+
 function U:ApplyPanelBackdrop(frame)
   frame:SetBackdrop(BACKDROP)
   frame:SetBackdropColor(unpack(BG))
   frame:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 1)
 end
 
-function U:CreateGuildFrame(name, width, height, titleText)
+function U:CreateGuildFrame(name, width, height)
   local f = CreateFrame("Frame", name, UIParent, "BackdropTemplate")
   f:SetSize(width, height)
   f:SetPoint("CENTER")
   f:SetFrameStrata("DIALOG")
   self:ApplyPanelBackdrop(f)
 
-  local banner = f:CreateTexture(nil, "ARTWORK", nil, 0)
-  banner:SetTexture(TEX .. "banner.tga")
-  banner:SetPoint("TOPLEFT", 8, -8)
-  banner:SetPoint("TOPRIGHT", -8, -8)
-  banner:SetHeight(72)
-  banner:SetTexCoord(0, 1, 0, 1)
-
-  local scene = f:CreateTexture(nil, "BACKGROUND", nil, -1)
-  scene:SetTexture(TEX .. "header_scene_512x128.tga")
-  scene:SetAlpha(0.22)
-  scene:SetPoint("TOPLEFT", 10, -78)
-  scene:SetPoint("TOPRIGHT", -10, -78)
-  scene:SetHeight(40)
-
-  local crest = f:CreateTexture(nil, "OVERLAY")
-  crest:SetTexture(TEX .. "crest_64.tga")
-  crest:SetSize(48, 48)
-  crest:SetPoint("TOPLEFT", 18, -18)
-
-  local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  title:SetPoint("TOPLEFT", crest, "TOPRIGHT", 8, -6)
-  title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-  title:SetText(titleText or "Blades Edge")
+  local _, contentTop = self:ApplyLogoHeader(f)
+  f.beContentTop = contentTop
 
   local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", -2, -2)
   close:SetScript("OnClick", function() f:Hide() end)
 
-  f.beTitle = title
-  f.beBanner = banner
-  f.beCrest = crest
   f:Hide()
   return f
+end
+
+function U:CreateFrameHeading(parent, text, yOffset)
+  yOffset = yOffset or 0
+  local t = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  t:SetPoint("TOP", parent, "TOP", 0, (parent.beContentTop or -100) + yOffset)
+  t:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+  t:SetText(text)
+  return t
 end
 
 function U:CreateBodyText(parent, width)
@@ -71,7 +90,7 @@ function U:CreateBodyText(parent, width)
   t:SetWidth(width)
   t:SetJustifyH("LEFT")
   t:SetTextColor(INK[1], INK[2], INK[3])
-  t:SetPoint("TOPLEFT", 20, -100)
+  t:SetPoint("TOPLEFT", 20, parent.beContentTop or -100)
   return t
 end
 
