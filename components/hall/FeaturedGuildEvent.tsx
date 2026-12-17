@@ -175,9 +175,6 @@ function EventBody({ event, signupCount }: { event: UpcomingEvent; signupCount?:
         >
           {event.scheduleLabel}
           {event.id === 'secret-santa' ? ' · 6 PM server time' : ''}
-          {event.id === 'secret-santa' && typeof signupCount === 'number'
-            ? ` · ${signupCount} signed up`
-            : ''}
         </p>
       </div>
       <h2
@@ -207,22 +204,63 @@ function EventBody({ event, signupCount }: { event: UpcomingEvent; signupCount?:
         </p>
       )}
       {event.href && (
-        <Link
-          href={event.href}
-          style={{
-            padding: '9px 22px',
-            backgroundColor: 'var(--be-gold)',
-            color: '#0d0b07',
-            borderRadius: 'var(--be-radius)',
-            fontFamily: 'var(--be-font-display)',
-            fontSize: '0.72rem',
-            letterSpacing: '0.08em',
-            textDecoration: 'none',
-            display: 'inline-block',
-          }}
-        >
-          Sign up / Details
-        </Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
+          <Link
+            href={event.href}
+            style={{
+              padding: '9px 22px',
+              backgroundColor: 'var(--be-gold)',
+              color: '#0d0b07',
+              borderRadius: 'var(--be-radius)',
+              fontFamily: 'var(--be-font-display)',
+              fontSize: '0.72rem',
+              letterSpacing: '0.08em',
+              textDecoration: 'none',
+              display: 'inline-block',
+            }}
+          >
+            Sign up / Details
+          </Link>
+          {event.id === 'secret-santa' && typeof signupCount === 'number' && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                borderLeft: '1px solid rgba(201,150,26,0.45)',
+                paddingLeft: 18,
+              }}
+              aria-label={`${signupCount} signed up so far`}
+            >
+              <span
+                style={{
+                  fontFamily: 'var(--be-font-display)',
+                  fontSize: '2.75rem',
+                  lineHeight: 1,
+                  fontWeight: 700,
+                  color: '#f5c84c',
+                  textShadow: '0 2px 16px rgba(232,184,56,0.35)',
+                }}
+              >
+                {signupCount}
+              </span>
+              <span
+                style={{
+                  fontFamily: 'var(--be-font-display)',
+                  fontSize: '0.8rem',
+                  letterSpacing: '0.14em',
+                  textTransform: 'uppercase',
+                  color: '#f0e6c8',
+                  lineHeight: 1.25,
+                }}
+              >
+                Signed up
+                <br />
+                so far
+              </span>
+            </div>
+          )}
+        </div>
       )}
     </>
   )

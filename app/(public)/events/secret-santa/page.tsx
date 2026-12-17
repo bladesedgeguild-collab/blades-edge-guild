@@ -90,15 +90,49 @@ export default async function SecretSantaPage() {
               <p className="events-eyebrow">Winter Veil · Guild event</p>
               <h1>Guildie Secret Santa Gift Exchange</h1>
             </header>
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 16,
+                padding: '12px 22px',
+                border: '1px solid rgba(232,184,56,0.45)',
+                background: 'rgba(201,150,26,0.12)',
+                borderRadius: 6,
+                marginBottom: 16,
+              }}
+              aria-label={`${signupCount} signed up so far`}
+            >
+              <span
+                style={{
+                  fontFamily: 'var(--be-font-display)',
+                  fontSize: '3rem',
+                  lineHeight: 1,
+                  fontWeight: 700,
+                  color: '#f5c84c',
+                  textShadow: '0 2px 16px rgba(232,184,56,0.35)',
+                }}
+              >
+                {signupCount}
+              </span>
+              <span
+                style={{
+                  fontFamily: 'var(--be-font-display)',
+                  fontSize: '0.9rem',
+                  letterSpacing: '0.14em',
+                  textTransform: 'uppercase',
+                  color: '#f0e6c8',
+                  lineHeight: 1.25,
+                }}
+              >
+                Signed up so far
+              </span>
+            </div>
             <ul className="secret-santa-facts">
               <li><strong>When:</strong> Tuesday, December 22, 2026</li>
               <li><strong>Time:</strong> 6 PM server time</li>
               <li><strong>Where:</strong> Ironforge, between the Auction House and the Bank</li>
               <li><strong>What:</strong> Swap gifts with your guildies</li>
-              <li>
-                <strong>Signed up so far:</strong>{' '}
-                {signupCount} {signupCount === 1 ? 'entry' : 'entries'}
-              </li>
             </ul>
             <p className="secret-santa-details-label">Details:</p>
             <p className="events-lead">{DETAILS_PARAGRAPH}</p>
