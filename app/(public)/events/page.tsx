@@ -4,7 +4,9 @@ import { getGuildEvents } from '@/lib/upcoming-events'
 import { EventListCard } from '@/components/events/EventListCard'
 import { EventSuggestionCard } from '@/components/events/EventSuggestionCard'
 import { OfficerSuggestionsList } from '@/components/events/OfficerEventsPanels'
-import { fetchEventSuggestions } from '@/lib/events-data'
+import { countSecretSantaSignups, fetchEventSuggestions } from '@/lib/events-data'
+
+export const dynamic = 'force-dynamic'
 import { isOfficerRole } from '@/lib/officer'
 import { GuildWatermark } from '@/components/landing/GuildWatermark'
 import GMCorner from '@/components/GMCorner'
@@ -27,6 +29,7 @@ export default async function EventsPage() {
   }
 
   const guildEvents = getGuildEvents()
+  const secretSantaSignupCount = await countSecretSantaSignups()
   const suggestions = isOfficer ? await fetchEventSuggestions() : []
   const hasEvents = guildEvents.length > 0
 
@@ -45,7 +48,12 @@ export default async function EventsPage() {
         <div className="events-stack">
           {hasEvents ? (
             guildEvents.map((event) => (
-              <EventListCard key={event.id} event={event} isLoggedIn={!!user} />
+              <EventListCard
+                key={event.id}
+                event={event}
+                isLoggedIn={!!user}
+                signupCount={event.id === 'secret-santa' ? secretSantaSignupCount : undefined}
+              />
             ))
           ) : (
             <EventListCard empty />

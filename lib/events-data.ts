@@ -39,6 +39,23 @@ export type EventSuggestionRow = {
   submitterName: string
 }
 
+export async function countSecretSantaSignups(): Promise<number> {
+  try {
+    const admin = createAdminClient()
+    const { count, error } = await admin
+      .from('secret_santa_signups')
+      .select('id', { count: 'exact', head: true })
+    if (error) {
+      console.error('countSecretSantaSignups', error)
+      return 0
+    }
+    return count ?? 0
+  } catch (e) {
+    console.error('countSecretSantaSignups', e)
+    return 0
+  }
+}
+
 export async function fetchMemberSecretSantaRoster(): Promise<MemberSantaRosterRow[]> {
   const admin = createAdminClient()
   const { data: signups } = await admin

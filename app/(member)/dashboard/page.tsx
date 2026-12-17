@@ -10,7 +10,10 @@ import { UpcomingEventsList } from '@/components/hall/UpcomingEventsList'
 import { GUILD, displayRace } from '@/lib/guild-config'
 import { fullName } from '@/lib/names'
 import { computeGuildRosterSnapshot } from '@/lib/guild-roster-snapshot'
+import { countSecretSantaSignups } from '@/lib/events-data'
 import { getFeaturedHallEvent, getUpcomingEvents } from '@/lib/upcoming-events'
+
+export const dynamic = 'force-dynamic'
 import { countGuildMembers, filterGuildMembers } from '@/lib/guild-member-count'
 import { getLatestUniqueAccountCount } from '@/lib/latest-grm-import'
 import { isSwornActiveOnSite } from '@/lib/site-characters'
@@ -155,6 +158,8 @@ export default async function DashboardPage() {
 
   const featuredEvent = getFeaturedHallEvent()
   const upcomingEvents = getUpcomingEvents()
+  const secretSantaSignupCount =
+    featuredEvent?.id === 'secret-santa' ? await countSecretSantaSignups() : undefined
 
   const swornForFeed = rosterChars
     .filter(isSwornActiveOnSite)
@@ -209,7 +214,7 @@ export default async function DashboardPage() {
       </div>
 
       <div className="hall-main-grid" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 20 }}>
-        <FeaturedGuildEvent event={featuredEvent} />
+        <FeaturedGuildEvent event={featuredEvent} signupCount={secretSantaSignupCount} />
 
         <div className="hall-stats-grid" style={{ display: 'flex', flexDirection: 'column', gap: 12, alignSelf: 'stretch' }}>
           <HallMemberStats
