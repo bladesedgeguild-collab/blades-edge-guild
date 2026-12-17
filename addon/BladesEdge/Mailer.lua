@@ -6,6 +6,7 @@ local frame
 local subjectBox
 local bodyBox
 local bodyCountText
+local bodyNameHintText
 local mailboxStatusText
 local queueStatusText
 local sendBtn
@@ -62,6 +63,25 @@ local function configureEditBox(box, onTextChanged)
   if onTextChanged then
     box:SetScript("OnTextChanged", onTextChanged)
   end
+end
+
+local NAME_PLACEHOLDER_PATTERN = "{[nN][aA][mM][eE]}"
+
+local function shortRecipientName(recipient)
+  if not recipient or recipient == "" then return "" end
+  return recipient:match("^([^%-]+)") or recipient
+end
+
+local function expandNamePlaceholders(text, shortName)
+  if not text or text == "" then return text or "" end
+  local safe = (shortName or ""):gsub("%%", "%%%%")
+  return (text:gsub(NAME_PLACEHOLDER_PATTERN, safe))
+end
+
+local function expandedBodyLength(bodyTemplate, nextRecipient)
+  if not bodyTemplate then return 0 end
+  if not nextRecipient then return #bodyTemplate end
+  return #(expandNamePlaceholders(bodyTemplate, shortRecipientName(nextRecipient)))
 end
 
 local function normalizeRecipient(name)
@@ -169,13 +189,21 @@ function M:RefreshUI()
     end
   end
 
+  local nextName = self:GetNextRecipient()
   if bodyCountText and bodyBox then
-    local len = bodyBox:GetNumLetters() or #(bodyBox:GetText() or "")
-    bodyCountText:SetText(("%d / 500"):format(len))
+    local template = bodyBox:GetText() or ""
+    local len = bodyBox:GetNumLetters() or #template
+    local expandedLen = expandedBodyLength(template, nextName)
+    if expandedLen > 500 then
+      bodyCountText:SetText(("%d / 500 (sends as %d)"):format(len, expandedLen))
+      bodyCountText:SetTextColor(0.95, 0.35, 0.3)
+    else
+      bodyCountText:SetText(("%d / 500"):format(len))
+      bodyCountText:SetTextColor(0.54, 0.48, 0.35)
+    end
   end
 
   local sentN, skippedN, remaining, total = queueCounts()
-  local nextName = self:GetNextRecipient()
   if queueStatusText then
     local line = ("Sent %d / %d (%d skipped)"):format(sentN, total, skippedN)
     if nextName then
@@ -373,7 +401,12 @@ function M:BuildFrame()
   bodyCountText:SetPoint("TOPRIGHT", -PAD_X, cursorY)
   bodyCountText:SetJustifyH("RIGHT")
   bodyCountText:SetTextColor(0.54, 0.48, 0.35)
-  cursorY = cursorY - 22
+  bodyNameHintText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  bodyNameHintText:SetPoint("TOPRIGHT", -PAD_X, cursorY - 14)
+  bodyNameHintText:SetJustifyH("RIGHT")
+  bodyNameHintText:SetTextColor(0.42, 0.38, 0.28)
+  bodyNameHintText:SetText("Use {name} for recipient's name")
+  cursorY = cursorY - 34
 
   local bodyBorder = CreateFrame("Frame", nil, frame, "BackdropTemplate")
   bodyBorder:SetSize(CONTENT_W, 168)
@@ -455,9 +488,12 @@ function M:BuildFrame()
       M:RefreshUI()
       return
     end
+    local shortName = shortRecipientName(nextName)
+    local sendSubject = expandNamePlaceholders(subject, shortName)
+    local sendBody = expandNamePlaceholders(body, shortName)
     setInFlight(nextName)
     M:RefreshUI()
-    SendMail(nextName, subject, body)
+    SendMail(nextName, sendSubject, sendBody)
   end)
   cursorY = cursorY - 34
 
