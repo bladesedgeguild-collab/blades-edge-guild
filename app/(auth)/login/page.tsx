@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/client'
 import { GUILD_BANNER, GUILD_SCENES } from '@/lib/guild-scenes'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Suspense, useState } from 'react'
+import { Suspense, useRef, useState } from 'react'
 
 const DiscordIcon = () => (
   <svg width="20" height="20" viewBox="0 0 71 55" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -19,10 +19,21 @@ function humanizeError(msg: string): string {
   return msg
 }
 
+const GOLD_GLOW = '0 0 0 2px rgba(232, 184, 56, 0.35), 0 0 12px rgba(232, 184, 56, 0.22)'
+
+const fieldPromptBannerStyle = {
+  border: '1px solid rgba(232, 184, 56, 0.55)',
+  background: 'rgba(201, 150, 26, 0.14)',
+  color: '#f5d061',
+} as const
+
 function LoginCard() {
   const params = useSearchParams()
   const router = useRouter()
   const oauthError = params.get('error')
+
+  const emailRef = useRef<HTMLInputElement>(null)
+  const passwordRef = useRef<HTMLInputElement>(null)
 
   const [mode, setMode] = useState<'main' | 'forgot'>('main')
   const [email, setEmail] = useState('')
@@ -30,6 +41,22 @@ function LoginCard() {
   const [authError, setAuthError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [resetSent, setResetSent] = useState(false)
+  const [missingEmail, setMissingEmail] = useState(false)
+  const [missingPassword, setMissingPassword] = useState(false)
+  const [fieldPrompt, setFieldPrompt] = useState<string | null>(null)
+  const [hintContext, setHintContext] = useState<'create' | 'signin'>('signin')
+
+  function clearFieldValidation() {
+    setMissingEmail(false)
+    setMissingPassword(false)
+    setFieldPrompt(null)
+  }
+
+  function enterForgotMode() {
+    setMode('forgot')
+    setAuthError(null)
+    clearFieldValidation()
+  }
 
   async function handleDiscordLogin() {
     const supabase = createClient()
@@ -46,8 +73,26 @@ function LoginCard() {
   }
 
   async function handleSignIn() {
-    if (!email || !password) return
+    const needsEmail = !email.trim()
+    const needsPassword = !password
+    if (needsEmail || needsPassword) {
+      setAuthError(null)
+      setHintContext('signin')
+      setMissingEmail(needsEmail)
+      setMissingPassword(needsPassword)
+      if (needsEmail && needsPassword) {
+        setFieldPrompt('Enter your email and password above to sign in.')
+      } else if (needsEmail) {
+        setFieldPrompt('Enter your email address above to sign in.')
+      } else {
+        setFieldPrompt('Enter your password above to sign in.')
+      }
+      if (needsEmail) emailRef.current?.focus()
+      else passwordRef.current?.focus()
+      return
+    }
     setAuthError(null)
+    clearFieldValidation()
     setLoading(true)
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithPassword({ email, password })
@@ -57,8 +102,32 @@ function LoginCard() {
   }
 
   async function handleCreateAccount() {
-    if (!email || !password) return
+    const needsEmail = !email.trim()
+    const needsPassword = !password
+    if (needsEmail || needsPassword) {
+      setAuthError(null)
+      setHintContext('create')
+      setMissingEmail(needsEmail)
+      setMissingPassword(needsPassword)
+      if (needsEmail && needsPassword) {
+        setFieldPrompt(
+          "You're already in the right place — enter the email and password you want to use for your new account above, then click Create account again.",
+        )
+      } else if (needsEmail) {
+        setFieldPrompt(
+          'Enter the email address you want to use for your new account above, then click Create account again.',
+        )
+      } else {
+        setFieldPrompt(
+          'Enter the password you want to use for your new account above, then click Create account again.',
+        )
+      }
+      if (needsEmail) emailRef.current?.focus()
+      else passwordRef.current?.focus()
+      return
+    }
     setAuthError(null)
+    clearFieldValidation()
     setLoading(true)
     const supabase = createClient()
     const { error } = await supabase.auth.signUp({ email, password })
@@ -86,6 +155,20 @@ function LoginCard() {
     color: '#f0e6c8',
     fontFamily: "'Crimson Pro', serif",
   }
+  const goldFieldStyle = {
+    border: '1px solid #e8b838',
+    boxShadow: GOLD_GLOW,
+  }
+  const fieldHintStyle = {
+    fontFamily: "'Crimson Pro', serif",
+    color: '#e8b838',
+    fontSize: '0.75rem',
+  }
+
+  const emailHint =
+    hintContext === 'create' ? 'Enter the email you want to use' : 'Enter your email'
+  const passwordHint =
+    hintContext === 'create' ? 'Choose a password for your new account' : 'Enter your password'
 
   return (
     <div
@@ -139,23 +222,57 @@ function LoginCard() {
             {authError && (
               <p className="text-sm text-red-400 text-center">{authError}</p>
             )}
-            <input
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className={inputClass}
-              style={inputStyle}
-            />
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSignIn()}
-              className={inputClass}
-              style={inputStyle}
-            />
+            <div className="flex flex-col gap-1">
+              <input
+                ref={emailRef}
+                type="email"
+                placeholder="Email"
+                value={email}
+                onChange={(e) => {
+                  const v = e.target.value
+                  setEmail(v)
+                  if (v.trim()) {
+                    setMissingEmail(false)
+                    if (password) setFieldPrompt(null)
+                  }
+                }}
+                className={inputClass}
+                style={{ ...inputStyle, ...(missingEmail ? goldFieldStyle : {}) }}
+              />
+              {missingEmail && (
+                <p style={fieldHintStyle}>{emailHint}</p>
+              )}
+            </div>
+            <div className="flex flex-col gap-1">
+              <input
+                ref={passwordRef}
+                type="password"
+                placeholder="Password"
+                value={password}
+                onChange={(e) => {
+                  const v = e.target.value
+                  setPassword(v)
+                  if (v) {
+                    setMissingPassword(false)
+                    if (email.trim()) setFieldPrompt(null)
+                  }
+                }}
+                onKeyDown={(e) => e.key === 'Enter' && handleSignIn()}
+                className={inputClass}
+                style={{ ...inputStyle, ...(missingPassword ? goldFieldStyle : {}) }}
+              />
+              {missingPassword && (
+                <p style={fieldHintStyle}>{passwordHint}</p>
+              )}
+            </div>
+            {fieldPrompt && (
+              <p
+                className="text-sm text-center rounded-md px-3 py-2"
+                style={{ ...fieldPromptBannerStyle, fontFamily: "'Crimson Pro', serif" }}
+              >
+                {fieldPrompt}
+              </p>
+            )}
             <div className="flex gap-2">
               <button
                 onClick={handleSignIn}
@@ -175,7 +292,7 @@ function LoginCard() {
               </button>
             </div>
             <button
-              onClick={() => { setMode('forgot'); setAuthError(null) }}
+              onClick={enterForgotMode}
               className="text-xs text-center hover:text-white transition-colors"
               style={{ fontFamily: "'Crimson Pro', serif", color: '#8a7a5a' }}
             >
@@ -215,7 +332,7 @@ function LoginCard() {
             </>
           )}
           <button
-            onClick={() => { setMode('main'); setResetSent(false); setAuthError(null) }}
+            onClick={() => { setMode('main'); setResetSent(false); setAuthError(null); clearFieldValidation() }}
             className="text-xs text-center hover:text-white transition-colors"
             style={{ fontFamily: "'Crimson Pro', serif", color: '#8a7a5a' }}
           >
