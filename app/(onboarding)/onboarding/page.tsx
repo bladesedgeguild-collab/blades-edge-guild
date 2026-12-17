@@ -231,6 +231,10 @@ export default function OnboardingPage() {
   // Shared
   const [loading, setLoading]           = useState(false)
   const [error, setError]               = useState<string | null>(null)
+  const [mainAlreadyClaimedHint, setMainAlreadyClaimedHint] = useState(false)
+  const [hasExistingMain, setHasExistingMain] = useState(false)
+  const [confirmRank, setConfirmRank] = useState('Fresh Recruit')
+  const [confirmProfessions, setConfirmProfessions] = useState('To Be Determined')
   const [showContinue, setShowContinue] = useState(false)
   const [maleOnRight, setMaleOnRight]   = useState(true)
 
@@ -245,22 +249,100 @@ export default function OnboardingPage() {
 
   useEffect(() => { setMaleOnRight(Math.random() > 0.5) }, [])
 
-  function handleFormSubmit() {
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await fetch('/api/users/onboarding-state')
+        const data = await res.json()
+        if (cancelled || !res.ok) return
+        if (data.has_completed_onboarding) {
+          window.location.href = '/dashboard'
+          return
+        }
+        if (data.claimed_character_id && data.main) {
+          const m = data.main
+          setHasExistingMain(true)
+          setMainChar({
+            id: m.id,
+            name: m.name,
+            lastName: m.last_name ?? '',
+            race: m.race ?? '',
+            cls: (m.class ?? '').toUpperCase(),
+            level: m.level,
+          })
+          setAddedAlts(
+            (data.alts ?? []).map((alt: { id: string; name: string; last_name: string | null; class: string }) => ({
+              id: alt.id,
+              name: alt.name,
+              lastName: alt.last_name ?? '',
+              class: (alt.class ?? '').toUpperCase(),
+            }))
+          )
+          setStep('alts')
+        }
+      } catch (e) {
+        console.error(e)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
+
+  async function handleFormSubmit() {
     const errs = validateForm(form)
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
+    setMainAlreadyClaimedHint(false)
+    if (hasExistingMain) {
+      setStep('alts')
+      return
+    }
+    setConfirmRank('Fresh Recruit')
+    setConfirmProfessions('To Be Determined')
+    try {
+      const params = new URLSearchParams({
+        name: form.name.trim(),
+        last_name: form.lastName.trim(),
+      })
+      const res = await fetch(`/api/characters/roster-match?${params}`)
+      const data = await res.json()
+      if (res.ok && data.onRoster) {
+        if (data.rank_name) setConfirmRank(data.rank_name)
+        if (data.professionsDisplay) setConfirmProfessions(data.professionsDisplay)
+        else if ((data.professions ?? []).length > 0) setConfirmProfessions('To Be Determined')
+      }
+    } catch (e) {
+      console.error(e)
+    }
     setStep('confirm')
   }
 
   async function handleClaim() {
-    setLoading(true); setError(null)
+    setLoading(true); setError(null); setMainAlreadyClaimedHint(false)
     const res = await fetch('/api/characters/claim-new', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: form.name.trim(), last_name: form.lastName.trim(), race: form.race, class: form.cls.toUpperCase(), level: parseInt(form.level) }),
     })
     const data = await res.json()
     setLoading(false)
-    if (!res.ok) { setError(data.detail ? `${data.error}: ${data.detail} (${data.code})` : (data.error ?? 'Failed to create character')); return }
+    if (data.alreadyClaimed && data.character) {
+      setHasExistingMain(true)
+      setMainChar({
+        id: data.character.id,
+        name: data.character.name,
+        lastName: data.character.last_name ?? '',
+        race: data.character.race ?? form.race,
+        cls: (data.character.class ?? form.cls).toUpperCase(),
+        level: data.character.level,
+      })
+      setStep('alts')
+      return
+    }
+    if (!res.ok) {
+      if (data.mainAlreadyClaimed) setMainAlreadyClaimedHint(true)
+      setError(data.detail ? `${data.error}: ${data.detail} (${data.code})` : (data.error ?? 'Failed to create character'))
+      return
+    }
     setMainChar({ id: data.character.id, name: data.character.name, lastName: data.character.last_name, race: form.race, cls: form.cls.toUpperCase(), level: data.character.level })
     setStep('cinematic')
   }
@@ -419,6 +501,15 @@ export default function OnboardingPage() {
           {error && (
             <div style={{ marginBottom: 16, padding: '10px 14px', backgroundColor: 'rgba(165,30,30,0.3)', border: '1px solid rgba(200,60,60,0.4)', borderRadius: 4, color: '#f87171', fontSize: 14, fontFamily: 'var(--be-font-ui)' }}>
               {error}
+              {mainAlreadyClaimedHint && (
+                <button
+                  type="button"
+                  onClick={() => { setError(null); setMainAlreadyClaimedHint(false); setStep('alts') }}
+                  style={{ display: 'block', marginTop: 10, padding: '8px 12px', backgroundColor: 'var(--be-gold)', color: '#0d0b07', border: 'none', borderRadius: 4, fontFamily: 'var(--be-font-display)', fontSize: 12, letterSpacing: '0.06em', cursor: 'pointer', width: '100%' }}
+                >
+                  Go to add alts / finish onboarding →
+                </button>
+              )}
             </div>
           )}
 
@@ -447,11 +538,11 @@ export default function OnboardingPage() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 20px' }}>
                   <div>
                     <p style={{ fontSize: 10, letterSpacing: '0.12em', color: 'var(--be-ink-4)', fontFamily: 'var(--be-font-display)', marginBottom: 2 }}>GUILD RANK</p>
-                    <span style={{ display: 'inline-block', padding: '2px 8px', border: '1px solid var(--be-gold-3)', borderRadius: 2, fontSize: 13, color: 'var(--be-gold)', fontFamily: 'var(--be-font-display)' }}>Fresh Recruit</span>
+                    <span style={{ display: 'inline-block', padding: '2px 8px', border: '1px solid var(--be-gold-3)', borderRadius: 2, fontSize: 13, color: 'var(--be-gold)', fontFamily: 'var(--be-font-display)' }}>{confirmRank}</span>
                   </div>
                   <div>
                     <p style={{ fontSize: 10, letterSpacing: '0.12em', color: 'var(--be-ink-4)', fontFamily: 'var(--be-font-display)', marginBottom: 2 }}>PROFESSIONS</p>
-                    <p style={{ fontSize: 13, color: 'var(--be-ink-3)', fontFamily: 'var(--be-font-body)', fontStyle: 'italic' }}>To Be Determined</p>
+                    <p style={{ fontSize: 13, color: 'var(--be-ink-3)', fontFamily: 'var(--be-font-body)', fontStyle: 'italic' }}>{confirmProfessions}</p>
                   </div>
                 </div>
               </div>
@@ -469,6 +560,11 @@ export default function OnboardingPage() {
           {step === 'alts' && (
             <div>
               <StepHeader current={3} total={3} label="Add your alts" />
+              {hasExistingMain && mainChar && (
+                <p style={{ fontFamily: 'var(--be-font-body)', fontSize: 15, textAlign: 'center', marginBottom: 16, color: 'var(--be-gold)', lineHeight: 1.5 }}>
+                  Your main, {fullName(mainChar.name, mainChar.lastName)}, is already claimed. Add any alts below or click Done to head into the Guild Hall.
+                </p>
+              )}
               <p style={{ fontFamily: 'var(--be-font-body)', color: 'var(--be-ink-3)', fontSize: 15, textAlign: 'center', marginBottom: 6 }}>
                 Rolling other characters for {GUILD.game}? Add them here.
               </p>
