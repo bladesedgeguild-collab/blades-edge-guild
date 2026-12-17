@@ -38,7 +38,13 @@ function buildSlides(event: UpcomingEvent | null): FeaturedSlide[] {
   return slides
 }
 
-export function FeaturedGuildEvent({ event }: { event: UpcomingEvent | null }) {
+export function FeaturedGuildEvent({
+  event,
+  signupCount,
+}: {
+  event: UpcomingEvent | null
+  signupCount?: number
+}) {
   const slides = buildSlides(event)
   // When ENABLE_FEATURED_ROTATION is true, cycle `slides` every ROTATION_MS in state.
   const visibleSlide = ENABLE_FEATURED_ROTATION ? slides[0] : slides[0] ?? null
@@ -130,14 +136,14 @@ export function FeaturedGuildEvent({ event }: { event: UpcomingEvent | null }) {
             </p>
           </>
         ) : (
-          <EventBody event={visibleSlide.event} />
+          <EventBody event={visibleSlide.event} signupCount={signupCount} />
         )}
       </div>
     </div>
   )
 }
 
-function EventBody({ event }: { event: UpcomingEvent }) {
+function EventBody({ event, signupCount }: { event: UpcomingEvent; signupCount?: number }) {
   return (
     <>
       <p style={{ ...eyebrow, color: 'var(--be-gold)' }}>Featured guild event</p>
@@ -169,6 +175,9 @@ function EventBody({ event }: { event: UpcomingEvent }) {
         >
           {event.scheduleLabel}
           {event.id === 'secret-santa' ? ' · 6 PM server time' : ''}
+          {event.id === 'secret-santa' && typeof signupCount === 'number'
+            ? ` · ${signupCount} signed up`
+            : ''}
         </p>
       </div>
       <h2

@@ -36,9 +36,17 @@ type EventListCardProps = {
   buttonHref?: string
   buttonLabel?: string
   isLoggedIn?: boolean
+  signupCount?: number
 }
 
-export function EventListCard({ event, empty, buttonHref, buttonLabel, isLoggedIn = false }: EventListCardProps) {
+export function EventListCard({
+  event,
+  empty,
+  buttonHref,
+  buttonLabel,
+  isLoggedIn = false,
+  signupCount,
+}: EventListCardProps) {
   if (empty) {
     return (
       <div style={{ ...shell, gridTemplateColumns: '1fr', borderColor: 'rgba(201,150,26,0.25)', background: 'rgba(20,14,6,0.45)' }}>
@@ -134,6 +142,7 @@ export function EventListCard({ event, empty, buttonHref, buttonLabel, isLoggedI
             >
               {event.scheduleLabel}
               {isSecretSanta ? ' · 6 PM server time' : ''}
+              {isSecretSanta && typeof signupCount === 'number' ? ` · ${signupCount} signed up` : ''}
             </p>
           </div>
           <h2

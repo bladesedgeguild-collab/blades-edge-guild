@@ -5,7 +5,13 @@ import { EventSuggestionBox } from '@/components/events/EventSuggestionBox'
 import { OfficerSantaTable } from '@/components/events/OfficerEventsPanels'
 import { SecretSantaMemberRoster } from '@/components/events/SecretSantaMemberRoster'
 import { SecretSantaSignupForm, type MySantaSignup } from '@/components/events/SecretSantaSignupForm'
-import { fetchMemberSecretSantaRoster, fetchOfficerSecretSantaRows } from '@/lib/events-data'
+import {
+  countSecretSantaSignups,
+  fetchMemberSecretSantaRoster,
+  fetchOfficerSecretSantaRows,
+} from '@/lib/events-data'
+
+export const dynamic = 'force-dynamic'
 import { isOfficerRole } from '@/lib/officer'
 import { isSecretSantaSignupOpen, isUsersActiveCharacter, type ActiveCharacterRow } from '@/lib/secret-santa'
 import { GuildWatermark } from '@/components/landing/GuildWatermark'
@@ -27,6 +33,7 @@ export default async function SecretSantaPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   const signupOpen = isSecretSantaSignupOpen()
+  const signupCount = await countSecretSantaSignups()
 
   let isOfficer = false
   let mySignups: MySantaSignup[] = []
@@ -88,6 +95,10 @@ export default async function SecretSantaPage() {
               <li><strong>Time:</strong> 6 PM server time</li>
               <li><strong>Where:</strong> Ironforge, between the Auction House and the Bank</li>
               <li><strong>What:</strong> Swap gifts with your guildies</li>
+              <li>
+                <strong>Signed up so far:</strong>{' '}
+                {signupCount} {signupCount === 1 ? 'entry' : 'entries'}
+              </li>
             </ul>
             <p className="secret-santa-details-label">Details:</p>
             <p className="events-lead">{DETAILS_PARAGRAPH}</p>
@@ -108,7 +119,7 @@ export default async function SecretSantaPage() {
 
           <div className="secret-santa-roster-panel events-panel">
             <h2 className="secret-santa-col-title">
-              Signed up so far ({memberRoster.length})
+              Signed up so far ({signupCount})
             </h2>
             {user ? (
               <SecretSantaMemberRoster rows={memberRoster} />
