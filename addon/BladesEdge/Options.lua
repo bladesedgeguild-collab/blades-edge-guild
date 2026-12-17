@@ -27,6 +27,30 @@ local function s()
   return BladesEdgeDB.settings
 end
 
+local function configureEditBox(box, onEnterPressed)
+  box:SetAutoFocus(false)
+  box:ClearFocus()
+  box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  if onEnterPressed then
+    box:SetScript("OnEnterPressed", onEnterPressed)
+  else
+    box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+  end
+end
+
+local function clearEditFocusWithin(root)
+  local focus = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
+  if not focus then return end
+  local p = focus
+  while p do
+    if p == root then
+      focus:ClearFocus()
+      return
+    end
+    p = p:GetParent()
+  end
+end
+
 local function layoutParent()
   return placingInLower and lowerSection or content
 end
@@ -428,6 +452,10 @@ local function buildControls()
     title:SetTextColor(unpack(BE_COLOR_INK))
     title:SetText("Sync another account")
     local edit = CreateFrame("EditBox", nil, block, "InputBoxTemplate")
+    configureEditBox(edit, function(self)
+      BE.Characters:RequestSyncFrom(self:GetText())
+      self:ClearFocus()
+    end)
     edit:SetSize(200, 24)
     edit:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
     edit:SetMaxLetters(24)
@@ -534,6 +562,7 @@ function M:EnsurePanel()
     updateContentWidth()
     M:UpdateContentHeight()
   end)
+  panel:HookScript("OnHide", function() clearEditFocusWithin(panel) end)
   scroll:SetScript("OnSizeChanged", function()
     updateContentWidth()
   end)
