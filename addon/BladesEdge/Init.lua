@@ -23,6 +23,9 @@ end
 BE.On("ADDON_LOADED", function(_, name)
   if name ~= "BladesEdge" then return end
   BE:InitDB()
+  if BE.Mailer and BE.Mailer.HookEvents then
+    BE.Mailer:HookEvents()
+  end
   BE:RegisterComms()
   C_Timer.After(0, function()
     BE.Options:EnsurePanel()

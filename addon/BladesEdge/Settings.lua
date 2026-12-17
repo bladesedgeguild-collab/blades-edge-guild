@@ -82,6 +82,7 @@ function M:PrintHelp()
   BE:Print("  /be chars — list your tracked characters")
   BE:Print("  /be prof — print professions on this character")
   BE:Print("  /be officer — officer panel (officers only)")
+  BE:Print("  /be mail — guild mailer (officers only)")
 end
 
 SLASH_BLADESEDGE1 = "/be"
@@ -95,6 +96,8 @@ SlashCmdList["BLADESEDGE"] = function(msg)
     M:PrintHelp()
   elseif msg == "officer" then
     BE.Officer:TogglePanel()
+  elseif msg == "mail" or msg == "mailer" then
+    BE.Mailer:Toggle()
   elseif msg == "lfg" then
     BE.Hub:Open("dungeon")
   elseif msg == "prof" or msg == "profs" or msg == "professions" then
