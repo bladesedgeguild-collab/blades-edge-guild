@@ -111,15 +111,15 @@ function LoginCard() {
       setMissingPassword(needsPassword)
       if (needsEmail && needsPassword) {
         setFieldPrompt(
-          "You're already in the right place — enter the email and password you want to use for your new account above, then click Create account again.",
+          "You're already in the right place — enter the email and password you want to use for your new account above and click Create account again, or create your account with Discord using the button above.",
         )
       } else if (needsEmail) {
         setFieldPrompt(
-          'Enter the email address you want to use for your new account above, then click Create account again.',
+          'Enter the email address you want to use for your new account above and click Create account again, or create your account with Discord using the button above.',
         )
       } else {
         setFieldPrompt(
-          'Enter the password you want to use for your new account above, then click Create account again.',
+          'Enter the password you want to use for your new account above and click Create account again, or create your account with Discord using the button above.',
         )
       }
       if (needsEmail) emailRef.current?.focus()
