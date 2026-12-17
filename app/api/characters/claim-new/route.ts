@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { GUILD } from '@/lib/guild-config'
 import { claimExistingCharacter } from '@/lib/claim'
+import { fullName, nameKey } from '@/lib/names'
 
 export async function POST(request: NextRequest) {
   const cookieStore = await cookies()
@@ -49,12 +50,32 @@ export async function POST(request: NextRequest) {
     .eq('id', user.id)
     .single()
 
-  if (existingUser?.claimed_character_id) {
-    return NextResponse.json({ error: 'You already have a claimed character' }, { status: 409 })
-  }
-
   const characterName = body.name.trim()
   const characterLastName = body.last_name.trim()
+
+  if (existingUser?.claimed_character_id) {
+    const { data: claimedChar } = await admin
+      .from('characters')
+      .select('id, name, last_name, class, race, level')
+      .eq('id', existingUser.claimed_character_id)
+      .single()
+
+    const typedKey = nameKey(characterName, characterLastName)
+    const claimedKey = claimedChar ? nameKey(claimedChar.name, claimedChar.last_name) : ''
+
+    if (claimedChar && typedKey === claimedKey) {
+      return NextResponse.json({ alreadyClaimed: true, character: claimedChar })
+    }
+
+    const claimedLabel = claimedChar ? fullName(claimedChar.name, claimedChar.last_name) : 'another character'
+    return NextResponse.json(
+      {
+        error: `Your main is already claimed as ${claimedLabel}. Add alts or finish onboarding from the alts step.`,
+        mainAlreadyClaimed: true,
+      },
+      { status: 409 }
+    )
+  }
   const characterClass = body.class.toUpperCase()
   const characterRace = body.race
   const characterLevel = body.level

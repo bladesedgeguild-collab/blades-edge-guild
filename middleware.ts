@@ -51,25 +51,31 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  // Every authenticated user on a non-onboarding path must have completed onboarding.
   // Use service role to bypass RLS — anon client queries are gated on !profileError
   // which silently allows through if RLS blocks the read.
-  if (!pathname.startsWith('/onboarding')) {
-    const admin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
-    const { data: profile } = await admin
-      .from('users')
-      .select('has_completed_onboarding')
-      .eq('id', user.id)
-      .single()
+  const admin = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  )
+  const { data: profile } = await admin
+    .from('users')
+    .select('has_completed_onboarding')
+    .eq('id', user.id)
+    .single()
 
-    if (profile?.has_completed_onboarding !== true) {
+  if (pathname.startsWith('/onboarding')) {
+    if (profile?.has_completed_onboarding === true) {
       const url = request.nextUrl.clone()
-      url.pathname = '/onboarding'
+      url.pathname = '/dashboard'
       return NextResponse.redirect(url)
     }
+    return supabaseResponse
+  }
+
+  if (profile?.has_completed_onboarding !== true) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/onboarding'
+    return NextResponse.redirect(url)
   }
 
   return supabaseResponse
