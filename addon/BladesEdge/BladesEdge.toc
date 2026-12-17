@@ -22,6 +22,7 @@ Hub.lua
 Popup.lua
 Roster.lua
 Officer.lua
+Mailer.lua
 Options.lua
 Settings.lua
 Init.lua

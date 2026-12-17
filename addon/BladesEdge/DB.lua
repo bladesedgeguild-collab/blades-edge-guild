@@ -34,6 +34,13 @@ local DEFAULTS = {
     snoozeUntil = {},
     backups = {},
   },
+  mailer = {
+    subject = "",
+    body = "",
+    queue = {},
+    sent = {},
+    skipped = {},
+  },
 }
 
 function BE:InitDB()
@@ -53,6 +60,10 @@ function BE:InitDB()
   if not BladesEdgeDB.settings then BladesEdgeDB.settings = CopyTable(DEFAULTS.settings) end
   if not BladesEdgeDB.characters then BladesEdgeDB.characters = {} end
   if not BladesEdgeDB.lfg then BladesEdgeDB.lfg = CopyTable(DEFAULTS.lfg) end
+  if not BladesEdgeDB.mailer then BladesEdgeDB.mailer = CopyTable(DEFAULTS.mailer) end
+  if type(BladesEdgeDB.mailer.sent) ~= "table" then BladesEdgeDB.mailer.sent = {} end
+  if type(BladesEdgeDB.mailer.skipped) ~= "table" then BladesEdgeDB.mailer.skipped = {} end
+  if type(BladesEdgeDB.mailer.queue) ~= "table" then BladesEdgeDB.mailer.queue = {} end
   for k, v in pairs(DEFAULTS.settings) do
     if BladesEdgeDB.settings[k] == nil then
       BladesEdgeDB.settings[k] = v
