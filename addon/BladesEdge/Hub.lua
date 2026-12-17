@@ -56,6 +56,30 @@ local function addMuted(parent, text, cursorY)
   return cursorY - math.max(12, t:GetStringHeight()) - 6
 end
 
+local function configureEditBox(box, onEnterPressed)
+  box:SetAutoFocus(false)
+  box:ClearFocus()
+  box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  if onEnterPressed then
+    box:SetScript("OnEnterPressed", onEnterPressed)
+  else
+    box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+  end
+end
+
+local function clearEditFocusWithin(root)
+  local focus = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
+  if not focus then return end
+  local p = focus
+  while p do
+    if p == root then
+      focus:ClearFocus()
+      return
+    end
+    p = p:GetParent()
+  end
+end
+
 function M:BuildPostsSection(parent, startY)
   postsArea = CreateFrame("Frame", nil, parent)
   postsArea:SetWidth(INNER_W)
@@ -245,6 +269,7 @@ function M:BuildDungeonFlow(cursorY)
 
   cursorY = addLabel(content, "Note (optional)", cursorY)
   local noteBox = CreateFrame("EditBox", nil, content, "InputBoxTemplate")
+  configureEditBox(noteBox)
   noteBox:SetSize(INNER_W - 16, 24)
   noteBox:SetPoint("TOPLEFT", 0, cursorY)
   noteBox:SetMaxLetters(80)
@@ -298,6 +323,7 @@ function M:BuildQuestFlow(cursorY)
   if questState.zone == "" then questState.zone = currentZone() end
   cursorY = addLabel(content, ("Zone (you are lvl %d)"):format(UnitLevel("player") or 1), cursorY)
   local zoneBox = CreateFrame("EditBox", nil, content, "InputBoxTemplate")
+  configureEditBox(zoneBox)
   zoneBox:SetSize(INNER_W - 16, 24)
   zoneBox:SetPoint("TOPLEFT", 0, cursorY)
   zoneBox:SetText(questState.zone)
@@ -306,6 +332,7 @@ function M:BuildQuestFlow(cursorY)
 
   cursorY = addLabel(content, "Quest name or note (optional)", cursorY)
   local questBox = CreateFrame("EditBox", nil, content, "InputBoxTemplate")
+  configureEditBox(questBox)
   questBox:SetSize(INNER_W - 16, 24)
   questBox:SetPoint("TOPLEFT", 0, cursorY)
   questBox:SetText(questState.questName or "")
@@ -327,6 +354,7 @@ function M:BuildQuestFlow(cursorY)
   cursorY = cursorY - 40
 
   local noteBox = CreateFrame("EditBox", nil, content, "InputBoxTemplate")
+  configureEditBox(noteBox)
   noteBox:SetSize(INNER_W - 16, 24)
   noteBox:SetPoint("TOPLEFT", 0, cursorY - 18)
   noteBox:SetMaxLetters(80)
@@ -420,6 +448,8 @@ function M:EnsureFrame()
   local opts = BE.UI:CreateGoldButton(frame, "Options", 100)
   opts:SetPoint("BOTTOMLEFT", 16, 14)
   opts:SetScript("OnClick", function() BE.Options:Open() end)
+
+  frame:HookScript("OnHide", function() clearEditFocusWithin(frame) end)
 
   view = "home"
 end
