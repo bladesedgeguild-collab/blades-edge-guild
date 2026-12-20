@@ -18,6 +18,11 @@ const dungeons = catalog.dungeons
     recMin: d.recommendedLevelMin,
     recMax: d.recommendedLevelMax,
     availableNow: d.availableNow !== false,
+    continent: d.continent || '',
+    zone: d.zone || '',
+    summary: (d.summary || '').replace(/\s+/g, ' ').trim(),
+    durationMinutes: d.estimatedTimeMinutes ?? null,
+    isNewInForever: d.isNewInForever === true,
   }))
 
 const lines = [
@@ -30,8 +35,12 @@ const lines = [
 
 for (const d of dungeons) {
   const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+  const dur =
+    d.durationMinutes != null && Number.isFinite(d.durationMinutes)
+      ? `durationMinutes = ${d.durationMinutes}`
+      : 'durationMinutes = nil'
   lines.push(
-    `local e = { id = "${esc(d.id)}", name = "${esc(d.name)}", minLevel = ${d.minLevel}, recMin = ${d.recMin}, recMax = ${d.recMax}, availableNow = ${d.availableNow ? 'true' : 'false'} }`,
+    `local e = { id = "${esc(d.id)}", name = "${esc(d.name)}", minLevel = ${d.minLevel}, recMin = ${d.recMin}, recMax = ${d.recMax}, availableNow = ${d.availableNow ? 'true' : 'false'}, continent = "${esc(d.continent)}", zone = "${esc(d.zone)}", summary = "${esc(d.summary)}", ${dur}, isNewInForever = ${d.isNewInForever ? 'true' : 'false'} }`,
   )
   lines.push('BE_DUNGEONS[#BE_DUNGEONS + 1] = e')
   lines.push(`BE_DUNGEON_BY_ID[e.id] = e`)

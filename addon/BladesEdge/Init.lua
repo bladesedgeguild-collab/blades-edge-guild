@@ -23,9 +23,6 @@ end
 BE.On("ADDON_LOADED", function(_, name)
   if name ~= "BladesEdge" then return end
   BE:InitDB()
-  if BE.Mailer and BE.Mailer.HookEvents then
-    BE.Mailer:HookEvents()
-  end
   BE:RegisterComms()
   C_Timer.After(0, function()
     BE.Options:EnsurePanel()
@@ -34,10 +31,16 @@ end)
 
 BE.On("PLAYER_LOGIN", function()
   BE.Guild:OnLogin()
+  if BE.Mailer and BE.Mailer.HookEvents then
+    BE.Mailer:HookEvents()
+  end
 end)
 
 BE.On("PLAYER_GUILD_UPDATE", function()
   BE.Guild:Update()
+  if BE.Mailer and BE.Mailer.HookEvents then
+    BE.Mailer:HookEvents()
+  end
 end)
 
 BE.On("GUILD_ROSTER_UPDATE", function()

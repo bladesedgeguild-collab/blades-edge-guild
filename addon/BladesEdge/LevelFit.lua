@@ -56,3 +56,30 @@ function M.characterFitsRequest(char, dungeon, needs)
   end
   return false
 end
+
+-- Hub dungeon picker: best | grayed | underleveled | locked
+function M.hubSection(dungeon, level, cap)
+  local fit = M.levelFit(dungeon, level, cap)
+  if fit == "locked" then return "locked" end
+  if fit == "underleveled" then return "underleveled" end
+  if M.isYourLevelDungeon(dungeon, level, cap) then return "best" end
+  return "grayed"
+end
+
+function M.countBestDungeons(level, cap)
+  local n = 0
+  for _, d in ipairs(BE_DUNGEONS or {}) do
+    if d.availableNow and M.isYourLevelDungeon(d, level, cap) then
+      n = n + 1
+    end
+  end
+  return n
+end
+
+function M.classCanPlayRole(classFile, role)
+  role = (role or ""):lower()
+  for _, r in ipairs(M.classRoles(classFile)) do
+    if r == role then return true end
+  end
+  return false
+end

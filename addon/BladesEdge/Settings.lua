@@ -81,8 +81,10 @@ function M:PrintHelp()
   BE:Print("  /be lfg — dungeon group finder in the Hub")
   BE:Print("  /be chars — list your tracked characters")
   BE:Print("  /be prof — print professions on this character")
-  BE:Print("  /be officer — officer panel (officers only)")
-  BE:Print("  /be mail — guild mailer (officers only)")
+  if BE:IsOfficer() then
+    BE:Print("  /be officer — officer panel")
+    BE:Print("  /be mail — guild mailer")
+  end
 end
 
 SLASH_BLADESEDGE1 = "/be"

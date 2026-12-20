@@ -35,13 +35,6 @@ local function mailerDB()
   return BladesEdgeDB.mailer
 end
 
-local function isOfficer()
-  if CanEditOfficerNote and CanEditOfficerNote() then return true end
-  if not IsInGuild() then return false end
-  local _, _, rankIndex = GetGuildInfo("player")
-  return rankIndex ~= nil and rankIndex <= 1
-end
-
 local function clearEditFocusWithin(root)
   local focus = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
   if not focus then return end
@@ -346,7 +339,7 @@ function M:ResetProgress()
 end
 
 function M:Toggle()
-  if not isOfficer() then
+  if not BE:IsOfficer() then
     BE:Print("Guild Mailer is for guild officers only.")
     return
   end
@@ -519,17 +512,21 @@ end
 
 function M:HookEvents()
   if self._eventsHooked then return end
+  if not BE:IsOfficer() then return end
   self._eventsHooked = true
 
   BE.On("MAIL_SHOW", function()
+    if not BE:IsOfficer() then return end
     M:RefreshUI()
   end)
 
   BE.On("MAIL_CLOSED", function()
+    if not BE:IsOfficer() then return end
     M:RefreshUI()
   end)
 
   BE.On("GUILD_ROSTER_UPDATE", function()
+    if not BE:IsOfficer() then return end
     if rosterLoadPending then
       rosterLoadPending = false
       M:ApplyRosterToQueue()
@@ -537,6 +534,7 @@ function M:HookEvents()
   end)
 
   BE.On("MAIL_SEND_SUCCESS", function()
+    if not BE:IsOfficer() then return end
     if not inFlight or not inFlightTarget then
       M:RefreshUI()
       return
@@ -551,6 +549,7 @@ function M:HookEvents()
   end)
 
   BE.On("MAIL_FAILED", function()
+    if not BE:IsOfficer() then return end
     if inFlight then
       local who = inFlightTarget or "?"
       clearInFlight()
