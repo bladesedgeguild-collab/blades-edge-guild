@@ -120,8 +120,10 @@ function BE:CanShare()
 end
 
 function BE:IsOfficer()
+  if not self:IsActive() then return false end
   if not IsInGuild() then return false end
+  if IsGuildLeader and IsGuildLeader() then return true end
+  if CanEditOfficerNote and CanEditOfficerNote() then return true end
   local _, _, rankIndex = GetGuildInfo("player")
-  -- Rank 0 = GM, 1–2 typically officers on small guilds.
-  return rankIndex ~= nil and rankIndex <= 2
+  return rankIndex ~= nil and rankIndex <= 1
 end

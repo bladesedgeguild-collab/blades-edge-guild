@@ -140,21 +140,36 @@ function M:Show(payload)
   else
     local dungeon = payload.dungeon
     local dname = dungeon and dungeon.name or "a dungeon"
-    if timing == BE_TIMING_SOON then
-      body = ("%s is looking to run %s soon.\n\nLet them know if you're interested so you can coordinate a time."):format(
+    local recMin = dungeon and dungeon.recMin or "?"
+    local recMax = dungeon and dungeon.recMax or "?"
+    local pLvl = payload.posterLevel or 0
+    local pClass = BE.LFG:ClassLabel(payload.posterClass or "?")
+    local pRole = (payload.posterRole or "dps"):upper()
+    local fitRole = (payload.role or "dps"):upper()
+  local rangeStr = ("(%s-%s)"):format(tostring(recMin), tostring(recMax))
+
+    if payload.isAltMatch then
+      title = "Your Alt Can Help!"
+      body = ("You have an alt, %s (Lv %d %s), that can help %s as %s in %s %s!"):format(
+        payload.matchChar and payload.matchChar.name or "?",
+        payload.matchChar and payload.matchChar.level or 0,
+        BE.LFG:ClassLabel(payload.matchChar and payload.matchChar.class),
         payload.poster,
-        dname
+        fitRole,
+        dname,
+        rangeStr
       )
     else
-      body = ("%s is ready to run %s right now.\n\nInterested?"):format(payload.poster, dname)
-    end
-    if payload.matchChar then
-      body = body
-        .. ("\n\nYour alt %s (lvl %d) fits as %s."):format(
-          payload.matchChar.name,
-          payload.matchChar.level or 0,
-          payload.role or "?"
-        )
+      title = "Dungeon Group Forming!"
+      body = ("[%s] (Lv %d %s) wants to run %s %s as %s.\n\nYou're right in range and can join as %s!"):format(
+        payload.poster,
+        pLvl,
+        pClass,
+        dname,
+        rangeStr,
+        pRole,
+        fitRole
+      )
     end
   end
 

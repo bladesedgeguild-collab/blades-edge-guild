@@ -38,6 +38,14 @@ function M:GetPost(id)
   return self.activePosts[id]
 end
 
+function M:CountActivePosts(kind)
+  local n = 0
+  for _, p in pairs(self.activePosts) do
+    if not kind or p.kind == kind then n = n + 1 end
+  end
+  return n
+end
+
 function M:ListActivePosts()
   local list = {}
   for _, p in pairs(self.activePosts) do
@@ -287,20 +295,65 @@ function M:DeliverPopup(payload)
   end
 end
 
+local function currentPlayerChar()
+  local name = UnitName("player")
+  if not name then return nil end
+  local _, classFile = UnitClass("player")
+  return {
+    name = name,
+    level = UnitLevel("player") or 1,
+    class = classFile,
+    hidden = false,
+  }
+end
+
+local function classLabel(classFile)
+  classFile = (classFile or "?"):upper()
+  local labels = {
+    WARRIOR = "Warrior",
+    PALADIN = "Paladin",
+    HUNTER = "Hunter",
+    ROGUE = "Rogue",
+    PRIEST = "Priest",
+    MAGE = "Mage",
+    WARLOCK = "Warlock",
+    DRUID = "Druid",
+    SHAMAN = "Shaman",
+  }
+  return labels[classFile] or classFile
+end
+
 function M:MaybeNotifyMatch(id, dungeon, needs, note, poster, sender, timing, kind, postRef)
   if BE:PopupsPaused() or self:Snoozed() then return end
-  local matchChar, role
-  for _, char in ipairs(BE.Characters:ListForMatching()) do
-    if char.name ~= poster then
-      local fits, r = BE_LevelFit.characterFitsRequest(char, dungeon, needs)
-      if fits then
-        matchChar, role = char, r
-        break
+  if poster == UnitName("player") then return end
+
+  local matchChar, role, isAlt = nil, nil, false
+
+  local cur = currentPlayerChar()
+  if cur then
+    local fits, r = BE_LevelFit.characterFitsRequest(cur, dungeon, needs)
+    if fits then
+      matchChar, role, isAlt = cur, r, false
+    end
+  end
+
+  if not matchChar then
+    local playerName = UnitName("player")
+    for _, char in ipairs(BE.Characters:ListForMatching()) do
+      if char.name and char.name ~= poster and char.name ~= playerName then
+        local fits, r = BE_LevelFit.characterFitsRequest(char, dungeon, needs)
+        if fits then
+          matchChar, role, isAlt = char, r, true
+          break
+        end
       end
     end
   end
+
   if not matchChar then return end
 
+  local posterLevel = postRef and postRef.posterLevel or 0
+  local posterClass = postRef and postRef.class or "?"
   local payload = {
     id = id,
     kind = kind or "dungeon",
@@ -308,13 +361,21 @@ function M:MaybeNotifyMatch(id, dungeon, needs, note, poster, sender, timing, ki
     needs = needs,
     note = note,
     poster = poster,
+    posterLevel = posterLevel,
+    posterClass = posterClass,
+    posterRole = postRef and postRef.role or "dps",
     matchChar = matchChar,
     role = role,
+    isAltMatch = isAlt,
     sender = sender,
     timing = timing or BE_TIMING_NOW,
     post = postRef,
   }
   self:DeliverPopup(payload)
+end
+
+function M:ClassLabel(classFile)
+  return classLabel(classFile)
 end
 
 function M:MaybeNotifyQuest(post, sender)

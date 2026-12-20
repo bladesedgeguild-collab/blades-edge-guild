@@ -58,7 +58,48 @@ function U:ApplyPanelBackdrop(frame)
   frame:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 1)
 end
 
-function U:CreateGuildFrame(name, width, height)
+local function clampFrameToScreen(frame)
+  if not frame or not frame.GetRect then return end
+  local left, bottom, width, height = frame:GetRect()
+  if not left or not width then return end
+  local screenW = GetScreenWidth() * UIParent:GetEffectiveScale()
+  local screenH = GetScreenHeight() * UIParent:GetEffectiveScale()
+  local pad = 8
+  local right = left + width
+  local top = bottom + height
+  local newLeft, newBottom = left, bottom
+  if left < pad then newLeft = pad end
+  if right > screenW - pad then newLeft = screenW - width - pad end
+  if bottom < pad then newBottom = pad end
+  if top > screenH - pad then newBottom = screenH - height - pad end
+  if newLeft ~= left or newBottom ~= bottom then
+    frame:ClearAllPoints()
+    frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", newLeft, newBottom)
+  end
+end
+
+function U:MakeDraggable(frame, globalName)
+  frame:SetMovable(true)
+  frame:EnableMouse(true)
+  frame:RegisterForDrag("LeftButton")
+  frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
+  frame:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    clampFrameToScreen(self)
+  end)
+  if globalName and UISpecialFrames then
+    local found = false
+    for i = 1, #UISpecialFrames do
+      if UISpecialFrames[i] == globalName then found = true break end
+    end
+    if not found then
+      table.insert(UISpecialFrames, globalName)
+    end
+  end
+end
+
+function U:CreateGuildFrame(name, width, height, opts)
+  opts = opts or {}
   local f = CreateFrame("Frame", name, UIParent, "BackdropTemplate")
   f:SetSize(width, height)
   f:SetPoint("CENTER")
@@ -72,8 +113,60 @@ function U:CreateGuildFrame(name, width, height)
   close:SetPoint("TOPRIGHT", -2, -2)
   close:SetScript("OnClick", function() f:Hide() end)
 
+  if opts.draggable then
+    self:MakeDraggable(f, name)
+  end
+
   f:Hide()
   return f
+end
+
+local CARD_BG = { 0.133, 0.102, 0.047, 0.96 }
+
+function U:ApplyCardBackdrop(frame, borderR, borderG, borderB, borderA)
+  frame:SetBackdrop(BACKDROP)
+  frame:SetBackdropColor(unpack(CARD_BG))
+  frame:SetBackdropBorderColor(borderR or GOLD[1], borderG or GOLD[2], borderB or GOLD[3], borderA or 1)
+end
+
+function U:CreateAccentStripe(parent, color, height)
+  height = height or 4
+  local t = parent:CreateTexture(nil, "ARTWORK")
+  t:SetColorTexture(color[1], color[2], color[3], 1)
+  t:SetPoint("TOPLEFT", 1, -1)
+  t:SetPoint("TOPRIGHT", -1, -1)
+  t:SetHeight(height)
+  return t
+end
+
+function U:CreateFramedIcon(parent, texturePath, size)
+  size = size or 48
+  local holder = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+  holder:SetSize(size + 8, size + 8)
+  self:ApplyPanelBackdrop(holder)
+  holder:SetBackdropColor(0.08, 0.06, 0.03, 0.9)
+  local tex = holder:CreateTexture(nil, "ARTWORK")
+  tex:SetTexture(texturePath)
+  tex:SetSize(size, size)
+  tex:SetPoint("CENTER")
+  return holder, tex
+end
+
+function U:WireCardHover(frame, borderBright)
+  borderBright = borderBright or { 0.96, 0.78, 0.30, 1 }
+  frame:SetScript("OnEnter", function(self)
+    self:SetBackdropBorderColor(borderBright[1], borderBright[2], borderBright[3], 1)
+    if self.beWarm then
+      self.beWarm:SetAlpha(0.12)
+    end
+  end)
+  frame:SetScript("OnLeave", function(self)
+    local c = self.beBorder or GOLD
+    self:SetBackdropBorderColor(c[1], c[2], c[3], c[4] or 1)
+    if self.beWarm then
+      self.beWarm:SetAlpha(0)
+    end
+  end)
 end
 
 function U:CreateFrameHeading(parent, text, yOffset)

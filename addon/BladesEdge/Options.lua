@@ -221,13 +221,6 @@ local function addGoldButton(label, width, onClick, gapBefore)
   return btn
 end
 
-local function isUploaderOfficer()
-  if CanEditOfficerNote and CanEditOfficerNote() then return true end
-  if not IsInGuild() then return false end
-  local _, _, rankIndex = GetGuildInfo("player")
-  return rankIndex ~= nil and rankIndex <= 1
-end
-
 local function allCharacters()
   local list = {}
   for _, rec in pairs(BladesEdgeDB.characters) do
@@ -294,8 +287,6 @@ function M:RefreshCharacterRows()
 end
 
 local function buildOfficerSnapshotSection()
-  local uploader = isUploaderOfficer()
-  local dim = not uploader
   addHeading("Officers only (companion uploader)")
   addMutedLines({
     "Only officers running the Blades Edge companion app on their PC need these.",
@@ -307,7 +298,7 @@ local function buildOfficerSnapshotSection()
     function() return s().rosterSnapshotEnabled end,
     function(v) s().rosterSnapshotEnabled = v and true or false end,
     true,
-    dim
+    false
   )
   addSlider(
     "Snapshot interval (days)",
@@ -315,7 +306,7 @@ local function buildOfficerSnapshotSection()
     1, 7, 1,
     function() return s().rosterSnapshotDays or 2 end,
     function(v) s().rosterSnapshotDays = v end,
-    dim
+    false
   )
 end
 
@@ -491,13 +482,12 @@ local function buildControls()
     addHeading("Officers")
     local offBtn = addGoldButton("Open officer panel", 160, function() BE.Officer:TogglePanel() end)
     wireTooltip(offBtn, "Officer panel", "Read-only view of addon-relayed alt groups on this PC.")
+    buildOfficerSnapshotSection()
   end
 
   addHeading("Data")
   local resetBtn = addGoldButton("Reset addon data…", 160, function() M:ConfirmReset() end)
   wireTooltip(resetBtn, "Reset addon data", "Clears relay cache, snapshots, and LFG snoozes on this PC.")
-
-  buildOfficerSnapshotSection()
 
   lowerSection:SetHeight(math.max(1, -lowerCursorY + 8))
   M:UpdateContentHeight()
