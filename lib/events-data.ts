@@ -22,6 +22,7 @@ export type MemberSantaRosterRow = {
 
 export type OfficerSantaRow = {
   id: string
+  userId: string | null
   characterName: string
   characterClass: string
   isMain: boolean
@@ -174,8 +175,10 @@ export async function fetchOfficerSecretSantaRows(): Promise<OfficerSantaRow[]> 
 
   return signups.map((s) => {
     const c = charMap.get(s.character_id)
+    const uid = (c?.claimed_by ?? c?.user_id) as string | null
     return {
       id: s.id,
+      userId: uid,
       characterName: c ? fullName(c.name, c.last_name) : 'Unknown',
       characterClass: c?.class ?? '—',
       isMain: c?.is_main ?? false,

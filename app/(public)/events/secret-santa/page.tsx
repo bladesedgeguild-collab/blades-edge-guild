@@ -2,7 +2,7 @@ import { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { EventSuggestionBox } from '@/components/events/EventSuggestionBox'
-import { OfficerSantaTable } from '@/components/events/OfficerEventsPanels'
+import { OfficerSantaTable, OfficerSecretSantaDrawPanel } from '@/components/events/OfficerEventsPanels'
 import { SecretSantaMemberRoster } from '@/components/events/SecretSantaMemberRoster'
 import { SecretSantaSignupForm, type MySantaSignup } from '@/components/events/SecretSantaSignupForm'
 import {
@@ -173,6 +173,7 @@ export default async function SecretSantaPage() {
               Full sign-up roster (officers)
             </h2>
             <OfficerSantaTable rows={officerRows} />
+            <OfficerSecretSantaDrawPanel rows={officerRows} />
           </section>
         )}
 

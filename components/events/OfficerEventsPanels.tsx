@@ -4,6 +4,8 @@ import { useState } from 'react'
 import type { EventSuggestionRow, OfficerSantaRow } from '@/lib/events-data'
 import { CLASS_COLORS, CharacterClass } from '@/types'
 
+export { OfficerSecretSantaDrawPanel } from '@/components/events/OfficerSecretSantaDrawPanel'
+
 export function OfficerSantaTable({ rows }: { rows: OfficerSantaRow[] }) {
   const [copied, setCopied] = useState(false)
 
