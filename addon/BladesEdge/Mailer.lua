@@ -17,6 +17,8 @@ local inFlight = false
 local inFlightTarget = nil
 local inFlightTimer = nil
 local rosterLoadPending = false
+local updatingBoxes = false
+local displayedRecipient = nil
 
 local CONTENT_W = 488
 local PAD_X = 16
@@ -141,6 +143,44 @@ function M:GetNextRecipient()
   return nil
 end
 
+function M:GetCustomMail(recipient)
+  local db = mailerDB()
+  return db.customMails and db.customMails[recipient]
+end
+
+local function trimMailText(text)
+  return (text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+end
+
+function M:GetEffectiveMail(recipient)
+  local custom = self:GetCustomMail(recipient)
+  if custom then
+    return custom.subject or "", custom.body or "", true
+  end
+  local db = mailerDB()
+  return db.subject or "", db.body or "", false
+end
+
+local function syncMailBoxesToRecipient(nextName)
+  if not subjectBox or not bodyBox then return end
+  local db = mailerDB()
+  updatingBoxes = true
+  local custom = nextName and M:GetCustomMail(nextName)
+  if custom then
+    subjectBox:SetText(custom.subject or "")
+    bodyBox:SetText(custom.body or "")
+  else
+    subjectBox:SetText(db.subject or "")
+    bodyBox:SetText(db.body or "")
+  end
+  updatingBoxes = false
+  displayedRecipient = nextName
+end
+
+local function invalidateDisplayedRecipient()
+  displayedRecipient = nil
+end
+
 local function clearInFlightTimer()
   if inFlightTimer and inFlightTimer.Cancel then
     inFlightTimer:Cancel()
@@ -183,12 +223,30 @@ function M:RefreshUI()
   end
 
   local nextName = self:GetNextRecipient()
+  if nextName ~= displayedRecipient then
+    syncMailBoxesToRecipient(nextName)
+  end
+
   if bodyCountText and bodyBox then
-    local template = bodyBox:GetText() or ""
-    local len = bodyBox:GetNumLetters() or #template
-    local expandedLen = expandedBodyLength(template, nextName)
-    if expandedLen > 500 then
-      bodyCountText:SetText(("%d / 500 (sends as %d)"):format(len, expandedLen))
+    local _, effBody, isCustom = self:GetEffectiveMail(nextName)
+    local bodyForCount = effBody
+    if not isCustom and nextName then
+      bodyForCount = expandNamePlaceholders(effBody, shortRecipientName(nextName))
+    end
+    local len = bodyForCount and #bodyForCount or 0
+    if not isCustom and nextName then
+      local template = bodyBox:GetText() or ""
+      local boxLen = bodyBox:GetNumLetters() or #template
+      local expandedLen = expandedBodyLength(template, nextName)
+      if expandedLen > 500 then
+        bodyCountText:SetText(("%d / 500 (sends as %d)"):format(boxLen, expandedLen))
+        bodyCountText:SetTextColor(0.95, 0.35, 0.3)
+      else
+        bodyCountText:SetText(("%d / 500"):format(boxLen))
+        bodyCountText:SetTextColor(0.54, 0.48, 0.35)
+      end
+    elseif len > 500 then
+      bodyCountText:SetText(("%d / 500"):format(len))
       bodyCountText:SetTextColor(0.95, 0.35, 0.3)
     else
       bodyCountText:SetText(("%d / 500"):format(len))
@@ -196,9 +254,14 @@ function M:RefreshUI()
     end
   end
 
+  local db = mailerDB()
   local sentN, skippedN, remaining, total = queueCounts()
   if queueStatusText then
-    local line = ("Sent %d / %d (%d skipped)"):format(sentN, total, skippedN)
+    local line = ""
+    if db.customMails then
+      line = "[Custom Queue] "
+    end
+    line = line .. ("Sent %d / %d (%d skipped)"):format(sentN, total, skippedN)
     if nextName then
       line = line .. (" — Next: %s"):format(nextName)
     elseif total > 0 and remaining == 0 then
@@ -214,9 +277,9 @@ function M:RefreshUI()
   if sendBtn then
     local label = sendBtn.beLabel
     local canSend = not inFlight and mailboxOpen() and nextName ~= nil
-    local db = mailerDB()
-    local subj = (db.subject or ""):gsub("^%s+", ""):gsub("%s+$", "")
-    local body = (db.body or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local subjRaw, bodyRaw = self:GetEffectiveMail(nextName)
+    local subj = trimMailText(subjRaw)
+    local body = trimMailText(bodyRaw)
     canSend = canSend and subj ~= "" and body ~= ""
     sendBtn:SetEnabled(canSend)
     if label then
@@ -282,6 +345,10 @@ function M:ApplyRosterToQueue()
   end
   table.sort(queue, function(a, b) return a:lower() < b:lower() end)
   db.queue = queue
+  db.customMails = nil
+  db.customBatchId = nil
+  invalidateDisplayedRecipient()
+  syncMailBoxesToRecipient(self:GetNextRecipient())
   BE:Print(("Guild Mailer: %d recipient(s) queued."):format(#queue))
   if skippedSelf then
     BE:Print("Your own character was omitted — WoW cannot mail yourself.")
@@ -297,6 +364,68 @@ function M:LoadGuildRoster()
   rosterLoadPending = true
   requestGuildRoster()
   self:ApplyRosterToQueue()
+end
+
+function M:LoadCustomQueue()
+  local source = BE.LocalCustomQueue
+  if not source or type(source) ~= "table" then
+    BE:Print("No local custom mail queue found.")
+    return
+  end
+
+  local batchId = source.batchId or BE.LocalCustomQueueBatchId
+  local selfName = playerShortName()
+  local queue = {}
+  local customMails = {}
+  local seen = {}
+  local skippedSelf = false
+  local entryCount = 0
+
+  for _, entry in ipairs(source) do
+    if type(entry) == "table" and entry.to then
+      entryCount = entryCount + 1
+      local recipient = normalizeRecipient(entry.to)
+      if recipient and recipient ~= "" then
+        local key = recipient:lower()
+        if selfName and key == selfName:lower() then
+          skippedSelf = true
+        elseif not seen[key] then
+          seen[key] = true
+          queue[#queue + 1] = recipient
+          customMails[recipient] = {
+            subject = entry.subject or "",
+            body = entry.body or "",
+          }
+        end
+      end
+    end
+  end
+
+  if entryCount == 0 or #queue == 0 then
+    BE:Print("No local custom mail queue found.")
+    return
+  end
+
+  local db = mailerDB()
+  local wasCustom = db.customMails ~= nil
+  local oldBatch = db.customBatchId
+  if batchId ~= oldBatch or not wasCustom then
+    db.sent = {}
+    db.skipped = {}
+  end
+
+  db.queue = queue
+  db.customMails = customMails
+  db.customBatchId = batchId
+  invalidateDisplayedRecipient()
+  BE:Print(("Guild Mailer: %d custom recipient(s) queued."):format(#queue))
+  if skippedSelf then
+    BE:Print("Your own character was omitted — WoW cannot mail yourself.")
+  end
+  if batchId then
+    BE:Print(("Custom queue batch: %s"):format(tostring(batchId)))
+  end
+  self:RefreshUI()
 end
 
 function M:SkipCurrent()
@@ -354,7 +483,7 @@ end
 function M:BuildFrame()
   if frame then return end
 
-  frame = BE.UI:CreateGuildFrame("BEMailerFrame", 520, 560)
+  frame = BE.UI:CreateGuildFrame("BEMailerFrame", 520, 592)
   BE.UI:CreateFrameHeading(frame, "Guild Mailer")
 
   frame:HookScript("OnHide", function()
@@ -379,7 +508,16 @@ function M:BuildFrame()
   subjectBox:SetPoint("TOPLEFT", PAD_X, cursorY)
   subjectBox:SetMaxLetters(64)
   configureEditBox(subjectBox, function(self)
-    mailerDB().subject = self:GetText() or ""
+    if updatingBoxes then return end
+    local text = self:GetText() or ""
+    local nextName = M:GetNextRecipient()
+    local custom = nextName and M:GetCustomMail(nextName)
+    local db = mailerDB()
+    if custom and db.customMails and db.customMails[nextName] then
+      db.customMails[nextName].subject = text
+    else
+      db.subject = text
+    end
     M:RefreshUI()
   end)
   subjectBox:SetText(mailerDB().subject or "")
@@ -424,7 +562,16 @@ function M:BuildFrame()
   bodyBox:SetMaxLetters(500)
   bodyBox:SetTextInsets(4, 4, 4, 4)
   configureEditBox(bodyBox, function(self)
-    mailerDB().body = self:GetText() or ""
+    if updatingBoxes then return end
+    local text = self:GetText() or ""
+    local nextName = M:GetNextRecipient()
+    local custom = nextName and M:GetCustomMail(nextName)
+    local db = mailerDB()
+    if custom and db.customMails and db.customMails[nextName] then
+      db.customMails[nextName].body = text
+    else
+      db.body = text
+    end
     local h = math.max(140, self:GetHeight() + 12)
     scrollChild:SetHeight(h)
     M:RefreshUI()
@@ -467,39 +614,52 @@ function M:BuildFrame()
       M:RefreshUI()
       return
     end
-    local db = mailerDB()
-    local subject = (db.subject or ""):gsub("^%s+", ""):gsub("%s+$", "")
-    local body = (db.body or ""):gsub("^%s+", ""):gsub("%s+$", "")
-    if subject == "" or body == "" then
-      BE:Print("Subject and body are required.")
-      M:RefreshUI()
-      return
-    end
     local nextName = M:GetNextRecipient()
     if not nextName then
       BE:Print("No recipients left in the queue.")
       M:RefreshUI()
       return
     end
-    local shortName = shortRecipientName(nextName)
-    local sendSubject = expandNamePlaceholders(subject, shortName)
-    local sendBody = expandNamePlaceholders(body, shortName)
+    local subjRaw, bodyRaw, isCustom = M:GetEffectiveMail(nextName)
+    local subject = trimMailText(subjRaw)
+    local body = trimMailText(bodyRaw)
+    if subject == "" or body == "" then
+      BE:Print("Subject and body are required.")
+      M:RefreshUI()
+      return
+    end
+    local sendSubject, sendBody
+    if isCustom then
+      sendSubject = subject
+      sendBody = body
+    else
+      local shortName = shortRecipientName(nextName)
+      sendSubject = expandNamePlaceholders(subject, shortName)
+      sendBody = expandNamePlaceholders(body, shortName)
+    end
     setInFlight(nextName)
     M:RefreshUI()
     SendMail(nextName, sendSubject, sendBody)
   end)
   cursorY = cursorY - 34
 
-  local loadBtn = BE.UI:CreateGoldButton(frame, "Load Guild Roster", 156)
+  local BTN_W = math.floor((CONTENT_W - 16) / 2)
+  local loadBtn = BE.UI:CreateGoldButton(frame, "Load Guild Roster", BTN_W)
   loadBtn:SetPoint("TOPLEFT", PAD_X, cursorY)
   loadBtn:SetScript("OnClick", function() M:LoadGuildRoster() end)
 
-  local skipBtn = BE.UI:CreateGoldButton(frame, "Skip Current", 156)
-  skipBtn:SetPoint("TOPLEFT", PAD_X + 166, cursorY)
+  local customBtn = BE.UI:CreateGoldButton(frame, "Load Custom Queue", BTN_W)
+  customBtn:SetPoint("TOPLEFT", PAD_X + BTN_W + 16, cursorY)
+  customBtn:SetScript("OnClick", function() M:LoadCustomQueue() end)
+
+  cursorY = cursorY - 34
+
+  local skipBtn = BE.UI:CreateGoldButton(frame, "Skip Current", BTN_W)
+  skipBtn:SetPoint("TOPLEFT", PAD_X, cursorY)
   skipBtn:SetScript("OnClick", function() M:SkipCurrent() end)
 
-  resetBtn = BE.UI:CreateGoldButton(frame, "Reset Progress", 156)
-  resetBtn:SetPoint("TOPLEFT", PAD_X + 332, cursorY)
+  resetBtn = BE.UI:CreateGoldButton(frame, "Reset Progress", BTN_W)
+  resetBtn:SetPoint("TOPLEFT", PAD_X + BTN_W + 16, cursorY)
   for i = 1, resetBtn:GetNumRegions() do
     local r = select(i, resetBtn:GetRegions())
     if r and r:GetObjectType() == "FontString" then
