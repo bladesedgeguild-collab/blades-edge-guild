@@ -3,12 +3,17 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { EventSuggestionBox } from '@/components/events/EventSuggestionBox'
 import { OfficerSantaTable, OfficerSecretSantaDrawPanel } from '@/components/events/OfficerEventsPanels'
+import {
+  OfficerSecretSantaReferencePanel,
+  type OfficerSecretSantaAssignment,
+} from '@/components/events/OfficerSecretSantaReferencePanel'
 import { SecretSantaMemberRoster } from '@/components/events/SecretSantaMemberRoster'
 import { SecretSantaSignupForm, type MySantaSignup } from '@/components/events/SecretSantaSignupForm'
 import {
   countSecretSantaSignups,
   fetchMemberSecretSantaRoster,
   fetchOfficerSecretSantaRows,
+  type OfficerSantaRow,
 } from '@/lib/events-data'
 
 export const dynamic = 'force-dynamic'
@@ -68,7 +73,25 @@ export default async function SecretSantaPage() {
   }
 
   const memberRoster = user ? await fetchMemberSecretSantaRoster() : []
-  const officerRows = isOfficer ? await fetchOfficerSecretSantaRows() : []
+  let officerRows: OfficerSantaRow[] = []
+  let assignments: OfficerSecretSantaAssignment[] = []
+
+  if (isOfficer) {
+    officerRows = await fetchOfficerSecretSantaRows()
+    try {
+      const { data, error } = await supabase
+        .from('secret_santa_assignments')
+        .select(
+          'id, event_year, queue_order, giver_name, recipient_name, recipient_spec, mail_subject, mail_body, coordination_note, is_self',
+        )
+        .eq('event_year', 2026)
+        .order('queue_order', { ascending: true })
+
+      assignments = !error && data ? (data as OfficerSecretSantaAssignment[]) : []
+    } catch {
+      assignments = []
+    }
+  }
 
   return (
     <div className="events-page">
@@ -173,7 +196,35 @@ export default async function SecretSantaPage() {
               Full sign-up roster (officers)
             </h2>
             <OfficerSantaTable rows={officerRows} />
-            <OfficerSecretSantaDrawPanel rows={officerRows} />
+            {assignments.length > 0 && (
+              <OfficerSecretSantaReferencePanel assignments={assignments} />
+            )}
+            {assignments.length > 0 ? (
+              <details
+                style={{
+                  marginTop: 8,
+                  border: '1px solid rgba(201,150,26,0.35)',
+                  borderRadius: 4,
+                  background: 'rgba(10,8,5,0.35)',
+                  padding: '10px 14px',
+                }}
+              >
+                <summary
+                  style={{
+                    cursor: 'pointer',
+                    fontFamily: 'var(--be-font-display)',
+                    fontSize: '0.85rem',
+                    letterSpacing: '0.06em',
+                    color: 'var(--be-gold)',
+                  }}
+                >
+                  Show Randomizer / Draw Tool
+                </summary>
+                <OfficerSecretSantaDrawPanel rows={officerRows} />
+              </details>
+            ) : (
+              <OfficerSecretSantaDrawPanel rows={officerRows} />
+            )}
           </section>
         )}
 
