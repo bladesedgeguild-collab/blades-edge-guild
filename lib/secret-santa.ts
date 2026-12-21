@@ -1,8 +1,8 @@
 import { SERVER_TIME_ZONE, zonedWallTimeToUtc } from '@/lib/lfg-time'
 
-/** Sign-ups close Sunday, Dec 20, 2026 at 11:59 PM server (Mountain) time. */
+/** Sign-ups close Sunday, Dec 20, 2026 at noon server (Mountain) time. */
 export const SECRET_SANTA_SIGNUP_DEADLINE_ISO = (() => {
-  const d = zonedWallTimeToUtc('2026-12-20', '23:59', SERVER_TIME_ZONE)
+  const d = zonedWallTimeToUtc('2026-12-20', '12:00', SERVER_TIME_ZONE)
   if (!d) throw new Error('Invalid Secret Santa signup deadline')
   return d.toISOString()
 })()
