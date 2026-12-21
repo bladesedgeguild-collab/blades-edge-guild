@@ -9,9 +9,39 @@ import {
 } from '@/lib/secret-santa-gifts'
 import { GiftRankingInput } from '@/components/events/GiftRankingInput'
 
-const STORAGE_KEY = 'be_secret_santa_draw_2026_v1'
+const STORAGE_KEY = 'be_secret_santa_draw_2026_v2'
 const MAIL_SUBJECT = 'Secret Santa Assignment!'
 const WOW_MAIL_CHAR_LIMIT = 500
+
+const ULORLA_MANUAL_ID = 'default_ulorla'
+const ROLAREN_MANUAL_ID = 'default_rolaren'
+const CAINNAN_MANUAL_ID = 'default_cainnan'
+
+const KELRAH_RANKING_FALLBACK: SecretSantaGiftCategory[] = [
+  'Cute pets',
+  'Toys and costumes',
+  'Gold or surprise me',
+  'Gear or weapons',
+  'Bags',
+  'Potions and elixirs',
+  'Crafting mats',
+  'Fun consumables (food, drinks, fireworks)',
+]
+
+const KEEP_APART_NAME_GROUPS: string[][] = [
+  ['kelrah noreaster', 'ulorla noreaster'],
+  ['lucia deathbringer', 'draste borgicca'],
+  ['beardy shorttank', 'rolaren emberbraid', 'nodagorn thunderforge'],
+  ['lyssara firae', 'moradachi hyperion'],
+]
+
+const KEEP_APART_RULES_SUMMARY = [
+  'Same website account (main + alts never draw each other)',
+  'Kelrah & Ulorla Noreaster',
+  'Lucia Deathbringer & Draste Borgicca',
+  'Beardy Shorttank, Rolaren Emberbraid & Nodagorn Thunderforge',
+  'Lyssara Firae & Moradachi Hyperion',
+]
 
 type ManualParticipant = {
   id: string
@@ -23,11 +53,11 @@ type ManualParticipant = {
 type StoredDraw = {
   generatedAt: string
   participantKeys: string[]
-  order: string[]
+  pairs: { giverKey: string; recipientKey: string }[]
 }
 
 type StoredState = {
-  v: 1
+  v: 2
   manual: ManualParticipant[]
   absentTuesday: Record<string, boolean>
   draw: StoredDraw | null
@@ -41,11 +71,75 @@ export type DrawParticipant = {
   giftRanking: string[] | null
   giftWish: string
   source: 'live' | 'manual'
-  droppedAlts: string[]
+  ownerGroupKey: string
+}
+
+function normalizeCharName(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, ' ')
+}
+
+function kelrahRankingFromRows(rows: OfficerSantaRow[]): SecretSantaGiftCategory[] {
+  const hit = rows.find((r) => normalizeCharName(r.characterName) === 'kelrah noreaster')
+  if (
+    hit?.giftRanking?.length === SECRET_SANTA_GIFT_CATEGORIES.length
+  ) {
+    return hit.giftRanking as SecretSantaGiftCategory[]
+  }
+  return [...KELRAH_RANKING_FALLBACK]
+}
+
+function buildDefaultManuals(rows: OfficerSantaRow[]): ManualParticipant[] {
+  return [
+    {
+      id: ULORLA_MANUAL_ID,
+      characterName: 'Ulorla Noreaster',
+      spec: 'Druid',
+      giftRanking: kelrahRankingFromRows(rows),
+    },
+    {
+      id: ROLAREN_MANUAL_ID,
+      characterName: 'Rolaren Emberbraid',
+      spec: 'Hunter',
+      giftRanking: null,
+    },
+    {
+      id: CAINNAN_MANUAL_ID,
+      characterName: 'Cainnan Stormforge',
+      spec: 'Shaman',
+      giftRanking: null,
+    },
+  ]
+}
+
+function defaultAbsentTuesday(): Record<string, boolean> {
+  return { [manualKey(CAINNAN_MANUAL_ID)]: true }
 }
 
 function emptyState(): StoredState {
-  return { v: 1, manual: [], absentTuesday: {}, draw: null, mailed: {} }
+  return {
+    v: 2,
+    manual: buildDefaultManuals([]),
+    absentTuesday: defaultAbsentTuesday(),
+    draw: null,
+    mailed: {},
+  }
+}
+
+function cycleOrderToPairs(order: string[]): { giverKey: string; recipientKey: string }[] {
+  if (order.length < 2) return []
+  const out: { giverKey: string; recipientKey: string }[] = []
+  for (let i = 0; i < order.length; i++) {
+    out.push({
+      giverKey: order[i],
+      recipientKey: order[(i + 1) % order.length],
+    })
+  }
+  return out
 }
 
 function loadStored(): StoredState {
@@ -53,24 +147,34 @@ function loadStored(): StoredState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return emptyState()
-    const parsed = JSON.parse(raw) as StoredState
-    if (parsed?.v !== 1) return emptyState()
+    const parsed = JSON.parse(raw) as StoredState & {
+      draw?: (StoredDraw & { order?: string[] }) | null
+    }
+    if (parsed?.v !== 2) return emptyState()
+    let draw: StoredDraw | null = null
+    if (parsed.draw) {
+      const d = parsed.draw
+      const pairs =
+        d.pairs ??
+        (d as { order?: string[] }).order
+          ? cycleOrderToPairs((d as { order: string[] }).order)
+          : []
+      draw = {
+        generatedAt: d.generatedAt,
+        participantKeys: d.participantKeys ?? [],
+        pairs,
+      }
+    }
     return {
-      v: 1,
-      manual: parsed.manual ?? [],
-      absentTuesday: parsed.absentTuesday ?? {},
-      draw: parsed.draw ?? null,
+      v: 2,
+      manual: parsed.manual?.length ? parsed.manual : buildDefaultManuals([]),
+      absentTuesday: { ...defaultAbsentTuesday(), ...parsed.absentTuesday },
+      draw,
       mailed: parsed.mailed ?? {},
     }
   } catch {
     return emptyState()
   }
-}
-
-function playerKeyFromRow(r: OfficerSantaRow): string {
-  if (r.userId) return `live:${r.userId}`
-  if (r.ownerMainName && r.ownerMainName !== '—') return `live:owner:${r.ownerMainName}`
-  return `live:char:${r.characterName}`
 }
 
 function groupKeyFromRow(r: OfficerSantaRow): string {
@@ -79,48 +183,36 @@ function groupKeyFromRow(r: OfficerSantaRow): string {
   return `char:${r.characterName}`
 }
 
-export function dedupeLiveRows(rows: OfficerSantaRow[]): {
-  participants: DrawParticipant[]
-  duplicateNotes: { label: string; kept: string; dropped: string[] }[]
-} {
-  const groups = new Map<string, OfficerSantaRow[]>()
-  for (const r of rows) {
-    const gk = groupKeyFromRow(r)
-    const list = groups.get(gk) ?? []
-    list.push(r)
-    groups.set(gk, list)
-  }
-
-  const participants: DrawParticipant[] = []
-  const duplicateNotes: { label: string; kept: string; dropped: string[] }[] = []
-
-  for (const [, group] of groups) {
-    const picked = group.find((r) => r.isMain) ?? group[0]
-    const dropped = group.filter((r) => r.id !== picked.id).map((r) => r.characterName)
-    const label =
-      picked.ownerMainName && picked.ownerMainName !== '—'
-        ? picked.ownerMainName
-        : picked.characterName
-    if (dropped.length) {
-      duplicateNotes.push({ label, kept: picked.characterName, dropped })
-    }
-    participants.push({
-      key: playerKeyFromRow(picked),
-      displayName: picked.characterName,
-      spec: picked.spec,
-      giftRanking: picked.giftRanking,
-      giftWish: picked.giftWish,
-      source: 'live',
-      droppedAlts: dropped,
-    })
-  }
-
+export function rowsToAllParticipants(rows: OfficerSantaRow[]): DrawParticipant[] {
+  const participants: DrawParticipant[] = rows.map((r) => ({
+    key: `live:${r.id}`,
+    displayName: r.characterName,
+    spec: r.spec,
+    giftRanking: r.giftRanking,
+    giftWish: r.giftWish,
+    source: 'live' as const,
+    ownerGroupKey: groupKeyFromRow(r),
+  }))
   participants.sort((a, b) => a.displayName.localeCompare(b.displayName))
-  return { participants, duplicateNotes }
+  return participants
 }
 
 function manualKey(id: string): string {
   return `manual:${id}`
+}
+
+function ownerGroupKeyForManual(m: ManualParticipant): string {
+  return `manual:${m.id}`
+}
+
+function resolveManualGiftRanking(
+  m: ManualParticipant,
+  rows: OfficerSantaRow[],
+): SecretSantaGiftCategory[] | null {
+  if (m.id === ULORLA_MANUAL_ID) {
+    return kelrahRankingFromRows(rows)
+  }
+  return m.giftRanking
 }
 
 function fisherYatesShuffle<T>(arr: T[]): T[] {
@@ -130,6 +222,132 @@ function fisherYatesShuffle<T>(arr: T[]): T[] {
     ;[a[i], a[j]] = [a[j], a[i]]
   }
   return a
+}
+
+function buildKeepApartIndex(): Map<string, number> {
+  const index = new Map<string, number>()
+  KEEP_APART_NAME_GROUPS.forEach((group, groupIdx) => {
+    for (const name of group) {
+      index.set(normalizeCharName(name), groupIdx)
+    }
+  })
+  return index
+}
+
+const KEEP_APART_BY_NAME = buildKeepApartIndex()
+
+function sharesKeepApartGroup(a: DrawParticipant, b: DrawParticipant): boolean {
+  const na = normalizeCharName(a.displayName)
+  const nb = normalizeCharName(b.displayName)
+  const ga = KEEP_APART_BY_NAME.get(na)
+  const gb = KEEP_APART_BY_NAME.get(nb)
+  return ga !== undefined && ga === gb
+}
+
+function isForbiddenPair(giver: DrawParticipant, recipient: DrawParticipant): boolean {
+  if (giver.key === recipient.key) return true
+  if (giver.ownerGroupKey === recipient.ownerGroupKey) return true
+  if (sharesKeepApartGroup(giver, recipient)) return true
+  return false
+}
+
+function buildForbiddenRecipientSets(
+  participants: DrawParticipant[],
+): Map<string, Set<string>> {
+  const byKey = new Map(participants.map((p) => [p.key, p]))
+  const forbidden = new Map<string, Set<string>>()
+  for (const giver of participants) {
+    const blocked = new Set<string>()
+    for (const recipient of participants) {
+      if (isForbiddenPair(giver, recipient)) blocked.add(recipient.key)
+    }
+    forbidden.set(giver.key, blocked)
+  }
+  return forbidden
+}
+
+function verifyDrawPairs(
+  pairs: { giverKey: string; recipientKey: string }[],
+  participants: DrawParticipant[],
+): boolean {
+  const keys = participants.map((p) => p.key)
+  if (keys.length !== pairs.length) return false
+  const giverSet = new Set(pairs.map((p) => p.giverKey))
+  const recipientSet = new Set(pairs.map((p) => p.recipientKey))
+  const allKeys = new Set(keys)
+  if (giverSet.size !== keys.length || recipientSet.size !== keys.length) return false
+  for (const k of keys) {
+    if (!giverSet.has(k) || !recipientSet.has(k)) return false
+  }
+  const byKey = new Map(participants.map((p) => [p.key, p]))
+  for (const pair of pairs) {
+    const giver = byKey.get(pair.giverKey)
+    const recipient = byKey.get(pair.recipientKey)
+    if (!giver || !recipient) return false
+    if (isForbiddenPair(giver, recipient)) return false
+  }
+  return true
+}
+
+function backtrackAssign(
+  giverIndex: number,
+  givers: string[],
+  forbidden: Map<string, Set<string>>,
+  usedRecipients: Set<string>,
+  assignment: Map<string, string>,
+  recipientOrder: string[],
+): boolean {
+  if (giverIndex >= givers.length) return true
+  const giverKey = givers[giverIndex]
+  const blocked = forbidden.get(giverKey) ?? new Set()
+  const candidates = recipientOrder.filter((r) => !usedRecipients.has(r) && !blocked.has(r))
+  const shuffled = fisherYatesShuffle(candidates)
+  for (const recipientKey of shuffled) {
+    assignment.set(giverKey, recipientKey)
+    usedRecipients.add(recipientKey)
+    if (backtrackAssign(giverIndex + 1, givers, forbidden, usedRecipients, assignment, recipientOrder)) {
+      return true
+    }
+    usedRecipients.delete(recipientKey)
+    assignment.delete(giverKey)
+  }
+  return false
+}
+
+export function generateConstrainedSantaDraw(
+  participants: DrawParticipant[],
+): { giverKey: string; recipientKey: string }[] | null {
+  if (participants.length < 2) return null
+  const forbidden = buildForbiddenRecipientSets(participants)
+  const givers = participants.map((p) => p.key)
+  const recipientKeys = participants.map((p) => p.key)
+
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const recipientOrder = fisherYatesShuffle(recipientKeys)
+    const giverOrder = fisherYatesShuffle(givers)
+    const assignment = new Map<string, string>()
+    const used = new Set<string>()
+    if (backtrackAssign(0, giverOrder, forbidden, used, assignment, recipientOrder)) {
+      const pairs = giverOrder.map((giverKey) => ({
+        giverKey,
+        recipientKey: assignment.get(giverKey)!,
+      }))
+      if (verifyDrawPairs(pairs, participants)) return pairs
+    }
+  }
+
+  const recipientOrder = [...recipientKeys].sort()
+  const giverOrder = [...givers].sort()
+  const assignment = new Map<string, string>()
+  const used = new Set<string>()
+  if (backtrackAssign(0, giverOrder, forbidden, used, assignment, recipientOrder)) {
+    const pairs = giverOrder.map((giverKey) => ({
+      giverKey,
+      recipientKey: assignment.get(giverKey)!,
+    }))
+    if (verifyDrawPairs(pairs, participants)) return pairs
+  }
+  return null
 }
 
 function compactRanking(
@@ -144,7 +362,7 @@ function compactRanking(
       .join(', ')
   }
   if (giftWish.trim()) return `Legacy wish: ${giftWish.trim()}`
-  return 'No prefs listed — surprise them!'
+  return 'Gift prefs: Surprise them — anything fun or thoughtful!'
 }
 
 export function buildSantaMailBody(
@@ -224,6 +442,7 @@ type Props = { rows: OfficerSantaRow[] }
 export function OfficerSecretSantaDrawPanel({ rows }: Props) {
   const [stored, setStored] = useState<StoredState>(emptyState)
   const [hydrated, setHydrated] = useState(false)
+  const [drawError, setDrawError] = useState<string | null>(null)
 
   const [manualName, setManualName] = useState('')
   const [manualSpec, setManualSpec] = useState('')
@@ -245,10 +464,7 @@ export function OfficerSecretSantaDrawPanel({ rows }: Props) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
   }, [])
 
-  const { participants: liveParticipants, duplicateNotes } = useMemo(
-    () => dedupeLiveRows(rows),
-    [rows],
-  )
+  const liveParticipants = useMemo(() => rowsToAllParticipants(rows), [rows])
 
   const manualParticipants: DrawParticipant[] = useMemo(
     () =>
@@ -256,12 +472,12 @@ export function OfficerSecretSantaDrawPanel({ rows }: Props) {
         key: manualKey(m.id),
         displayName: m.characterName,
         spec: m.spec,
-        giftRanking: m.giftRanking,
+        giftRanking: resolveManualGiftRanking(m, rows),
         giftWish: '',
         source: 'manual' as const,
-        droppedAlts: [],
+        ownerGroupKey: ownerGroupKeyForManual(m),
       })),
-    [stored.manual],
+    [stored.manual, rows],
   )
 
   const allParticipants = useMemo(() => {
@@ -289,16 +505,8 @@ export function OfficerSecretSantaDrawPanel({ rows }: Props) {
   }, [stored.draw, currentKeys])
 
   const pairings = useMemo(() => {
-    if (!stored.draw?.order?.length || stored.draw.order.length < 2) return []
-    const order = stored.draw.order
-    const out: { giverKey: string; recipientKey: string }[] = []
-    for (let i = 0; i < order.length; i++) {
-      out.push({
-        giverKey: order[i],
-        recipientKey: order[(i + 1) % order.length],
-      })
-    }
-    return out
+    if (!stored.draw?.pairs?.length) return []
+    return stored.draw.pairs
   }, [stored.draw])
 
   const mailedCount = useMemo(() => {
@@ -339,34 +547,41 @@ export function OfficerSecretSantaDrawPanel({ rows }: Props) {
     const key = manualKey(id)
     const { [key]: _, ...restAbsent } = stored.absentTuesday
     const { [key]: __, ...restMailed } = stored.mailed
+    const drawInvalid =
+      stored.draw?.pairs?.some((p) => p.giverKey === key || p.recipientKey === key) ?? false
     persist({
       ...stored,
       manual: stored.manual.filter((m) => m.id !== id),
       absentTuesday: restAbsent,
       mailed: restMailed,
-      draw:
-        stored.draw && stored.draw.order.includes(key)
-          ? null
-          : stored.draw,
+      draw: drawInvalid ? null : stored.draw,
     })
   }
 
   function runDraw() {
+    setDrawError(null)
     const keys = allParticipants.map((p) => p.key)
     if (keys.length < 2) return
-    const shuffled = fisherYatesShuffle(keys)
+    const pairs = generateConstrainedSantaDraw(allParticipants)
+    if (!pairs || !verifyDrawPairs(pairs, allParticipants)) {
+      setDrawError(
+        'Could not find a valid draw with current keep-apart rules. Add or remove participants and try again.',
+      )
+      return
+    }
     persist({
       ...stored,
       draw: {
         generatedAt: new Date().toISOString(),
         participantKeys: [...keys].sort(),
-        order: shuffled,
+        pairs,
       },
       mailed: {},
     })
   }
 
   function clearDraw() {
+    setDrawError(null)
     persist({ ...stored, draw: null, mailed: {} })
   }
 
@@ -451,7 +666,7 @@ export function OfficerSecretSantaDrawPanel({ rows }: Props) {
         }}
       >
         <strong style={{ color: 'var(--be-gold)' }}>
-          {liveParticipants.length} live player{liveParticipants.length === 1 ? '' : 's'}
+          {liveParticipants.length} live sign-up{liveParticipants.length === 1 ? '' : 's'}
         </strong>
         {' + '}
         <strong style={{ color: 'var(--be-gold)' }}>
@@ -459,24 +674,9 @@ export function OfficerSecretSantaDrawPanel({ rows }: Props) {
         </strong>
         {' = '}
         <strong style={{ color: '#f5c84c' }}>{totalInDraw} total in draw</strong>
-        . One entry per real player (main preferred, else first alt).
+        . Every signed-up character is its own slot (alts included); same-account alts never draw
+        each other.
       </p>
-
-      {duplicateNotes.length > 0 && (
-        <div style={{ ...panelCard, marginBottom: 16 }}>
-          <p style={{ margin: '0 0 8px', fontFamily: 'var(--be-font-display)', fontSize: '0.8rem', color: 'var(--be-gold)' }}>
-            Excluded duplicate sign-ups (not in draw)
-          </p>
-          <ul style={{ margin: 0, paddingLeft: 18, fontFamily: "'Spectral', serif", color: 'rgba(240,230,200,0.85)', lineHeight: 1.45 }}>
-            {duplicateNotes.map((n) => (
-              <li key={n.label}>
-                <strong>{n.label}</strong>: using {n.kept}
-                {n.dropped.length ? ` — alts skipped: ${n.dropped.join(', ')}` : ''}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
 
       {stored.draw && newSinceDraw > 0 && (
         <p
@@ -490,7 +690,8 @@ export function OfficerSecretSantaDrawPanel({ rows }: Props) {
             color: '#f5c84c',
           }}
         >
-          {newSinceDraw} new player{newSinceDraw === 1 ? '' : 's'} signed up since this draw — click Re-roll to include everyone.
+          {newSinceDraw} new participant{newSinceDraw === 1 ? '' : 's'} since this draw — click
+          Re-roll to include everyone.
         </p>
       )}
 
@@ -569,6 +770,7 @@ export function OfficerSecretSantaDrawPanel({ rows }: Props) {
         reroll={reroll}
         clearDraw={clearDraw}
         hasDraw={!!stored.draw}
+        drawError={drawError}
       />
     </div>
   )
@@ -681,6 +883,7 @@ function DrawAndMailSection({
   reroll,
   clearDraw,
   hasDraw,
+  drawError,
 }: {
   pairings: { giverKey: string; recipientKey: string }[]
   participantByKey: Map<string, DrawParticipant>
@@ -695,6 +898,7 @@ function DrawAndMailSection({
   reroll: () => void
   clearDraw: () => void
   hasDraw: boolean
+  drawError: string | null
 }) {
   const canDraw = totalInDraw >= 2
 
@@ -707,6 +911,56 @@ function DrawAndMailSection({
 
   return (
     <div style={{ marginTop: 20 }}>
+      <div
+        style={{
+          ...panelCard,
+          marginBottom: 14,
+          padding: '10px 14px',
+        }}
+      >
+        <p
+          style={{
+            margin: '0 0 6px',
+            fontFamily: 'var(--be-font-display)',
+            fontSize: '0.72rem',
+            letterSpacing: '0.05em',
+            color: 'var(--be-gold)',
+          }}
+        >
+          Keep-apart rules (enforced on draw)
+        </p>
+        <ul
+          style={{
+            margin: 0,
+            paddingLeft: 18,
+            fontFamily: "'Spectral', serif",
+            fontSize: '0.86rem',
+            color: 'rgba(240,230,200,0.88)',
+            lineHeight: 1.4,
+          }}
+        >
+          {KEEP_APART_RULES_SUMMARY.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </div>
+
+      {drawError && (
+        <p
+          style={{
+            margin: '0 0 14px',
+            padding: '10px 14px',
+            border: '1px solid rgba(248,113,113,0.45)',
+            background: 'rgba(127,29,29,0.25)',
+            borderRadius: 4,
+            fontFamily: "'Spectral', serif",
+            color: '#fca5a5',
+          }}
+        >
+          {drawError}
+        </p>
+      )}
+
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 16 }}>
         <button type="button" style={officerBtn} onClick={runDraw} disabled={!canDraw || hasDraw}>
           Draw Names
