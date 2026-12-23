@@ -32,13 +32,16 @@ local FRAME_BACKDROP = {
   insets = { left = 11, right = 12, top = 12, bottom = 11 },
 }
 
-local SOFT_INSET = {
-  bgFile = "Interface\\Buttons\\WHITE8X8",
-  edgeFile = "Interface\\Buttons\\WHITE8X8",
-  tile = false,
-  edgeSize = 1,
-  insets = { left = 1, right = 1, top = 1, bottom = 1 },
-}
+-- Kept for reference; CreateSoftInset uses BACKDROP (Tooltip border) instead —
+-- WHITE8X8-as-edgeFile can be flaky on Classic-based clients.
+
+-- Classic/Forever CreateTexture sublevel range is [-8, 7]. Never pass 8+.
+local function createTex(parent, layer, sublevel)
+  if sublevel ~= nil then
+    return parent:CreateTexture(nil, layer, nil, sublevel)
+  end
+  return parent:CreateTexture(nil, layer)
+end
 
 local function logoPixelAspect()
   local h = BE_HEADER_LOGO
@@ -69,7 +72,7 @@ function U:ApplyLogoHeader(parent, insetX, insetTop)
   local h = BE_HEADER_LOGO
   local logoH = self:LogoHeaderHeight(parent:GetWidth(), insetX)
 
-  local logo = parent:CreateTexture(nil, "ARTWORK", nil, 1)
+  local logo = createTex(parent, "ARTWORK", 1)
   logo:SetTexture(TEX .. h.file)
   logo:SetTexCoord(h.u0, h.u1, h.v0, h.v1)
   logo:SetHeight(logoH)
@@ -88,56 +91,75 @@ end
 
 function U:ApplyFrameChrome(frame)
   frame:SetBackdrop(FRAME_BACKDROP)
-  frame:SetBackdropColor(unpack(BG))
-  -- DialogBox border art is already warm gold/bronze; keep tint neutral.
-  frame:SetBackdropBorderColor(1, 1, 1, 1)
+  -- Warm dark interior matching Professions / Image 2.
+  frame:SetBackdropColor(0.11, 0.08, 0.05, 0.96)
+  -- DialogBox edge art is silver by default — tint warm bronze/gold.
+  frame:SetBackdropBorderColor(0.85, 0.68, 0.36, 1)
 end
 
 function U:CreateSoftInset(parent, w, h)
   local p = CreateFrame("Frame", nil, parent, "BackdropTemplate")
   if w and h then p:SetSize(w, h) end
-  p:SetBackdrop(SOFT_INSET)
+  -- Use the same tooltip-border inset style as CreateInsetPanel (proven on Forever).
+  -- Avoid exotic WHITE8X8 edgeFile configs that can misbehave on Classic clients.
+  p:SetBackdrop(BACKDROP)
   p:SetBackdropColor(0.055, 0.038, 0.018, 0.92)
-  p:SetBackdropBorderColor(0.32, 0.25, 0.12, 0.35)
+  p:SetBackdropBorderColor(0.45, 0.36, 0.18, 0.55)
   return p
 end
 
--- Circular crest medallion overlapping the top-left corner (portrait-ring style).
-function U:AttachCornerMedallion(parent)
-  local iconSize = 42
-  local icon = parent:CreateTexture(nil, "OVERLAY", nil, 7)
-  icon:SetTexture(TEX .. "crest_128.tga")
-  icon:SetSize(iconSize, iconSize)
-  icon:SetPoint("TOPLEFT", parent, "TOPLEFT", 2, 8)
+-- Solid-color fill that works whether SetColorTexture exists or not.
+function U:SetSolidColor(texture, r, g, b, a)
+  if not texture then return end
+  a = a or 1
+  if texture.SetColorTexture then
+    texture:SetColorTexture(r, g, b, a)
+  else
+    texture:SetTexture(r, g, b, a)
+  end
+end
 
-  -- MiniMap-TrackingBorder is a Classic-safe circular ring (exists in WoW Forever).
-  local ring = parent:CreateTexture(nil, "OVERLAY", nil, 8)
-  ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
-  ring:SetSize(iconSize + 26, iconSize + 26)
-  -- TrackingBorder art is offset relative to the icon center on Classic.
-  ring:SetPoint("CENTER", icon, "CENTER", 10, -11)
+-- Circular crest medallion overlapping the top-left corner.
+-- Art is baked into crest_medallion.tga (circular alpha + bronze ring) so we
+-- never depend on CreateMaskTexture / SetPortraitToTexture / TrackingBorder.
+function U:AttachCornerMedallion(parent)
+  local iconSize = 44
+  -- Sublevel 7 is the maximum legal value on Classic-based clients.
+  local icon = createTex(parent, "OVERLAY", 7)
+  icon:SetTexture(TEX .. "crest_medallion.tga")
+  icon:SetSize(iconSize, iconSize)
+  icon:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 10)
 
   parent.beMedallion = icon
-  parent.beMedallionRing = ring
-  return icon, ring
+  parent.beMedallionRing = nil
+  return icon
+end
+
+-- Safe HookScript: Classic errors if the handler slot was never SetScript'd.
+function U:HookScript(frame, scriptType, handler)
+  if not frame or not scriptType or not handler then return end
+  if not frame:GetScript(scriptType) then
+    frame:SetScript(scriptType, function() end)
+  end
+  frame:HookScript(scriptType, handler)
 end
 
 -- Show the UIPanelScrollFrame scrollbar only when content overflows.
 function U:UpdateScrollBarVisibility(scrollFrame)
   if not scrollFrame then return end
-  local child = scrollFrame:GetScrollChild()
-  local viewH = scrollFrame:GetHeight() or 0
-  local childH = (child and child:GetHeight()) or 0
+  local child = scrollFrame.GetScrollChild and scrollFrame:GetScrollChild()
+  local viewH = (scrollFrame.GetHeight and scrollFrame:GetHeight()) or 0
+  local childH = (child and child.GetHeight and child:GetHeight()) or 0
   local need = childH > (viewH + 2)
 
   local sb = scrollFrame.ScrollBar
   if not sb then
-    local name = scrollFrame:GetName()
-    if name then
+    local name = scrollFrame.GetName and scrollFrame:GetName()
+    if name and _G then
       sb = _G[name .. "ScrollBar"]
     end
   end
-  if not sb then
+  if not sb and scrollFrame.GetChildren then
     local children = { scrollFrame:GetChildren() }
     for i = 1, #children do
       local c = children[i]
@@ -149,10 +171,12 @@ function U:UpdateScrollBarVisibility(scrollFrame)
   end
   if sb then
     if need then
-      sb:Show()
+      if sb.Show then sb:Show() end
     else
-      sb:Hide()
-      scrollFrame:SetVerticalScroll(0)
+      if sb.Hide then sb:Hide() end
+      if scrollFrame.SetVerticalScroll then
+        scrollFrame:SetVerticalScroll(0)
+      end
     end
   end
   return need
@@ -257,7 +281,8 @@ function U:CreateTitleBar(parent, titleText, opts)
   end
 
   local title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  title:SetPoint("CENTER", parent, "TOP", 0, -22)
+  -- Sit below the DialogBox bevel so the title isn't clipped by edge art.
+  title:SetPoint("CENTER", parent, "TOP", 0, -28)
   title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
   title:SetText(titleText or "")
   bar.title = title
@@ -306,7 +331,7 @@ end
 function U:CreateAccentStripe(parent, color, height)
   height = height or 4
   local t = parent:CreateTexture(nil, "ARTWORK")
-  t:SetColorTexture(color[1], color[2], color[3], 1)
+  self:SetSolidColor(t, color[1], color[2], color[3], 1)
   t:SetPoint("TOPLEFT", 1, -1)
   t:SetPoint("TOPRIGHT", -1, -1)
   t:SetHeight(height)
