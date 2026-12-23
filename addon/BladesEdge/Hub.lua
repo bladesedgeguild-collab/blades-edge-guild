@@ -27,7 +27,7 @@ local dungeonForm = {
 local EXPERIENCE_OPTIONS = {
   "Any / Chill run",
   "First time running this",
-  "Know it well — can lead",
+  "Know it well - can lead",
 }
 
 local questForm = {
@@ -137,28 +137,31 @@ local homePostsChild
 
 function M:EnsureHome()
   if homeFrame then return end
-  homeFrame = BE.UI:CreateGuildFrame("BEHubHome", FRAME_W, FRAME_H, {
+  -- Build into a local first. Only publish `homeFrame` after the full layout
+  -- succeeds — otherwise a mid-build Lua error leaves a permanent empty shell
+  -- that `/be` can never rebuild (EnsureHome early-returns on the stale ref).
+  local f = BE.UI:CreateGuildFrame("BEHubHome", FRAME_W, FRAME_H, {
     draggable = true,
     noLogoHeader = true,
     titleBarHeight = 36,
   })
-  BE.UI:CreateTitleBar(homeFrame, "Blades Edge Guildie Group Finder")
+  BE.UI:CreateTitleBar(f, "Blades Edge Guildie Group Finder")
 
-  homeFrame:HookScript("OnHide", function()
-    BE.UI:ClearEditFocusWithin(homeFrame)
+  BE.UI:HookScript(f, "OnHide", function()
+    BE.UI:ClearEditFocusWithin(f)
   end)
-  homeFrame:HookScript("OnShow", function()
+  BE.UI:HookScript(f, "OnShow", function()
     M:RefreshHomePosts()
     M:RefreshHomeFooter()
   end)
 
   -- Top section: logo/intro (left) + soft Active Guild Posts (right)
   local topH = 236
-  local top = CreateFrame("Frame", nil, homeFrame)
-  top:SetPoint("TOPLEFT", PAD + 2, homeFrame.beContentTop - 2)
-  top:SetPoint("TOPRIGHT", -(PAD + 2), homeFrame.beContentTop - 2)
+  local top = CreateFrame("Frame", nil, f)
+  top:SetPoint("TOPLEFT", PAD + 2, f.beContentTop - 2)
+  top:SetPoint("TOPRIGHT", -(PAD + 2), f.beContentTop - 2)
   top:SetHeight(topH)
-  homeFrame.top = top
+  f.top = top
 
   local leftW = 292
   local left = CreateFrame("Frame", nil, top)
@@ -192,7 +195,7 @@ function M:EnsureHome()
   local right = BE.UI:CreateSoftInset(top)
   right:SetPoint("TOPLEFT", left, "TOPRIGHT", 12, 0)
   right:SetPoint("BOTTOMRIGHT", top, "BOTTOMRIGHT", -4, 20)
-  homeFrame.postsPanel = right
+  f.postsPanel = right
 
   local postsHead = right:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   postsHead:SetPoint("TOPLEFT", 10, -8)
@@ -208,8 +211,9 @@ function M:EnsureHome()
   homePostsChild:SetHeight(120)
   homePostsScroll:SetScrollChild(homePostsChild)
   -- Hide the empty-list scrollbar immediately (template shows it by default).
-  if BEHubHomePostsScrollScrollBar then
-    BEHubHomePostsScrollScrollBar:Hide()
+  local homeSB = _G["BEHubHomePostsScrollScrollBar"]
+  if homeSB then
+    homeSB:Hide()
   end
 
   local help = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -218,17 +222,17 @@ function M:EnsureHome()
   help:SetText("Need help? Message Avatar Odys")
 
   -- Warm gold divider between top identity and lower card deck
-  local div = homeFrame:CreateTexture(nil, "ARTWORK")
-  div:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.55)
+  local div = f:CreateTexture(nil, "ARTWORK")
+  BE.UI:SetSolidColor(div, GOLD[1], GOLD[2], GOLD[3], 0.55)
   div:SetHeight(1)
-  div:SetPoint("TOPLEFT", PAD + 10, homeFrame.beContentTop - topH - 6)
-  div:SetPoint("TOPRIGHT", -(PAD + 10), homeFrame.beContentTop - topH - 6)
+  div:SetPoint("TOPLEFT", PAD + 10, f.beContentTop - topH - 6)
+  div:SetPoint("TOPRIGHT", -(PAD + 10), f.beContentTop - topH - 6)
 
   -- Lower Professions-style framed panel wrapping cards + footer buttons
-  local lower = BE.UI:CreateInsetPanel(homeFrame)
-  lower:SetPoint("TOPLEFT", PAD, homeFrame.beContentTop - topH - 14)
+  local lower = BE.UI:CreateInsetPanel(f)
+  lower:SetPoint("TOPLEFT", PAD, f.beContentTop - topH - 14)
   lower:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-  homeFrame.lower = lower
+  f.lower = lower
 
   -- Taller, narrower cards centered with outer breathing room (Cooking/Fishing proportions).
   -- Leave ~44px at the bottom of `lower` for Options / Officer.
@@ -247,7 +251,7 @@ function M:EnsureHome()
     BE.UI:ApplyCardBackdrop(card)
     card.beBorder = { GOLD[1], GOLD[2], GOLD[3], 1 }
     card.beWarm = card:CreateTexture(nil, "BACKGROUND")
-    card.beWarm:SetColorTexture(1, 0.85, 0.4, 0)
+    BE.UI:SetSolidColor(card.beWarm, 1, 0.85, 0.4, 0)
     card.beWarm:SetAllPoints()
 
     local iconHolder = select(1, BE.UI:CreateFramedIcon(card, icon, 58))
@@ -265,7 +269,7 @@ function M:EnsureHome()
     s:SetTextColor(INK[1], INK[2], INK[3])
     s:SetText(subtitle)
 
-    -- ASCII only — WoW Forever default font cannot render Unicode arrows.
+    -- ASCII only - WoW Forever default font cannot render Unicode arrows.
     local hint = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     hint:SetPoint("BOTTOM", 0, 18)
     hint:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
@@ -301,7 +305,9 @@ function M:EnsureHome()
   local officer = BE.UI:CreateGoldButton(lower, "Officer", 110)
   officer:SetPoint("BOTTOMRIGHT", -10, 12)
   officer:SetScript("OnClick", function() BE.Officer:TogglePanel() end)
-  homeFrame.officerBtn = officer
+  f.officerBtn = officer
+
+  homeFrame = f
 end
 
 function M:RefreshHomeFooter()
@@ -326,7 +332,7 @@ function M:RefreshHomePosts()
     empty:SetWidth(270)
     empty:SetJustifyH("LEFT")
     empty:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
-    empty:SetText("No active posts yet — be the first to find a group.")
+    empty:SetText("No active posts yet - be the first to find a group.")
     y = -40
   else
     for _, post in ipairs(posts) do
@@ -386,28 +392,28 @@ local questWidgets = {}
 
 function M:EnsureBoard()
   if boardFrame then return end
-  boardFrame = BE.UI:CreateGuildFrame("BEHubBoard", FRAME_W, FRAME_H, {
+  local f = BE.UI:CreateGuildFrame("BEHubBoard", FRAME_W, FRAME_H, {
     draggable = true,
     noLogoHeader = true,
     titleBarHeight = 34,
   })
-  boardFrame.titleBar = BE.UI:CreateTitleBar(boardFrame, "Guildie Dungeon Group Finder")
+  f.titleBar = BE.UI:CreateTitleBar(f, "Guildie Dungeon Group Finder")
 
-  local back = BE.UI:CreateGoldButton(boardFrame, "< Back", 90)
+  local back = BE.UI:CreateGoldButton(f, "< Back", 90)
   back:SetPoint("TOPLEFT", 42, -8)
   back:SetScript("OnClick", function() M:OpenHome() end)
 
-  boardFrame:HookScript("OnHide", function()
-    BE.UI:ClearEditFocusWithin(boardFrame)
+  BE.UI:HookScript(f, "OnHide", function()
+    BE.UI:ClearEditFocusWithin(f)
   end)
-  boardFrame:HookScript("OnShow", function()
+  BE.UI:HookScript(f, "OnShow", function()
     M:RefreshBoard()
   end)
 
   -- Banner
-  local banner = CreateFrame("Frame", nil, boardFrame, "BackdropTemplate")
-  banner:SetPoint("TOPLEFT", PAD, boardFrame.beContentTop - 2)
-  banner:SetPoint("TOPRIGHT", -PAD, boardFrame.beContentTop - 2)
+  local banner = CreateFrame("Frame", nil, f, "BackdropTemplate")
+  banner:SetPoint("TOPLEFT", PAD, f.beContentTop - 2)
+  banner:SetPoint("TOPRIGHT", -PAD, f.beContentTop - 2)
   banner:SetHeight(72)
   BE.UI:ApplyCardBackdrop(banner)
   local scene = banner:CreateTexture(nil, "BACKGROUND")
@@ -415,7 +421,7 @@ function M:EnsureBoard()
   scene:SetAllPoints()
   scene:SetVertexColor(0.55, 0.55, 0.55, 0.85)
   local shade = banner:CreateTexture(nil, "ARTWORK")
-  shade:SetColorTexture(0.08, 0.05, 0.02, 0.55)
+  BE.UI:SetSolidColor(shade, 0.08, 0.05, 0.02, 0.55)
   shade:SetAllPoints()
 
   boardBannerTitle = banner:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -436,8 +442,8 @@ function M:EnsureBoard()
   boardStatusLine:SetText("")
 
   -- Left column: active posts
-  local left = BE.UI:CreateInsetPanel(boardFrame)
-  left:SetPoint("TOPLEFT", PAD, boardFrame.beContentTop - 82)
+  local left = BE.UI:CreateInsetPanel(f)
+  left:SetPoint("TOPLEFT", PAD, f.beContentTop - 82)
   left:SetPoint("BOTTOMLEFT", PAD, PAD)
   left:SetWidth(250)
 
@@ -445,7 +451,7 @@ function M:EnsureBoard()
   leftHead:SetPoint("TOPLEFT", 10, -8)
   leftHead:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
   leftHead:SetText("Active Guild Posts")
-  boardFrame.leftHead = leftHead
+  f.leftHead = leftHead
 
   boardLeftScroll = CreateFrame("ScrollFrame", nil, left, "UIPanelScrollFrameTemplate")
   boardLeftScroll:SetPoint("TOPLEFT", 6, -28)
@@ -456,12 +462,14 @@ function M:EnsureBoard()
   boardLeftScroll:SetScrollChild(boardLeftChild)
 
   -- Right panel: request form
-  boardRight = BE.UI:CreateInsetPanel(boardFrame)
+  boardRight = BE.UI:CreateInsetPanel(f)
   boardRight:SetPoint("TOPLEFT", left, "TOPRIGHT", 10, 0)
   boardRight:SetPoint("BOTTOMRIGHT", -PAD, PAD)
 
   M:BuildDungeonForm(boardRight)
   M:BuildQuestForm(boardRight)
+
+  boardFrame = f
 end
 
 function M:BuildDungeonForm(parent)
@@ -594,7 +602,7 @@ function M:BuildQuestForm(parent)
   zoneBtn:SetScript("OnClick", function()
     questForm.zoneIndex = questForm.zoneIndex % #BE_QUEST_ZONES + 1
     local z = BE_QUEST_ZONES[questForm.zoneIndex]
-    zoneBtn:SetText(("%s (%d–%d)"):format(z.name, z.minLevel, z.maxLevel))
+    zoneBtn:SetText(("%s (%d-%d)"):format(z.name, z.minLevel, z.maxLevel))
     questForm.minLevel = z.minLevel
     questForm.maxLevel = z.maxLevel
     if questWidgets.minBox then questWidgets.minBox:SetText(tostring(questForm.minLevel)) end
@@ -608,7 +616,7 @@ function M:BuildQuestForm(parent)
     questForm.zoneIndex = questForm.zoneIndex - 1
     if questForm.zoneIndex < 1 then questForm.zoneIndex = #BE_QUEST_ZONES end
     local z = BE_QUEST_ZONES[questForm.zoneIndex]
-    zoneBtn:SetText(("%s (%d–%d)"):format(z.name, z.minLevel, z.maxLevel))
+    zoneBtn:SetText(("%s (%d-%d)"):format(z.name, z.minLevel, z.maxLevel))
     questForm.minLevel = z.minLevel
     questForm.maxLevel = z.maxLevel
     if questWidgets.minBox then questWidgets.minBox:SetText(tostring(questForm.minLevel)) end
@@ -633,7 +641,7 @@ function M:BuildQuestForm(parent)
 
   local dash = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   dash:SetPoint("LEFT", minBox, "RIGHT", 6, 0)
-  dash:SetText("–")
+  dash:SetText("-")
 
   local maxBox = CreateFrame("EditBox", nil, wrap, "InputBoxTemplate")
   BE.UI:ConfigureEditBox(maxBox)
@@ -730,7 +738,7 @@ function M:RefreshDungeonChecklist()
     empty:SetWidth(300)
     empty:SetJustifyH("LEFT")
     empty:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
-    empty:SetText("No dungeons in range — enable Show All Level Ranges.")
+    empty:SetText("No dungeons in range - enable Show All Level Ranges.")
     y = -24
   end
 
@@ -753,7 +761,7 @@ function M:RefreshDungeonChecklist()
     local rng = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     rng:SetPoint("RIGHT", -4, 0)
     rng:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
-    rng:SetText(("(%d–%d)"):format(d.recMin or 0, d.recMax or 0))
+    rng:SetText(("(%d-%d)"):format(d.recMin or 0, d.recMax or 0))
     y = y - 24
   end
 
@@ -777,7 +785,7 @@ function M:RefreshBoardPosts()
     empty:SetWidth(190)
     empty:SetJustifyH("LEFT")
     empty:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
-    empty:SetText("No active posts yet — be the first to find a group.")
+    empty:SetText("No active posts yet - be the first to find a group.")
     y = -48
   else
     for _, post in ipairs(posts) do
@@ -853,7 +861,7 @@ function M:RefreshBoard()
     if isDungeon then
       boardBannerSub:SetText("WoW: Forever instances for Alliance, with level ranges from the Group Finder.")
     else
-      boardBannerSub:SetText("Pick a zone and goal — guildies in range (or higher) get an alert.")
+      boardBannerSub:SetText("Pick a zone and goal - guildies in range (or higher) get an alert.")
     end
   end
   if boardStatusLine then
@@ -884,7 +892,7 @@ function M:RefreshBoard()
     initQuestZoneDefaults()
     local z = BE_QUEST_ZONES[questForm.zoneIndex]
     if questWidgets.zoneBtn and z then
-      questWidgets.zoneBtn:SetText(("%s (%d–%d)"):format(z.name, z.minLevel, z.maxLevel))
+      questWidgets.zoneBtn:SetText(("%s (%d-%d)"):format(z.name, z.minLevel, z.maxLevel))
     end
     if questWidgets.minBox then questWidgets.minBox:SetText(tostring(questForm.minLevel)) end
     if questWidgets.maxBox then questWidgets.maxBox:SetText(tostring(questForm.maxLevel)) end
