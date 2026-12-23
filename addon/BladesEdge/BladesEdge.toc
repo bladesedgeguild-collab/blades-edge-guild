@@ -2,7 +2,7 @@
 ## Title: Blades Edge
 ## Notes: Blades Edge Guildie Group Finder — dungeons, quests, and non-intrusive guild alerts for bladesedgeguild.com
 ## Author: Blades Edge Guild
-## Version: 0.5.0
+## Version: 0.5.1
 ## SavedVariables: BladesEdgeDB
 ## IconTexture: Interface\AddOns\BladesEdge\Textures\crest.tga
 

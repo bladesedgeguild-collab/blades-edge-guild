@@ -93,7 +93,7 @@ function M:RefreshContent()
         local prof = BE.Professions:FormatList(row.info.professions)
         names[#names + 1] = ("%s (%s)"):format(row.name, prof)
       end
-      relayLines[#relayLines + 1] = ("%s → %s"):format(acct, table.concat(names, ", "))
+      relayLines[#relayLines + 1] = ("%s -> %s"):format(acct, table.concat(names, ", "))
     end
   end
   cursorY = addSection(body, cursorY, "Alt groups heard via relay (unverified)", relayLines)

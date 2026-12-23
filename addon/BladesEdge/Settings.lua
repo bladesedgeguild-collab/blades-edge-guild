@@ -50,7 +50,7 @@ function M:ShowFirstRun()
       firstRunFrame:Hide()
       BE.Characters:RefreshCurrent()
       BE.Relay:BroadcastClaims()
-      BE:Print("Sharing enabled. Change anytime under Options → AddOns → Blades Edge.")
+      BE:Print("Sharing enabled. Change anytime under Options > AddOns > Blades Edge.")
     end)
 
     local no = BE.UI:CreateGoldButton(firstRunFrame, "No", 110)
@@ -59,7 +59,7 @@ function M:ShowFirstRun()
       BladesEdgeDB.settings.shareEnabled = false
       BladesEdgeDB.firstRunComplete = true
       firstRunFrame:Hide()
-      BE:Print("Sharing left off. You can enable it under Options → AddOns → Blades Edge.")
+      BE:Print("Sharing left off. You can enable it under Options > AddOns > Blades Edge.")
     end)
 
     local opts = BE.UI:CreateGoldButton(firstRunFrame, "Settings", 110)
@@ -76,7 +76,7 @@ end
 function M:PrintHelp()
   BE:Print("Commands:")
   BE:Print("  /be — Blades Edge Guildie Group Finder (hub)")
-  BE:Print("  /be options — Options → AddOns → Blades Edge")
+  BE:Print("  /be options — Options > AddOns > Blades Edge")
   BE:Print("  /be help — command list")
   BE:Print("  /be lfg — Guildie Dungeon Group Finder")
   BE:Print("  /be quest — Guildie Quest Group Finder")
