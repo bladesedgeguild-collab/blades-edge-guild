@@ -22,11 +22,39 @@ local BACKDROP = {
   insets = { left = 5, right = 5, top = 5, bottom = 5 },
 }
 
+-- Thick beveled gold/bronze chrome (DialogBox / Professions-style outer frame).
+local FRAME_BACKDROP = {
+  bgFile = "Interface\\Buttons\\WHITE8X8",
+  edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+  tile = true,
+  tileSize = 32,
+  edgeSize = 32,
+  insets = { left = 11, right = 12, top = 12, bottom = 11 },
+}
+
+local SOFT_INSET = {
+  bgFile = "Interface\\Buttons\\WHITE8X8",
+  edgeFile = "Interface\\Buttons\\WHITE8X8",
+  tile = false,
+  edgeSize = 1,
+  insets = { left = 1, right = 1, top = 1, bottom = 1 },
+}
+
 local function logoPixelAspect()
   local h = BE_HEADER_LOGO
   local cw = (h.u1 - h.u0) * h.canvasW
   local ch = (h.v1 - h.v0) * h.canvasH
   return cw / ch
+end
+
+function U:HeaderLogoAspect()
+  return logoPixelAspect()
+end
+
+-- Width/height that preserve the TGA UV content aspect (never squash).
+function U:HeaderLogoSize(width)
+  local w = width or 252
+  return w, w / logoPixelAspect()
 end
 
 function U:LogoHeaderHeight(frameWidth, insetX)
@@ -56,6 +84,78 @@ function U:ApplyPanelBackdrop(frame)
   frame:SetBackdrop(BACKDROP)
   frame:SetBackdropColor(unpack(BG))
   frame:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 1)
+end
+
+function U:ApplyFrameChrome(frame)
+  frame:SetBackdrop(FRAME_BACKDROP)
+  frame:SetBackdropColor(unpack(BG))
+  -- DialogBox border art is already warm gold/bronze; keep tint neutral.
+  frame:SetBackdropBorderColor(1, 1, 1, 1)
+end
+
+function U:CreateSoftInset(parent, w, h)
+  local p = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+  if w and h then p:SetSize(w, h) end
+  p:SetBackdrop(SOFT_INSET)
+  p:SetBackdropColor(0.055, 0.038, 0.018, 0.92)
+  p:SetBackdropBorderColor(0.32, 0.25, 0.12, 0.35)
+  return p
+end
+
+-- Circular crest medallion overlapping the top-left corner (portrait-ring style).
+function U:AttachCornerMedallion(parent)
+  local iconSize = 42
+  local icon = parent:CreateTexture(nil, "OVERLAY", nil, 7)
+  icon:SetTexture(TEX .. "crest_128.tga")
+  icon:SetSize(iconSize, iconSize)
+  icon:SetPoint("TOPLEFT", parent, "TOPLEFT", 2, 8)
+
+  -- MiniMap-TrackingBorder is a Classic-safe circular ring (exists in WoW Forever).
+  local ring = parent:CreateTexture(nil, "OVERLAY", nil, 8)
+  ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+  ring:SetSize(iconSize + 26, iconSize + 26)
+  -- TrackingBorder art is offset relative to the icon center on Classic.
+  ring:SetPoint("CENTER", icon, "CENTER", 10, -11)
+
+  parent.beMedallion = icon
+  parent.beMedallionRing = ring
+  return icon, ring
+end
+
+-- Show the UIPanelScrollFrame scrollbar only when content overflows.
+function U:UpdateScrollBarVisibility(scrollFrame)
+  if not scrollFrame then return end
+  local child = scrollFrame:GetScrollChild()
+  local viewH = scrollFrame:GetHeight() or 0
+  local childH = (child and child:GetHeight()) or 0
+  local need = childH > (viewH + 2)
+
+  local sb = scrollFrame.ScrollBar
+  if not sb then
+    local name = scrollFrame:GetName()
+    if name then
+      sb = _G[name .. "ScrollBar"]
+    end
+  end
+  if not sb then
+    local children = { scrollFrame:GetChildren() }
+    for i = 1, #children do
+      local c = children[i]
+      if c and c.GetObjectType and c:GetObjectType() == "Slider" then
+        sb = c
+        break
+      end
+    end
+  end
+  if sb then
+    if need then
+      sb:Show()
+    else
+      sb:Hide()
+      scrollFrame:SetVerticalScroll(0)
+    end
+  end
+  return need
 end
 
 local function clampFrameToScreen(frame)
@@ -104,7 +204,11 @@ function U:CreateGuildFrame(name, width, height, opts)
   f:SetSize(width, height)
   f:SetPoint("CENTER")
   f:SetFrameStrata("DIALOG")
-  self:ApplyPanelBackdrop(f)
+  if opts.flatChrome then
+    self:ApplyPanelBackdrop(f)
+  else
+    self:ApplyFrameChrome(f)
+  end
 
   if opts.noLogoHeader then
     f.beContentTop = -(opts.titleBarHeight or 32)
@@ -114,7 +218,7 @@ function U:CreateGuildFrame(name, width, height, opts)
   end
 
   local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-  close:SetPoint("TOPRIGHT", -2, -2)
+  close:SetPoint("TOPRIGHT", -5, -5)
   close:SetScript("OnClick", function() f:Hide() end)
   f.beClose = close
 
@@ -126,10 +230,11 @@ function U:CreateGuildFrame(name, width, height, opts)
   return f
 end
 
-function U:CreateTitleBar(parent, titleText)
+function U:CreateTitleBar(parent, titleText, opts)
+  opts = opts or {}
   local bar = CreateFrame("Frame", nil, parent)
-  bar:SetPoint("TOPLEFT", 8, -6)
-  bar:SetPoint("TOPRIGHT", -36, -6)
+  bar:SetPoint("TOPLEFT", 14, -10)
+  bar:SetPoint("TOPRIGHT", -40, -10)
   bar:SetHeight(24)
   bar:EnableMouse(true)
   bar:RegisterForDrag("LeftButton")
@@ -140,14 +245,19 @@ function U:CreateTitleBar(parent, titleText)
     parent:StopMovingOrSizing()
   end)
 
-  local crest = parent:CreateTexture(nil, "ARTWORK")
-  crest:SetTexture(TEX .. "crest_32.tga")
-  crest:SetSize(28, 28)
-  crest:SetPoint("TOPLEFT", 10, -6)
-  bar.crest = crest
+  if opts.smallCrest then
+    local crest = parent:CreateTexture(nil, "ARTWORK")
+    crest:SetTexture(TEX .. "crest_32.tga")
+    crest:SetSize(28, 28)
+    crest:SetPoint("TOPLEFT", 10, -6)
+    bar.crest = crest
+  else
+    -- Default: large circular medallion overlapping the top-left corner.
+    self:AttachCornerMedallion(parent)
+  end
 
   local title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  title:SetPoint("CENTER", parent, "TOP", 0, -18)
+  title:SetPoint("CENTER", parent, "TOP", 0, -22)
   title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
   title:SetText(titleText or "")
   bar.title = title
@@ -221,7 +331,10 @@ function U:WireCardHover(frame, borderBright)
   frame:SetScript("OnEnter", function(self)
     self:SetBackdropBorderColor(borderBright[1], borderBright[2], borderBright[3], 1)
     if self.beWarm then
-      self.beWarm:SetAlpha(0.12)
+      self.beWarm:SetAlpha(0.14)
+    end
+    if self.beHint then
+      self.beHint:SetTextColor(borderBright[1], borderBright[2], borderBright[3])
     end
   end)
   frame:SetScript("OnLeave", function(self)
@@ -229,6 +342,10 @@ function U:WireCardHover(frame, borderBright)
     self:SetBackdropBorderColor(c[1], c[2], c[3], c[4] or 1)
     if self.beWarm then
       self.beWarm:SetAlpha(0)
+    end
+    if self.beHint then
+      local hc = self.beHintColor or GOLD
+      self.beHint:SetTextColor(hc[1], hc[2], hc[3])
     end
   end)
 end

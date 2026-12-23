@@ -140,7 +140,7 @@ function M:EnsureHome()
   homeFrame = BE.UI:CreateGuildFrame("BEHubHome", FRAME_W, FRAME_H, {
     draggable = true,
     noLogoHeader = true,
-    titleBarHeight = 34,
+    titleBarHeight = 36,
   })
   BE.UI:CreateTitleBar(homeFrame, "Blades Edge Guildie Group Finder")
 
@@ -152,40 +152,46 @@ function M:EnsureHome()
     M:RefreshHomeFooter()
   end)
 
-  -- Top section: identity (left) + active posts (right)
-  local top = BE.UI:CreateInsetPanel(homeFrame, FRAME_W - PAD * 2, 210)
-  top:SetPoint("TOPLEFT", PAD, homeFrame.beContentTop - 4)
+  -- Top section: logo/intro (left) + soft Active Guild Posts (right)
+  local topH = 236
+  local top = CreateFrame("Frame", nil, homeFrame)
+  top:SetPoint("TOPLEFT", PAD + 2, homeFrame.beContentTop - 2)
+  top:SetPoint("TOPRIGHT", -(PAD + 2), homeFrame.beContentTop - 2)
+  top:SetHeight(topH)
   homeFrame.top = top
 
+  local leftW = 292
   local left = CreateFrame("Frame", nil, top)
-  left:SetPoint("TOPLEFT", 10, -10)
-  left:SetPoint("BOTTOMLEFT", 10, 10)
-  left:SetWidth(300)
+  left:SetPoint("TOPLEFT", 6, -4)
+  left:SetPoint("BOTTOMLEFT", 6, 18)
+  left:SetWidth(leftW)
 
-  local logo = left:CreateTexture(nil, "ARTWORK")
   local h = BE_HEADER_LOGO
+  local logoW, logoH = BE.UI:HeaderLogoSize(248)
+  local logo = left:CreateTexture(nil, "ARTWORK")
   logo:SetTexture("Interface\\AddOns\\BladesEdge\\Textures\\" .. h.file)
   logo:SetTexCoord(h.u0, h.u1, h.v0, h.v1)
-  logo:SetSize(280, 90)
-  logo:SetPoint("TOPLEFT", 0, 0)
+  logo:SetSize(logoW, logoH)
+  logo:SetPoint("TOP", left, "TOP", 0, 0)
 
   local title = left:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  title:SetPoint("TOPLEFT", logo, "BOTTOMLEFT", 0, -6)
-  title:SetWidth(280)
-  title:SetJustifyH("LEFT")
+  title:SetPoint("TOP", logo, "BOTTOM", 0, -8)
+  title:SetWidth(leftW)
+  title:SetJustifyH("CENTER")
   title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
   title:SetText("Blades Edge Guildie Group Finder")
 
+  -- Explicit 2-line break: never orphan a short last line in WoW's font.
   local intro = left:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  intro:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
-  intro:SetWidth(280)
-  intro:SetJustifyH("LEFT")
+  intro:SetPoint("TOP", title, "BOTTOM", 0, -6)
+  intro:SetWidth(leftW)
+  intro:SetJustifyH("CENTER")
   intro:SetTextColor(INK[1], INK[2], INK[3])
-  intro:SetText("Use this to find other guildies of Blades Edge to group up for a QUEST or run a DUNGEON with.")
+  intro:SetText("Use this to find other guildies of Blades Edge\nto group up for a QUEST or run a DUNGEON with.")
 
-  local right = BE.UI:CreateInsetPanel(top)
+  local right = BE.UI:CreateSoftInset(top)
   right:SetPoint("TOPLEFT", left, "TOPRIGHT", 12, 0)
-  right:SetPoint("BOTTOMRIGHT", top, "BOTTOMRIGHT", -10, 28)
+  right:SetPoint("BOTTOMRIGHT", top, "BOTTOMRIGHT", -4, 20)
   homeFrame.postsPanel = right
 
   local postsHead = right:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -193,39 +199,58 @@ function M:EnsureHome()
   postsHead:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
   postsHead:SetText("Active Guild Posts")
 
-  homePostsScroll = CreateFrame("ScrollFrame", nil, right, "UIPanelScrollFrameTemplate")
+  -- Named scroll frame so the scrollbar can be hidden when content fits.
+  homePostsScroll = CreateFrame("ScrollFrame", "BEHubHomePostsScroll", right, "UIPanelScrollFrameTemplate")
   homePostsScroll:SetPoint("TOPLEFT", 8, -28)
-  homePostsScroll:SetPoint("BOTTOMRIGHT", -28, 8)
+  homePostsScroll:SetPoint("BOTTOMRIGHT", -12, 8)
   homePostsChild = CreateFrame("Frame", nil, homePostsScroll)
   homePostsChild:SetWidth(300)
   homePostsChild:SetHeight(120)
   homePostsScroll:SetScrollChild(homePostsChild)
+  -- Hide the empty-list scrollbar immediately (template shows it by default).
+  if BEHubHomePostsScrollScrollBar then
+    BEHubHomePostsScrollScrollBar:Hide()
+  end
 
   local help = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  help:SetPoint("BOTTOMRIGHT", -12, 8)
+  help:SetPoint("BOTTOMRIGHT", -6, 4)
   help:SetTextColor(0.7, 0.65, 0.5)
   help:SetText("Need help? Message Avatar Odys")
 
-  -- Bottom cards: Dungeons | Quests (centered)
-  local cardsY = homeFrame.beContentTop - 230
-  local cardW = 300
-  local cardH = 220
-  local gap = 28
-  local cardsTotal = cardW * 2 + gap
-  local cardsLeft = (FRAME_W - cardsTotal) / 2
+  -- Warm gold divider between top identity and lower card deck
+  local div = homeFrame:CreateTexture(nil, "ARTWORK")
+  div:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.55)
+  div:SetHeight(1)
+  div:SetPoint("TOPLEFT", PAD + 10, homeFrame.beContentTop - topH - 6)
+  div:SetPoint("TOPRIGHT", -(PAD + 10), homeFrame.beContentTop - topH - 6)
 
-  local function makeModeCard(x, accent, icon, titleText, subtitle, onClick)
-    local card = CreateFrame("Button", nil, homeFrame, "BackdropTemplate")
+  -- Lower Professions-style framed panel wrapping cards + footer buttons
+  local lower = BE.UI:CreateInsetPanel(homeFrame)
+  lower:SetPoint("TOPLEFT", PAD, homeFrame.beContentTop - topH - 14)
+  lower:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+  homeFrame.lower = lower
+
+  -- Taller, narrower cards centered with outer breathing room (Cooking/Fishing proportions).
+  -- Leave ~44px at the bottom of `lower` for Options / Officer.
+  local cardW = 200
+  local cardH = 222
+  local gap = 36
+  local cardsTotal = cardW * 2 + gap
+  local lowerInnerW = FRAME_W - PAD * 2
+  local cardsLeft = (lowerInnerW - cardsTotal) / 2
+  local cardsY = -16
+
+  local function makeModeCard(x, icon, titleText, subtitle, onClick)
+    local card = CreateFrame("Button", nil, lower, "BackdropTemplate")
     card:SetSize(cardW, cardH)
     card:SetPoint("TOPLEFT", cardsLeft + x, cardsY)
     BE.UI:ApplyCardBackdrop(card)
     card.beBorder = { GOLD[1], GOLD[2], GOLD[3], 1 }
-    BE.UI:CreateAccentStripe(card, accent, 5)
     card.beWarm = card:CreateTexture(nil, "BACKGROUND")
     card.beWarm:SetColorTexture(1, 0.85, 0.4, 0)
     card.beWarm:SetAllPoints()
 
-    local iconHolder = select(1, BE.UI:CreateFramedIcon(card, icon, 64))
+    local iconHolder = select(1, BE.UI:CreateFramedIcon(card, icon, 58))
     iconHolder:SetPoint("TOP", 0, -28)
 
     local t = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -234,16 +259,19 @@ function M:EnsureHome()
     t:SetText(titleText)
 
     local s = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    s:SetPoint("TOP", t, "BOTTOM", 0, -8)
-    s:SetWidth(cardW - 36)
+    s:SetPoint("TOP", t, "BOTTOM", 0, -10)
+    s:SetWidth(cardW - 28)
     s:SetJustifyH("CENTER")
     s:SetTextColor(INK[1], INK[2], INK[3])
     s:SetText(subtitle)
 
+    -- ASCII only — WoW Forever default font cannot render Unicode arrows.
     local hint = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    hint:SetPoint("BOTTOM", 0, 16)
-    hint:SetTextColor(accent[1], accent[2], accent[3])
-    hint:SetText("Click to open →")
+    hint:SetPoint("BOTTOM", 0, 18)
+    hint:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+    hint:SetText("Click to open")
+    card.beHint = hint
+    card.beHintColor = { GOLD[1], GOLD[2], GOLD[3] }
 
     BE.UI:WireCardHover(card, BRIGHT)
     card:SetScript("OnClick", onClick)
@@ -252,28 +280,26 @@ function M:EnsureHome()
 
   makeModeCard(
     0,
-    { 0.25, 0.78, 0.92 },
     "Interface\\Icons\\INV_Misc_Key_14",
     "Dungeons",
-    "Find guildies for WoW Forever Alliance instances.",
+    "Find guildies for Alliance dungeon runs",
     function() M:OpenBoard("dungeon") end
   )
   makeModeCard(
     cardW + gap,
-    { 1, 0.49, 0.04 },
     "Interface\\Icons\\INV_Misc_Map_01",
     "Quests",
-    "Group up for zone quests, elites, and world goals.",
+    "Team up for zone quests and elites",
     function() M:OpenBoard("quest") end
   )
 
-  -- Footer
-  local opts = BE.UI:CreateGoldButton(homeFrame, "Options", 110)
-  opts:SetPoint("BOTTOMLEFT", PAD + 4, 14)
+  -- Footer buttons sit in the lower panel corners
+  local opts = BE.UI:CreateGoldButton(lower, "Options", 110)
+  opts:SetPoint("BOTTOMLEFT", 10, 12)
   opts:SetScript("OnClick", function() BE.Options:Open() end)
 
-  local officer = BE.UI:CreateGoldButton(homeFrame, "Officer", 110)
-  officer:SetPoint("BOTTOMRIGHT", -(PAD + 4), 14)
+  local officer = BE.UI:CreateGoldButton(lower, "Officer", 110)
+  officer:SetPoint("BOTTOMRIGHT", -10, 12)
   officer:SetScript("OnClick", function() BE.Officer:TogglePanel() end)
   homeFrame.officerBtn = officer
 end
@@ -285,7 +311,7 @@ function M:RefreshHomeFooter()
 end
 
 function M:RefreshHomePosts()
-  if not homePostsChild then return end
+  if not homePostsChild or not homePostsScroll then return end
   if homePostsChild.body then homePostsChild.body:Hide() end
   local body = CreateFrame("Frame", nil, homePostsChild)
   body:SetWidth(290)
@@ -323,6 +349,26 @@ function M:RefreshHomePosts()
   end
   body:SetHeight(math.max(40, -y + 4))
   homePostsChild:SetHeight(body:GetHeight())
+
+  -- Reserve scrollbar gutter only when content actually overflows.
+  -- Before first layout GetHeight() can be 0 — never show a bar for an empty list.
+  local viewH = homePostsScroll:GetHeight() or 0
+  local needScroll = false
+  if #posts > 0 then
+    if viewH > 1 then
+      needScroll = body:GetHeight() > (viewH + 2)
+    else
+      needScroll = #posts > 3
+    end
+  end
+  homePostsScroll:ClearAllPoints()
+  homePostsScroll:SetPoint("TOPLEFT", 8, -28)
+  if needScroll then
+    homePostsScroll:SetPoint("BOTTOMRIGHT", -28, 8)
+  else
+    homePostsScroll:SetPoint("BOTTOMRIGHT", -10, 8)
+  end
+  BE.UI:UpdateScrollBarVisibility(homePostsScroll)
 end
 
 ---------------------------------------------------------------------------
@@ -347,7 +393,7 @@ function M:EnsureBoard()
   })
   boardFrame.titleBar = BE.UI:CreateTitleBar(boardFrame, "Guildie Dungeon Group Finder")
 
-  local back = BE.UI:CreateGoldButton(boardFrame, "← Back", 90)
+  local back = BE.UI:CreateGoldButton(boardFrame, "< Back", 90)
   back:SetPoint("TOPLEFT", 42, -8)
   back:SetScript("OnClick", function() M:OpenHome() end)
 
