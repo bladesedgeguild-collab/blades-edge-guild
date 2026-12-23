@@ -355,7 +355,11 @@ function U:WireCardHover(frame, borderBright)
   borderBright = borderBright or { 0.96, 0.78, 0.30, 1 }
   frame:SetScript("OnEnter", function(self)
     self:SetBackdropBorderColor(borderBright[1], borderBright[2], borderBright[3], 1)
-    if self.beWarm then
+    -- Prefer a real button-fill shift when set (Screen #1 mode cards).
+    if self.beBtnBgHover then
+      local h = self.beBtnBgHover
+      self:SetBackdropColor(h[1], h[2], h[3], h[4] or 1)
+    elseif self.beWarm then
       self.beWarm:SetAlpha(0.14)
     end
     if self.beHint then
@@ -365,7 +369,10 @@ function U:WireCardHover(frame, borderBright)
   frame:SetScript("OnLeave", function(self)
     local c = self.beBorder or GOLD
     self:SetBackdropBorderColor(c[1], c[2], c[3], c[4] or 1)
-    if self.beWarm then
+    if self.beBtnBg then
+      local b = self.beBtnBg
+      self:SetBackdropColor(b[1], b[2], b[3], b[4] or 1)
+    elseif self.beWarm then
       self.beWarm:SetAlpha(0)
     end
     if self.beHint then
@@ -401,22 +408,31 @@ function U:CreateMutedText(parent, width)
   return t
 end
 
-function U:CreateGoldButton(parent, text, width)
+function U:CreateGoldButton(parent, text, width, height)
   local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
-  b:SetSize(width or 110, 26)
+  b:SetSize(width or 110, height or 26)
   self:ApplyPanelBackdrop(b)
   b:SetBackdropColor(BG2[1], BG2[2], BG2[3], 1)
   local label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   label:SetPoint("CENTER")
   label:SetText(text)
   label:SetTextColor(INK[1], INK[2], INK[3])
+  -- Compact corner buttons read better slightly smaller.
+  if height and height <= 22 then
+    local fontPath, fontSize, fontFlags = label:GetFont()
+    if fontPath and fontSize then
+      label:SetFont(fontPath, math.max(10, fontSize - 1), fontFlags)
+    end
+  end
   b:SetFontString(label)
   b.beLabel = label
   b:SetScript("OnEnter", function(self)
     self:SetBackdropBorderColor(1, 0.85, 0.35, 1)
+    self:SetBackdropColor(0.20, 0.14, 0.07, 1)
   end)
   b:SetScript("OnLeave", function(self)
     self:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 1)
+    self:SetBackdropColor(BG2[1], BG2[2], BG2[3], 1)
   end)
   return b
 end

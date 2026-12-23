@@ -145,7 +145,7 @@ function M:EnsureHome()
     noLogoHeader = true,
     titleBarHeight = 36,
   })
-  BE.UI:CreateTitleBar(f, "Blades Edge Guildie Group Finder")
+  BE.UI:CreateTitleBar(f, "Blades Edge LFG Tool")
 
   BE.UI:HookScript(f, "OnHide", function()
     BE.UI:ClearEditFocusWithin(f)
@@ -155,7 +155,7 @@ function M:EnsureHome()
     M:RefreshHomeFooter()
   end)
 
-  -- Top section: logo/intro (left) + soft Active Guild Posts (right)
+  -- Top section: logo/intro (left) + soft Active Guild Requests (right)
   local topH = 236
   local top = CreateFrame("Frame", nil, f)
   top:SetPoint("TOPLEFT", PAD + 2, f.beContentTop - 2)
@@ -163,7 +163,8 @@ function M:EnsureHome()
   top:SetHeight(topH)
   f.top = top
 
-  local leftW = 292
+  -- Wide enough that the hard-broken intro stays on exactly two lines.
+  local leftW = 318
   local left = CreateFrame("Frame", nil, top)
   left:SetPoint("TOPLEFT", 6, -4)
   left:SetPoint("BOTTOMLEFT", 6, 18)
@@ -177,30 +178,23 @@ function M:EnsureHome()
   logo:SetSize(logoW, logoH)
   logo:SetPoint("TOP", left, "TOP", 0, 0)
 
-  local title = left:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  title:SetPoint("TOP", logo, "BOTTOM", 0, -8)
-  title:SetWidth(leftW)
-  title:SetJustifyH("CENTER")
-  title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-  title:SetText("Blades Edge Guildie Group Finder")
-
-  -- Explicit 2-line break: never orphan a short last line in WoW's font.
+  -- Explicit 2-line break after "to" — never orphan a short last line.
   local intro = left:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  intro:SetPoint("TOP", title, "BOTTOM", 0, -6)
+  intro:SetPoint("TOP", logo, "BOTTOM", 0, -10)
   intro:SetWidth(leftW)
   intro:SetJustifyH("CENTER")
   intro:SetTextColor(INK[1], INK[2], INK[3])
-  intro:SetText("Use this to find other guildies of Blades Edge\nto group up for a QUEST or run a DUNGEON with.")
+  intro:SetText("Use this tool to find guildies of Blades Edge to\ngroup up with for a DUNGEON or a QUEST.")
 
   local right = BE.UI:CreateSoftInset(top)
-  right:SetPoint("TOPLEFT", left, "TOPRIGHT", 12, 0)
+  right:SetPoint("TOPLEFT", left, "TOPRIGHT", 10, 0)
   right:SetPoint("BOTTOMRIGHT", top, "BOTTOMRIGHT", -4, 20)
   f.postsPanel = right
 
   local postsHead = right:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   postsHead:SetPoint("TOPLEFT", 10, -8)
   postsHead:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-  postsHead:SetText("Active Guild Posts")
+  postsHead:SetText("Active Guild Requests")
 
   -- Named scroll frame so the scrollbar can be hidden when content fits.
   homePostsScroll = CreateFrame("ScrollFrame", "BEHubHomePostsScroll", right, "UIPanelScrollFrameTemplate")
@@ -234,48 +228,60 @@ function M:EnsureHome()
   lower:SetPoint("BOTTOMRIGHT", -PAD, PAD)
   f.lower = lower
 
-  -- Taller, narrower cards centered with outer breathing room (Cooking/Fishing proportions).
-  -- Leave ~44px at the bottom of `lower` for Options / Officer.
-  local cardW = 200
-  local cardH = 222
-  local gap = 36
+  -- Subtle hammered-steel crest watermark (breaks up flat panel color).
+  -- Sublevel -6 is within Classic/Forever legal range [-8, 7].
+  local flourish = lower:CreateTexture(nil, "BACKGROUND", nil, -6)
+  flourish:SetTexture("Interface\\AddOns\\BladesEdge\\Textures\\shield_bg.tga")
+  flourish:SetSize(300, 300)
+  flourish:SetPoint("CENTER", lower, "CENTER", 0, 8)
+  flourish:SetAlpha(0.10)
+  f.shieldFlourish = flourish
+
+  -- Larger mode buttons, closer together, with room for compact corner buttons.
+  local cardW = 228
+  local cardH = 228
+  local gap = 18
   local cardsTotal = cardW * 2 + gap
   local lowerInnerW = FRAME_W - PAD * 2
   local cardsLeft = (lowerInnerW - cardsTotal) / 2
-  local cardsY = -16
+  local cardsY = -10
+
+  -- Warm leather/bronze fill — clearly a button, not the flat panel.
+  local BTN_BG = { 0.30, 0.20, 0.09, 0.98 }
+  local BTN_BG_HOVER = { 0.44, 0.30, 0.12, 1 }
 
   local function makeModeCard(x, icon, titleText, subtitle, onClick)
     local card = CreateFrame("Button", nil, lower, "BackdropTemplate")
     card:SetSize(cardW, cardH)
     card:SetPoint("TOPLEFT", cardsLeft + x, cardsY)
     BE.UI:ApplyCardBackdrop(card)
+    card:SetBackdropColor(BTN_BG[1], BTN_BG[2], BTN_BG[3], BTN_BG[4])
     card.beBorder = { GOLD[1], GOLD[2], GOLD[3], 1 }
+    card.beBtnBg = BTN_BG
+    card.beBtnBgHover = BTN_BG_HOVER
     card.beWarm = card:CreateTexture(nil, "BACKGROUND")
     BE.UI:SetSolidColor(card.beWarm, 1, 0.85, 0.4, 0)
     card.beWarm:SetAllPoints()
 
     local iconHolder = select(1, BE.UI:CreateFramedIcon(card, icon, 58))
-    iconHolder:SetPoint("TOP", 0, -28)
+    iconHolder:SetPoint("TOP", 0, -26)
 
     local t = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    t:SetPoint("TOP", iconHolder, "BOTTOM", 0, -14)
+    t:SetPoint("TOP", iconHolder, "BOTTOM", 0, -12)
     t:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
     t:SetText(titleText)
+    -- 1–2 sizes larger than GameFontNormalLarge for crisp ALL-CAPS labels.
+    local fontPath, fontSize, fontFlags = t:GetFont()
+    if fontPath and fontSize then
+      t:SetFont(fontPath, fontSize + 2, fontFlags)
+    end
 
     local s = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     s:SetPoint("TOP", t, "BOTTOM", 0, -10)
-    s:SetWidth(cardW - 28)
+    s:SetWidth(cardW - 24)
     s:SetJustifyH("CENTER")
     s:SetTextColor(INK[1], INK[2], INK[3])
     s:SetText(subtitle)
-
-    -- ASCII only - WoW Forever default font cannot render Unicode arrows.
-    local hint = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    hint:SetPoint("BOTTOM", 0, 18)
-    hint:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-    hint:SetText("Click to open")
-    card.beHint = hint
-    card.beHintColor = { GOLD[1], GOLD[2], GOLD[3] }
 
     BE.UI:WireCardHover(card, BRIGHT)
     card:SetScript("OnClick", onClick)
@@ -285,29 +291,32 @@ function M:EnsureHome()
   makeModeCard(
     0,
     "Interface\\Icons\\INV_Misc_Key_14",
-    "Dungeons",
-    "Find guildies for Alliance dungeon runs",
+    "DUNGEONS",
+    "Click here to find guildies for a dungeon run",
     function() M:OpenBoard("dungeon") end
   )
   makeModeCard(
     cardW + gap,
     "Interface\\Icons\\INV_Misc_Map_01",
-    "Quests",
-    "Team up for zone quests and elites",
+    "QUESTS",
+    "Click here to find guildies for zone quests and elites",
     function() M:OpenBoard("quest") end
   )
 
-  -- Footer buttons sit in the lower panel corners
-  local opts = BE.UI:CreateGoldButton(lower, "Options", 110)
-  opts:SetPoint("BOTTOMLEFT", 10, 12)
+  -- Compact corner buttons; Officer is officer/GM only (see RefreshHomeFooter).
+  local opts = BE.UI:CreateGoldButton(lower, "Options", 80, 22)
+  opts:SetPoint("BOTTOMLEFT", 10, 10)
   opts:SetScript("OnClick", function() BE.Options:Open() end)
 
-  local officer = BE.UI:CreateGoldButton(lower, "Officer", 110)
-  officer:SetPoint("BOTTOMRIGHT", -10, 12)
+  local officer = BE.UI:CreateGoldButton(lower, "Officer", 80, 22)
+  officer:SetPoint("BOTTOMRIGHT", -10, 10)
   officer:SetScript("OnClick", function() BE.Officer:TogglePanel() end)
   f.officerBtn = officer
+  -- Hide until RefreshHomeFooter confirms officer/GM rank.
+  officer:Hide()
 
   homeFrame = f
+  M:RefreshHomeFooter()
 end
 
 function M:RefreshHomeFooter()
@@ -332,7 +341,7 @@ function M:RefreshHomePosts()
     empty:SetWidth(270)
     empty:SetJustifyH("LEFT")
     empty:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
-    empty:SetText("No active posts yet - be the first to find a group.")
+    empty:SetText("No active requests currently.. - be the first to find a group.")
     y = -40
   else
     for _, post in ipairs(posts) do
@@ -450,7 +459,7 @@ function M:EnsureBoard()
   local leftHead = left:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   leftHead:SetPoint("TOPLEFT", 10, -8)
   leftHead:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-  leftHead:SetText("Active Guild Posts")
+  leftHead:SetText("Active Guild Requests")
   f.leftHead = leftHead
 
   boardLeftScroll = CreateFrame("ScrollFrame", nil, left, "UIPanelScrollFrameTemplate")
@@ -785,7 +794,7 @@ function M:RefreshBoardPosts()
     empty:SetWidth(190)
     empty:SetJustifyH("LEFT")
     empty:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
-    empty:SetText("No active posts yet - be the first to find a group.")
+    empty:SetText("No active requests currently.. - be the first to find a group.")
     y = -48
   else
     for _, post in ipairs(posts) do
@@ -870,7 +879,7 @@ function M:RefreshBoard()
     )
   end
   if boardFrame.leftHead then
-    boardFrame.leftHead:SetText(isDungeon and "Active Guild Posts" or "Active Quest Posts")
+    boardFrame.leftHead:SetText(isDungeon and "Active Guild Requests" or "Active Quest Requests")
   end
 
   if dungeonWidgets.wrap then dungeonWidgets.wrap:SetShown(isDungeon) end

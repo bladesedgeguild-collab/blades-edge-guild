@@ -223,7 +223,7 @@ export default async function LandingPage() {
         <GuildWatermark />
         <div className="guild-crest-watermark" aria-hidden>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/guild-crest_Alpha.png" alt="" width={540} height={540} />
+          <img src="/images/hammered-steel-shield-crest.png" alt="" width={540} height={720} />
         </div>
         <div className="max-w-6xl mx-auto">
 

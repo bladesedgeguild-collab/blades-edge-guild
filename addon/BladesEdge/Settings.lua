@@ -75,7 +75,7 @@ end
 
 function M:PrintHelp()
   BE:Print("Commands:")
-  BE:Print("  /be — Blades Edge Guildie Group Finder (hub)")
+  BE:Print("  /be — Blades Edge LFG Tool (hub)")
   BE:Print("  /be options — Options > AddOns > Blades Edge")
   BE:Print("  /be help — command list")
   BE:Print("  /be lfg — Guildie Dungeon Group Finder")

@@ -3007,7 +3007,8 @@ input[type=number] { -moz-appearance: textfield; }
   position: absolute;
   height: auto;
   max-width: none;
-  opacity: 0.34;
+  /* New hammered crest reads heavier under blur — slightly softer. */
+  opacity: 0.28;
   filter: blur(28px);
   pointer-events: none;
   z-index: 0;
@@ -3026,10 +3027,11 @@ input[type=number] { -moz-appearance: textfield; }
   right: -11vw;
   top: 50%;
   transform: translate(0, -42%) rotate(-11deg);
-  width: min(540px, 52vw);
+  width: min(480px, 46vw);
   pointer-events: none;
   z-index: 0;
-  opacity: 0.11;
+  /* Hammered-steel crest is denser metal than the old mark — keep it quiet. */
+  opacity: 0.10;
   user-select: none;
 }
 
