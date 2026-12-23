@@ -339,14 +339,35 @@ local function buildControls()
 
   addHeading("Dungeon & quest popups")
   addCheck(
+    "Silence All Requests",
+    "Master mute — no dungeon or quest alert pop-ups.",
+    function() return s().silenceAllAlerts == true end,
+    function(v) s().silenceAllAlerts = v and true or false end,
+    true
+  )
+  addCheck(
+    "Silence Dungeon Requests",
+    "Mute dungeon group-finder alert pop-ups only.",
+    function() return s().silenceDungeonAlerts == true end,
+    function(v) s().silenceDungeonAlerts = v and true or false end,
+    true
+  )
+  addCheck(
+    "Silence Quest Requests",
+    "Mute quest group-finder alert pop-ups only.",
+    function() return s().silenceQuestAlerts == true end,
+    function(v) s().silenceQuestAlerts = v and true or false end,
+    true
+  )
+  addCheck(
     "Pause dungeon & quest popups",
-    "Turn this on if you want a break from group popups for a bit.",
+    "Temporary break from all group popups (same as Silence All).",
     function() return s().pausePopups == true end,
     function(v) s().pausePopups = v and true or false end,
     true
   )
   addMutedLines({
-    "Turn this on if you want a break from group popups for a bit. If you never want guild group popups, you can simply disable or uninstall the addon.",
+    "Alerts are ON by default. Silence options keep the addon installed without spammy pop-ups.",
   })
   addCheck(
     "Match on any alt on this account",

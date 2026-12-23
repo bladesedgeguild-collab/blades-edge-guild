@@ -4,14 +4,17 @@ local M = BE.Popup
 
 local queue = {}
 local frame
-local snoozeBtn
-local snoozeHint
+local hideTimer
+local POPUP_W = 280
+local POPUP_H = 168
+local AUTO_HIDE_SECONDS = 50
+local MARGIN = 16
 
-local function timingAccent(timing)
-  if timing == BE_TIMING_SOON then
-    return BE_COLOR_SOON, "Looking Soon"
+local function cancelHideTimer()
+  if hideTimer then
+    hideTimer:Cancel()
+    hideTimer = nil
   end
-  return BE_COLOR_READY, "Ready Now"
 end
 
 function M:GetSoundKit()
@@ -55,136 +58,163 @@ end
 
 local function ensureFrame()
   if frame then return frame end
-  frame = BE.UI:CreateGuildFrame("BEBLFGPopup", 420, 420)
-  frame.beAccent = frame:CreateTexture(nil, "BACKGROUND")
-  frame.beAccent:SetColorTexture(0.1, 1, 0.43, 0.12)
-  frame.beAccent:SetPoint("TOPLEFT", 8, frame.beContentTop + 4)
-  frame.beAccent:SetPoint("TOPRIGHT", -8, frame.beContentTop + 4)
-  frame.beAccent:SetHeight(64)
 
-  frame.heading = BE.UI:CreateFrameHeading(frame, "Guild group")
+  -- Compact top-left alert — never steals keyboard / never modal.
+  frame = CreateFrame("Frame", "BEBLFGPopup", UIParent, "BackdropTemplate")
+  frame:SetSize(POPUP_W, POPUP_H)
+  frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", MARGIN, -MARGIN)
+  frame:SetFrameStrata("DIALOG")
+  frame:SetFrameLevel(200)
+  frame:EnableKeyboard(false)
+  frame:EnableMouse(true)
+  frame:SetMovable(false)
+  BE.UI:ApplyPanelBackdrop(frame)
 
-  frame.body = BE.UI:CreateBodyText(frame, 380)
-  frame.body:ClearAllPoints()
-  frame.body:SetPoint("TOPLEFT", 20, frame.beContentTop - 28)
-
-  frame.timingBadge = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  frame.timingBadge:SetPoint("TOPLEFT", frame.body, "BOTTOMLEFT", 0, -8)
-  frame.timingBadge:SetJustifyH("LEFT")
-
-  local function mkBtn(text, anchor, x, y, handler)
-    local b = BE.UI:CreateGoldButton(frame, text, 108)
-    b:SetPoint(anchor, x, y)
-    b:SetScript("OnClick", handler)
-    return b
+  -- Do not register as UISpecialFrames (Escape must not trap on this).
+  frame:SetScript("OnKeyDown", nil)
+  if frame.SetPropagateKeyboardInput then
+    frame:SetPropagateKeyboardInput(true)
   end
 
-  frame.data = nil
+  local crest = frame:CreateTexture(nil, "ARTWORK")
+  crest:SetTexture("Interface\\AddOns\\BladesEdge\\Textures\\crest_32.tga")
+  crest:SetSize(22, 22)
+  crest:SetPoint("TOPLEFT", 10, -10)
 
-  mkBtn("Interested", "BOTTOMLEFT", 18, 16, function()
+  frame.heading = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  frame.heading:SetPoint("TOPLEFT", crest, "TOPRIGHT", 6, -2)
+  frame.heading:SetPoint("TOPRIGHT", -10, -10)
+  frame.heading:SetJustifyH("LEFT")
+  frame.heading:SetTextColor(BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3])
+  frame.heading:SetText("Guildie request")
+
+  frame.body = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  frame.body:SetPoint("TOPLEFT", 12, -38)
+  frame.body:SetPoint("TOPRIGHT", -12, -38)
+  frame.body:SetJustifyH("LEFT")
+  frame.body:SetTextColor(unpack(BE_COLOR_INK))
+  frame.body:SetText("")
+
+  frame.altLine = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  frame.altLine:SetPoint("TOPLEFT", frame.body, "BOTTOMLEFT", 0, -6)
+  frame.altLine:SetPoint("TOPRIGHT", frame.body, "BOTTOMRIGHT", 0, -6)
+  frame.altLine:SetJustifyH("LEFT")
+  frame.altLine:SetTextColor(BE_COLOR_READY[1], BE_COLOR_READY[2], BE_COLOR_READY[3])
+  frame.altLine:SetText("")
+
+  local accept = BE.UI:CreateGoldButton(frame, "I'm In!", 110)
+  accept:SetPoint("BOTTOMLEFT", 12, 12)
+  accept:SetScript("OnClick", function()
     local d = frame.data
+    cancelHideTimer()
     if d then
-      BE.LFG:SendInterest(d.id, d.matchChar.name, d.poster, d.post or d)
+      local charName = (d.matchChar and d.matchChar.name) or (UnitName("player") or "?")
+      BE.LFG:SendInterest(d.id, charName, d.poster, d.post or d)
     end
     frame:Hide()
     M:ShowNext()
   end)
 
-  snoozeBtn = mkBtn("Snooze (30m)", "BOTTOMLEFT", 134, 16, function()
-    local name = UnitName("player")
-    local mins = BladesEdgeDB.settings.snoozeMinutes or 30
-    if name then BladesEdgeDB.lfg.snoozeUntil[name] = time() + mins * 60 end
-    BE:Print(("Group popups snoozed for %d minutes."):format(mins))
+  local dismiss = BE.UI:CreateGoldButton(frame, "Not Now", 110)
+  dismiss:SetPoint("BOTTOMRIGHT", -12, 12)
+  dismiss:SetScript("OnClick", function()
+    local d = frame.data
+    cancelHideTimer()
+    if d and d.id then
+      BE.LFG:MarkDismissed(d.id)
+    end
     frame:Hide()
     M:ShowNext()
   end)
 
-  mkBtn("Decline", "BOTTOMLEFT", 250, 16, function()
-    frame:Hide()
-    M:ShowNext()
-  end)
-
-  snoozeHint = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  snoozeHint:SetPoint("TOPLEFT", snoozeBtn, "TOPRIGHT", 6, -2)
-  snoozeHint:SetWidth(120)
-  snoozeHint:SetJustifyH("LEFT")
-  snoozeHint:SetTextColor(0.5, 0.45, 0.32)
-  snoozeHint:SetText("Change snooze in\nOptions.")
-
+  frame.data = nil
+  frame:Hide()
   return frame
 end
 
+local function scheduleAutoHide()
+  cancelHideTimer()
+  hideTimer = C_Timer.NewTimer(AUTO_HIDE_SECONDS, function()
+    if frame and frame:IsShown() then
+      local d = frame.data
+      if d and d.id then
+        BE.LFG:MarkDismissed(d.id)
+      end
+      frame:Hide()
+      M:ShowNext()
+    end
+  end)
+end
+
 function M:Show(payload)
-  if not BE:IsActive() or BE:PopupsPaused() then return end
+  if not BE:IsActive() then return end
+  if BE.LFG:AlertsSilenced(payload and payload.kind) then return end
+  if payload and payload.id and BE.LFG:WasDismissed(payload.id) then return end
+
   local f = ensureFrame()
   f.data = payload
-  local timing = payload.timing or BE_TIMING_NOW
-  local accent, timingName = timingAccent(timing)
-  f.beAccent:SetColorTexture(accent[1], accent[2], accent[3], 0.14)
 
-  local title = "Dungeon match"
-  local body
-  if payload.kind == "quest" or (payload.post and payload.post.kind == "quest") then
-    title = "Quest group"
-    local post = payload.post or payload
-    local target = (post.questName and post.questName ~= "") and post.questName or (post.zone or "questing")
-    if timing == BE_TIMING_SOON then
-      body = ("%s is looking to run %s soon in %s.\n\nLet them know if you're interested so you can coordinate a time."):format(
-        payload.poster,
-        target,
-        post.zone or "?"
-      )
-    else
-      body = ("%s is ready for %s in %s right now.\n\nInterested?"):format(payload.poster, target, post.zone or "?")
+  local title = "Guildie request"
+  local body = ""
+  local alt = ""
+
+  if payload.kind == "quest" then
+    title = "Quest group request"
+    local goal = payload.goal or payload.questName or "questing"
+    local range = ""
+    if payload.minLevel and payload.maxLevel then
+      range = (" (%d–%d)"):format(payload.minLevel, payload.maxLevel)
     end
+    body = ("%s wants help with %s in %s%s."):format(
+      payload.poster or "?",
+      goal,
+      payload.zone or "?",
+      range
+    )
   else
-    local dungeon = payload.dungeon
-    local dname = dungeon and dungeon.name or "a dungeon"
-    local recMin = dungeon and dungeon.recMin or "?"
-    local recMax = dungeon and dungeon.recMax or "?"
-    local pLvl = payload.posterLevel or 0
-    local pClass = BE.LFG:ClassLabel(payload.posterClass or "?")
-    local pRole = (payload.posterRole or "dps"):upper()
-    local fitRole = (payload.role or "dps"):upper()
-  local rangeStr = ("(%s-%s)"):format(tostring(recMin), tostring(recMax))
-
-    if payload.isAltMatch then
-      title = "Your Alt Can Help!"
-      body = ("You have an alt, %s (Lv %d %s), that can help %s as %s in %s %s!"):format(
-        payload.matchChar and payload.matchChar.name or "?",
-        payload.matchChar and payload.matchChar.level or 0,
-        BE.LFG:ClassLabel(payload.matchChar and payload.matchChar.class),
-        payload.poster,
-        fitRole,
-        dname,
-        rangeStr
-      )
+    title = "Dungeon group request"
+    local names = payload.dungeonNames
+    local dname
+    if names and #names > 0 then
+      dname = names[1]
+      if #names > 1 then dname = dname .. (" +%d"):format(#names - 1) end
     else
-      title = "Dungeon Group Forming!"
-      body = ("[%s] (Lv %d %s) wants to run %s %s as %s.\n\nYou're right in range and can join as %s!"):format(
-        payload.poster,
-        pLvl,
-        pClass,
-        dname,
-        rangeStr,
-        pRole,
-        fitRole
-      )
+      dname = payload.dungeon and payload.dungeon.name or "a dungeon"
     end
+    local roles = ""
+    if payload.roles and #payload.roles > 0 then
+      roles = " as " .. table.concat(payload.roles, "/"):upper()
+    end
+    body = ("%s (Lv %d) is looking for %s%s."):format(
+      payload.poster or "?",
+      payload.posterLevel or 0,
+      dname,
+      roles
+    )
+  end
+
+  if payload.isAltMatch and payload.matchChar then
+    alt = ("Matches your alt: %s (%d)"):format(
+      payload.matchChar.name or "?",
+      payload.matchChar.level or 0
+    )
+  elseif payload.note and payload.note ~= "" then
+    alt = payload.note
   end
 
   f.heading:SetText(title)
   f.body:SetText(body)
-  f.timingBadge:SetTextColor(accent[1], accent[2], accent[3])
-  f.timingBadge:SetText(("[%s]"):format(timingName))
+  f.altLine:SetText(alt or "")
 
-  if snoozeBtn then
-    local mins = BladesEdgeDB.settings.snoozeMinutes or 30
-    snoozeBtn:SetText(("Snooze (%dm)"):format(mins))
-  end
+  -- Keep height compact; grow slightly if text is long.
+  local extra = math.max(0, (f.body:GetStringHeight() or 0) - 36)
+  f:SetHeight(POPUP_H + math.min(40, extra))
 
   self:PlayPopupSound()
+  f:ClearAllPoints()
+  f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", MARGIN, -MARGIN)
   f:Show()
+  scheduleAutoHide()
 end
 
 function M:Queue(payload)
@@ -198,7 +228,7 @@ function M:ShowNext()
 end
 
 function M:OnUpdateTick()
-  if not BE:IsActive() or BE:PopupsPaused() then return end
+  if not BE:IsActive() then return end
   if BE.LFG:ShouldHoldPopup() then return end
   if #queue > 0 and (not frame or not frame:IsShown()) then
     self:ShowNext()

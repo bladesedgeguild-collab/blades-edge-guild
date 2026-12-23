@@ -472,6 +472,8 @@ function M:Toggle()
     BE:Print("Guild Mailer is for guild officers only.")
     return
   end
+  -- Re-hook mail events in case guild rank was not ready at PLAYER_LOGIN.
+  self:HookEvents()
   if frame and frame:IsShown() then
     frame:Hide()
     return

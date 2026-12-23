@@ -11,6 +11,7 @@ local function detectSpec()
 end
 
 function M:RefreshCurrent()
+  if not BE:IsActive() then return end
   local name = UnitName("player")
   if not name then return end
   local _, classFile = UnitClass("player")
@@ -23,6 +24,7 @@ function M:RefreshCurrent()
   rec.level = level
   rec.spec = detectSpec()
   rec.professions = BE.Professions:CollectForUnit("player")
+  rec.lastSeen = time()
   rec.updatedAt = time()
   if BE:CanShare() then
     BladesEdgeDB.relay.lastSeen[name] = date("!%Y-%m-%d")

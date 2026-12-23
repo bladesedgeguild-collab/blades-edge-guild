@@ -1,14 +1,15 @@
 ## Interface: 16001
 ## Title: Blades Edge
-## Notes: Blades Edge guild — LFG, alt groups, and optional officer sharing for bladesedgeguild.com
+## Notes: Blades Edge Guildie Group Finder — dungeons, quests, and non-intrusive guild alerts for bladesedgeguild.com
 ## Author: Blades Edge Guild
-## Version: 0.4.1
+## Version: 0.5.0
 ## SavedVariables: BladesEdgeDB
 ## IconTexture: Interface\AddOns\BladesEdge\Textures\crest.tga
 
 Constants.lua
 Chat.lua
 DungeonsData.lua
+ZonesData.lua
 LevelFit.lua
 DB.lua
 UI.lua

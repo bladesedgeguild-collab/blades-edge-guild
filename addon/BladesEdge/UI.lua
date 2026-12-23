@@ -106,12 +106,17 @@ function U:CreateGuildFrame(name, width, height, opts)
   f:SetFrameStrata("DIALOG")
   self:ApplyPanelBackdrop(f)
 
-  local _, contentTop = self:ApplyLogoHeader(f)
-  f.beContentTop = contentTop
+  if opts.noLogoHeader then
+    f.beContentTop = -(opts.titleBarHeight or 32)
+  else
+    local _, contentTop = self:ApplyLogoHeader(f)
+    f.beContentTop = contentTop
+  end
 
   local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", -2, -2)
   close:SetScript("OnClick", function() f:Hide() end)
+  f.beClose = close
 
   if opts.draggable then
     self:MakeDraggable(f, name)
@@ -119,6 +124,65 @@ function U:CreateGuildFrame(name, width, height, opts)
 
   f:Hide()
   return f
+end
+
+function U:CreateTitleBar(parent, titleText)
+  local bar = CreateFrame("Frame", nil, parent)
+  bar:SetPoint("TOPLEFT", 8, -6)
+  bar:SetPoint("TOPRIGHT", -36, -6)
+  bar:SetHeight(24)
+  bar:EnableMouse(true)
+  bar:RegisterForDrag("LeftButton")
+  bar:SetScript("OnDragStart", function()
+    if parent:IsMovable() then parent:StartMoving() end
+  end)
+  bar:SetScript("OnDragStop", function()
+    parent:StopMovingOrSizing()
+  end)
+
+  local crest = parent:CreateTexture(nil, "ARTWORK")
+  crest:SetTexture(TEX .. "crest_32.tga")
+  crest:SetSize(28, 28)
+  crest:SetPoint("TOPLEFT", 10, -6)
+  bar.crest = crest
+
+  local title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  title:SetPoint("CENTER", parent, "TOP", 0, -18)
+  title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+  title:SetText(titleText or "")
+  bar.title = title
+  return bar
+end
+
+function U:ConfigureEditBox(box, onEnterPressed)
+  box:SetAutoFocus(false)
+  box:ClearFocus()
+  box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  if onEnterPressed then
+    box:SetScript("OnEnterPressed", onEnterPressed)
+  else
+    box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+  end
+end
+
+function U:ClearEditFocusWithin(root)
+  local focus = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
+  if not focus then return end
+  local p = focus
+  while p do
+    if p == root then
+      focus:ClearFocus()
+      return
+    end
+    p = p:GetParent()
+  end
+end
+
+function U:CreateInsetPanel(parent, w, h)
+  local p = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+  if w and h then p:SetSize(w, h) end
+  self:ApplyCardBackdrop(p)
+  return p
 end
 
 local CARD_BG = { 0.133, 0.102, 0.047, 0.96 }
@@ -204,6 +268,8 @@ function U:CreateGoldButton(parent, text, width)
   label:SetPoint("CENTER")
   label:SetText(text)
   label:SetTextColor(INK[1], INK[2], INK[3])
+  b:SetFontString(label)
+  b.beLabel = label
   b:SetScript("OnEnter", function(self)
     self:SetBackdropBorderColor(1, 0.85, 0.35, 1)
   end)

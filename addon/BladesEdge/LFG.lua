@@ -3,35 +3,73 @@ BE.LFG = {}
 local M = BE.LFG
 
 M.activePosts = {}
-
-local function encodeNeeds(s)
-  local t, h, d = s:match("^(%d+),(%d+),(%d+)$")
-  return { tank = tonumber(t) or 0, healer = tonumber(h) or 0, dps = tonumber(d) or 0 }
-end
-
-local function encodeNeedsTable(needs)
-  return ("%d,%d,%d"):format(needs.tank or 0, needs.healer or 0, needs.dps or 0)
-end
-
-local function needsFromPosterRole(role)
-  local needs = { tank = 0, healer = 0, dps = 0 }
-  if role == "tank" then
-    needs.healer, needs.dps = 1, 1
-  elseif role == "healer" then
-    needs.tank, needs.dps = 1, 1
-  else
-    needs.tank, needs.healer = 1, 1
-  end
-  return needs
-end
+M.alertedIds = {}
+M.dismissedIds = {}
 
 local function esc(s)
-  return (s or ""):gsub("|", "/"):sub(1, 80)
+  return (s or ""):gsub("|", "/"):sub(1, 100)
 end
 
 local function playerClassFile()
   local _, classFile = UnitClass("player")
   return classFile or "?"
+end
+
+local function classLabel(classFile)
+  classFile = (classFile or "?"):upper()
+  local labels = {
+    WARRIOR = "Warrior",
+    PALADIN = "Paladin",
+    HUNTER = "Hunter",
+    ROGUE = "Rogue",
+    PRIEST = "Priest",
+    MAGE = "Mage",
+    WARLOCK = "Warlock",
+    DRUID = "Druid",
+    SHAMAN = "Shaman",
+  }
+  return labels[classFile] or classFile
+end
+
+local function splitCsv(s)
+  local out = {}
+  if not s or s == "" then return out end
+  for part in string.gmatch(s, "[^,]+") do
+    out[#out + 1] = part
+  end
+  return out
+end
+
+local function joinCsv(list)
+  return table.concat(list or {}, ",")
+end
+
+local function currentPlayerChar()
+  local name = UnitName("player")
+  if not name then return nil end
+  local _, classFile = UnitClass("player")
+  return {
+    name = name,
+    level = UnitLevel("player") or 1,
+    class = classFile,
+    hidden = false,
+  }
+end
+
+local function dungeonIdsFromPost(post)
+  if post.dungeonIds and #post.dungeonIds > 0 then return post.dungeonIds end
+  if post.dungeonId then return { post.dungeonId } end
+  return {}
+end
+
+local function dungeonsFromPost(post)
+  local list = {}
+  if post.dungeons and #post.dungeons > 0 then return post.dungeons end
+  for _, id in ipairs(dungeonIdsFromPost(post)) do
+    local d = BE_DUNGEON_BY_ID[id]
+    if d then list[#list + 1] = d end
+  end
+  return list
 end
 
 function M:GetPost(id)
@@ -46,13 +84,14 @@ function M:CountActivePosts(kind)
   return n
 end
 
-function M:ListActivePosts()
+function M:ListActivePosts(kind)
   local list = {}
   for _, p in pairs(self.activePosts) do
-    list[#list + 1] = p
+    if not kind or p.kind == kind then
+      list[#list + 1] = p
+    end
   end
   table.sort(list, function(a, b)
-    if a.timing ~= b.timing then return a.timing == BE_TIMING_NOW end
     return (a.postedAt or 0) > (b.postedAt or 0)
   end)
   return list
@@ -78,200 +117,13 @@ function M:RemovePost(id, silent)
   end
 end
 
-function M:SortedDungeons()
-  local level = UnitLevel("player") or 1
-  local list = {}
-  for _, d in ipairs(BE_DUNGEONS or {}) do
-    if d.availableNow then list[#list + 1] = d end
-  end
-  table.sort(list, function(a, b)
-    local fa = BE_LevelFit.isYourLevelDungeon(a, level) and 1 or 0
-    local fb = BE_LevelFit.isYourLevelDungeon(b, level) and 1 or 0
-    if fa ~= fb then return fa > fb end
-    return (a.recMin or 0) < (b.recMin or 0)
-  end)
-  return list
-end
-
-function M:PostDungeon(dungeonId, role, timing, note)
-  if not BE:IsActive() then return end
-  local d = BE_DUNGEON_BY_ID[dungeonId]
-  if not d or not d.availableNow then
-    BE:Print("That dungeon is not available.")
-    return
-  end
-  role = role or "dps"
-  timing = timing or BE_TIMING_NOW
-  local id = ("%s-%d"):format(UnitName("player") or "?", time())
-  local poster = UnitName("player") or "?"
-  local msg = ("POST|D|%s|%s|%s|%s|%s|%s|%s|%s"):format(
-    id,
-    dungeonId,
-    role,
-    timing,
-    esc(note),
-    poster,
-    tostring(UnitLevel("player") or 1),
-    playerClassFile()
-  )
-  local post = {
-    id = id,
-    kind = "dungeon",
-    poster = poster,
-    posterLevel = UnitLevel("player") or 1,
-    class = playerClassFile(),
-    timing = timing,
-    dungeonId = dungeonId,
-    dungeon = d,
-    role = role,
-    note = note or "",
-    isMine = true,
-    sender = poster,
-  }
-  self:StorePost(post)
-  BE:SendTyped("LFG", msg)
-  BE:Print("Posted to the guild — check Active Guild Posts in the Hub.")
-end
-
-function M:PostQuest(questMode, zone, questName, timing, note)
-  if not BE:IsActive() then return end
-  timing = timing or BE_TIMING_NOW
-  questMode = questMode or "casual"
-  zone = esc(zone)
-  questName = esc(questName)
-  local id = ("%s-%d"):format(UnitName("player") or "?", time())
-  local poster = UnitName("player") or "?"
-  local msg = ("POST|Q|%s|%s|%s|%s|%s|%s|%s|%s|%s"):format(
-    id,
-    questMode,
-    zone,
-    questName,
-    timing,
-    esc(note),
-    poster,
-    tostring(UnitLevel("player") or 1),
-    playerClassFile()
-  )
-  local post = {
-    id = id,
-    kind = "quest",
-    poster = poster,
-    posterLevel = UnitLevel("player") or 1,
-    class = playerClassFile(),
-    timing = timing,
-    questMode = questMode,
-    zone = zone,
-    questName = questName,
-    note = note or "",
-    isMine = true,
-    sender = poster,
-  }
-  self:StorePost(post)
-  BE:SendTyped("LFG", msg)
-  BE:Print("Quest group post sent to the guild.")
-end
-
-function M:CancelMine(id)
-  local post = self.activePosts[id]
-  if not post or not post.isMine then return end
-  BE:SendTyped("LFG", ("CANCEL|%s|%s"):format(id, post.poster or ""))
-  self.activePosts[id] = nil
-  if BE.Hub and BE.Hub.Refresh then BE.Hub:Refresh() end
-  BE:Print("Your group post was removed.")
-end
-
-function M:OnMessage(rest, sender)
-  if not BE.Guild:IsCurrentGuildMember(sender) then return end
-  local kind, body = rest:match("^([^|]+)|(.*)$")
-  if kind == "POST" then
-    self:OnPost(body, sender)
-  elseif kind == "CANCEL" then
-    self:OnCancel(body, sender)
-  elseif kind == "RESP" then
-    self:OnResponse(body, sender)
-  end
-end
-
-function M:OnPost(body, sender)
-  local sub, rest = body:match("^([^|]+)|(.*)$")
-  if sub == "D" then
-    self:OnPostDungeon(rest, sender)
-  elseif sub == "Q" then
-    self:OnPostQuest(rest, sender)
-  else
-    self:OnPostLegacy(body, sender)
-  end
-end
-
-function M:OnPostDungeon(body, sender)
-  local id, dungeonId, role, timing, note, poster, posterLevel, classFile = body:match(
-    "^([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]*)|([^|]+)|(%d+)|([^|]+)$"
-  )
-  if not id or poster == UnitName("player") then return end
-  local dungeon = BE_DUNGEON_BY_ID[dungeonId]
-  if not dungeon then return end
-  local post = {
-    id = id,
-    kind = "dungeon",
-    poster = poster,
-    posterLevel = tonumber(posterLevel) or 1,
-    class = classFile,
-    timing = timing or BE_TIMING_NOW,
-    dungeonId = dungeonId,
-    dungeon = dungeon,
-    role = role or "dps",
-    note = note or "",
-    isMine = false,
-    sender = sender,
-  }
-  self:StorePost(post)
-  local needs = needsFromPosterRole(post.role)
-  self:MaybeNotifyMatch(id, dungeon, needs, note, poster, sender, timing, "dungeon", post)
-end
-
-function M:OnPostQuest(body, sender)
-  local id, questMode, zone, questName, timing, note, poster, posterLevel, classFile = body:match(
-    "^([^|]+)|([^|]+)|([^|]+)|([^|]*)|([^|]+)|([^|]*)|([^|]+)|(%d+)|([^|]+)$"
-  )
-  if not id or poster == UnitName("player") then return end
-  local post = {
-    id = id,
-    kind = "quest",
-    poster = poster,
-    posterLevel = tonumber(posterLevel) or 1,
-    class = classFile,
-    timing = timing or BE_TIMING_NOW,
-    questMode = questMode,
-    zone = zone,
-    questName = questName,
-    note = note or "",
-    isMine = false,
-    sender = sender,
-  }
-  self:StorePost(post)
-  self:MaybeNotifyQuest(post, sender)
-end
-
--- Legacy POST|id|dungeonId|needs|note|poster|level
-function M:OnPostLegacy(body, sender)
-  local id, dungeonId, needsStr, note, poster, posterLevel = body:match(
-    "^([^|]+)|([^|]+)|([^|]+)|([^|]*)|([^|]+)|(%d+)$"
-  )
-  if not id or poster == UnitName("player") then return end
-  local dungeon = BE_DUNGEON_BY_ID[dungeonId]
-  if not dungeon then return end
-  local needs = decodeNeeds(needsStr)
-  self:MaybeNotifyMatch(id, dungeon, needs, note, poster, sender, BE_TIMING_NOW, "dungeon", nil)
-end
-
-function M:OnCancel(body, sender)
-  local id, poster = body:match("^([^|]+)|([^|]*)$")
-  if not id then return end
-  local post = self.activePosts[id]
-  if post and post.poster ~= UnitName("player") then
-    self.activePosts[id] = nil
-    if BE.Hub and BE.Hub.Refresh then BE.Hub:Refresh() end
-  end
+function M:AlertsSilenced(kind)
+  local st = BE:Settings()
+  if st.silenceAllAlerts then return true end
+  if kind == "dungeon" and st.silenceDungeonAlerts then return true end
+  if kind == "quest" and st.silenceQuestAlerts then return true end
+  if BE:PopupsPaused() then return true end
+  return false
 end
 
 function M:Snoozed()
@@ -295,115 +147,298 @@ function M:DeliverPopup(payload)
   end
 end
 
-local function currentPlayerChar()
-  local name = UnitName("player")
-  if not name then return nil end
-  local _, classFile = UnitClass("player")
-  return {
-    name = name,
-    level = UnitLevel("player") or 1,
-    class = classFile,
-    hidden = false,
-  }
+function M:MarkDismissed(id)
+  if not id then return end
+  self.dismissedIds[id] = true
 end
 
-local function classLabel(classFile)
-  classFile = (classFile or "?"):upper()
-  local labels = {
-    WARRIOR = "Warrior",
-    PALADIN = "Paladin",
-    HUNTER = "Hunter",
-    ROGUE = "Rogue",
-    PRIEST = "Priest",
-    MAGE = "Mage",
-    WARLOCK = "Warlock",
-    DRUID = "Druid",
-    SHAMAN = "Shaman",
-  }
-  return labels[classFile] or classFile
+function M:WasDismissed(id)
+  return id and self.dismissedIds[id] == true
 end
 
-function M:MaybeNotifyMatch(id, dungeon, needs, note, poster, sender, timing, kind, postRef)
-  if BE:PopupsPaused() or self:Snoozed() then return end
-  if poster == UnitName("player") then return end
+---------------------------------------------------------------------------
+-- Publish
+---------------------------------------------------------------------------
 
-  local matchChar, role, isAlt = nil, nil, false
-
-  local cur = currentPlayerChar()
-  if cur then
-    local fits, r = BE_LevelFit.characterFitsRequest(cur, dungeon, needs)
-    if fits then
-      matchChar, role, isAlt = cur, r, false
-    end
+function M:PostDungeonRequest(opts)
+  if not BE:IsActive() then return end
+  opts = opts or {}
+  local dungeons = opts.dungeons or {}
+  if #dungeons == 0 then
+    BE:Print("Select at least one dungeon.")
+    return
   end
-
-  if not matchChar then
-    local playerName = UnitName("player")
-    for _, char in ipairs(BE.Characters:ListForMatching()) do
-      if char.name and char.name ~= poster and char.name ~= playerName then
-        local fits, r = BE_LevelFit.characterFitsRequest(char, dungeon, needs)
-        if fits then
-          matchChar, role, isAlt = char, r, true
-          break
-        end
-      end
-    end
+  local roles = opts.roles or { "dps" }
+  if #roles == 0 then roles = { "dps" } end
+  local ids = {}
+  for _, d in ipairs(dungeons) do
+    ids[#ids + 1] = d.id
   end
-
-  if not matchChar then return end
-
-  local posterLevel = postRef and postRef.posterLevel or 0
-  local posterClass = postRef and postRef.class or "?"
-  local payload = {
+  local id = ("%s-%d"):format(UnitName("player") or "?", time())
+  local poster = UnitName("player") or "?"
+  local experience = esc(opts.experience or "")
+  local note = esc(opts.note or "")
+  local msg = ("POST|D2|%s|%s|%s|%s|%s|%s|%s|%s"):format(
+    id,
+    joinCsv(ids),
+    joinCsv(roles),
+    experience,
+    note,
+    poster,
+    tostring(UnitLevel("player") or 1),
+    playerClassFile()
+  )
+  local post = {
     id = id,
-    kind = kind or "dungeon",
-    dungeon = dungeon,
-    needs = needs,
-    note = note,
+    kind = "dungeon",
     poster = poster,
-    posterLevel = posterLevel,
-    posterClass = posterClass,
-    posterRole = postRef and postRef.role or "dps",
-    matchChar = matchChar,
-    role = role,
-    isAltMatch = isAlt,
-    sender = sender,
-    timing = timing or BE_TIMING_NOW,
-    post = postRef,
+    posterLevel = UnitLevel("player") or 1,
+    class = playerClassFile(),
+    dungeonIds = ids,
+    dungeons = dungeons,
+    dungeonId = ids[1],
+    dungeon = dungeons[1],
+    roles = roles,
+    role = roles[1],
+    experience = opts.experience or "",
+    note = opts.note or "",
+    isMine = true,
+    sender = poster,
   }
-  self:DeliverPopup(payload)
+  self:StorePost(post)
+  BE:SendTyped("LFG", msg)
+  BE:Print("Dungeon request posted to Blades Edge guildies.")
 end
 
-function M:ClassLabel(classFile)
-  return classLabel(classFile)
+-- Legacy single-dungeon helper used by older call sites
+function M:PostDungeon(dungeonId, role, timing, note)
+  local d = BE_DUNGEON_BY_ID[dungeonId]
+  if not d then
+    BE:Print("That dungeon is not available.")
+    return
+  end
+  self:PostDungeonRequest({
+    dungeons = { d },
+    roles = { role or "dps" },
+    experience = "",
+    note = note or "",
+  })
 end
 
-function M:MaybeNotifyQuest(post, sender)
-  if BE:PopupsPaused() or self:Snoozed() then return end
-  local matchChar
-  for _, char in ipairs(BE.Characters:ListForMatching()) do
-    if char.name ~= post.poster then
-      matchChar = char
-      break
-    end
-  end
-  if not matchChar then
-    matchChar = { name = UnitName("player") or "?", level = UnitLevel("player") or 1 }
-  end
-  local payload = {
-    id = post.id,
+function M:PostQuestRequest(opts)
+  if not BE:IsActive() then return end
+  opts = opts or {}
+  local zone = esc(opts.zone or "")
+  local goal = esc(opts.goal or opts.questName or "")
+  local note = esc(opts.note or "")
+  local minLevel = tonumber(opts.minLevel) or 1
+  local maxLevel = tonumber(opts.maxLevel) or 60
+  if minLevel > maxLevel then minLevel, maxLevel = maxLevel, minLevel end
+  local id = ("%s-%d"):format(UnitName("player") or "?", time())
+  local poster = UnitName("player") or "?"
+  local msg = ("POST|Q2|%s|%s|%d|%d|%s|%s|%s|%s|%s"):format(
+    id,
+    zone,
+    minLevel,
+    maxLevel,
+    goal,
+    note,
+    poster,
+    tostring(UnitLevel("player") or 1),
+    playerClassFile()
+  )
+  local post = {
+    id = id,
     kind = "quest",
-    poster = post.poster,
-    matchChar = matchChar,
-    sender = sender,
-    timing = post.timing,
-    post = post,
-    zone = post.zone,
-    questName = post.questName,
-    questMode = post.questMode,
-    note = post.note,
+    poster = poster,
+    posterLevel = UnitLevel("player") or 1,
+    class = playerClassFile(),
+    zone = zone,
+    minLevel = minLevel,
+    maxLevel = maxLevel,
+    goal = goal,
+    questName = goal,
+    note = opts.note or "",
+    isMine = true,
+    sender = poster,
   }
-  self:DeliverPopup(payload)
+  self:StorePost(post)
+  BE:SendTyped("LFG", msg)
+  BE:Print("Quest request posted to Blades Edge guildies.")
+end
+
+function M:PostQuest(questMode, zone, questName, timing, note)
+  local level = UnitLevel("player") or 1
+  self:PostQuestRequest({
+    zone = zone,
+    goal = questName ~= "" and questName or (questMode == "elite" and "Elite / rare help" or "Casual questing"),
+    minLevel = math.max(1, level - 2),
+    maxLevel = math.min(60, level + 5),
+    note = note or "",
+  })
+end
+
+function M:CancelMine(id)
+  local post = self.activePosts[id]
+  if not post or not post.isMine then return end
+  BE:SendTyped("LFG", ("CANCEL|%s|%s"):format(id, post.poster or ""))
+  self.activePosts[id] = nil
+  if BE.Hub and BE.Hub.Refresh then BE.Hub:Refresh() end
+  BE:Print("Your group post was removed.")
+end
+
+---------------------------------------------------------------------------
+-- Incoming messages
+---------------------------------------------------------------------------
+
+function M:OnMessage(rest, sender)
+  if not BE.Guild:IsCurrentGuildMember(sender) then return end
+  local kind, body = rest:match("^([^|]+)|(.*)$")
+  if kind == "POST" then
+    self:OnPost(body, sender)
+  elseif kind == "CANCEL" then
+    self:OnCancel(body, sender)
+  elseif kind == "RESP" then
+    self:OnResponse(body, sender)
+  end
+end
+
+function M:OnPost(body, sender)
+  local sub, rest = body:match("^([^|]+)|(.*)$")
+  if sub == "D2" then
+    self:OnPostDungeonV2(rest, sender)
+  elseif sub == "Q2" then
+    self:OnPostQuestV2(rest, sender)
+  elseif sub == "D" then
+    self:OnPostDungeonLegacy(rest, sender)
+  elseif sub == "Q" then
+    self:OnPostQuestLegacy(rest, sender)
+  end
+end
+
+function M:OnPostDungeonV2(body, sender)
+  local id, idsCsv, rolesCsv, experience, note, poster, posterLevel, classFile = body:match(
+    "^([^|]+)|([^|]+)|([^|]+)|([^|]*)|([^|]*)|([^|]+)|(%d+)|([^|]+)$"
+  )
+  if not id or poster == UnitName("player") then return end
+  local ids = splitCsv(idsCsv)
+  local dungeons = {}
+  for _, dungeonId in ipairs(ids) do
+    local d = BE_DUNGEON_BY_ID[dungeonId]
+    if d then dungeons[#dungeons + 1] = d end
+  end
+  if #dungeons == 0 then return end
+  local roles = splitCsv(rolesCsv)
+  if #roles == 0 then roles = { "dps" } end
+  local post = {
+    id = id,
+    kind = "dungeon",
+    poster = poster,
+    posterLevel = tonumber(posterLevel) or 1,
+    class = classFile,
+    dungeonIds = ids,
+    dungeons = dungeons,
+    dungeonId = ids[1],
+    dungeon = dungeons[1],
+    roles = roles,
+    role = roles[1],
+    experience = experience or "",
+    note = note or "",
+    isMine = false,
+    sender = sender,
+  }
+  self:StorePost(post)
+  self:MaybeNotifyDungeon(post, sender)
+end
+
+function M:OnPostDungeonLegacy(body, sender)
+  local id, dungeonId, role, timing, note, poster, posterLevel, classFile = body:match(
+    "^([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]*)|([^|]+)|(%d+)|([^|]+)$"
+  )
+  if not id or poster == UnitName("player") then return end
+  local dungeon = BE_DUNGEON_BY_ID[dungeonId]
+  if not dungeon then return end
+  local post = {
+    id = id,
+    kind = "dungeon",
+    poster = poster,
+    posterLevel = tonumber(posterLevel) or 1,
+    class = classFile,
+    dungeonIds = { dungeonId },
+    dungeons = { dungeon },
+    dungeonId = dungeonId,
+    dungeon = dungeon,
+    roles = { role or "dps" },
+    role = role or "dps",
+    experience = "",
+    note = note or "",
+    timing = timing,
+    isMine = false,
+    sender = sender,
+  }
+  self:StorePost(post)
+  self:MaybeNotifyDungeon(post, sender)
+end
+
+function M:OnPostQuestV2(body, sender)
+  local id, zone, minLevel, maxLevel, goal, note, poster, posterLevel, classFile = body:match(
+    "^([^|]+)|([^|]+)|(%d+)|(%d+)|([^|]*)|([^|]*)|([^|]+)|(%d+)|([^|]+)$"
+  )
+  if not id or poster == UnitName("player") then return end
+  local post = {
+    id = id,
+    kind = "quest",
+    poster = poster,
+    posterLevel = tonumber(posterLevel) or 1,
+    class = classFile,
+    zone = zone,
+    minLevel = tonumber(minLevel) or 1,
+    maxLevel = tonumber(maxLevel) or 60,
+    goal = goal or "",
+    questName = goal or "",
+    note = note or "",
+    isMine = false,
+    sender = sender,
+  }
+  self:StorePost(post)
+  self:MaybeNotifyQuest(post, sender)
+end
+
+function M:OnPostQuestLegacy(body, sender)
+  local id, questMode, zone, questName, timing, note, poster, posterLevel, classFile = body:match(
+    "^([^|]+)|([^|]+)|([^|]+)|([^|]*)|([^|]+)|([^|]*)|([^|]+)|(%d+)|([^|]+)$"
+  )
+  if not id or poster == UnitName("player") then return end
+  local level = tonumber(posterLevel) or 1
+  local post = {
+    id = id,
+    kind = "quest",
+    poster = poster,
+    posterLevel = level,
+    class = classFile,
+    zone = zone,
+    minLevel = math.max(1, level - 2),
+    maxLevel = math.min(60, level + 5),
+    goal = questName ~= "" and questName or (questMode == "elite" and "Elite / rare" or "Casual questing"),
+    questName = questName,
+    questMode = questMode,
+    note = note or "",
+    timing = timing,
+    isMine = false,
+    sender = sender,
+  }
+  self:StorePost(post)
+  self:MaybeNotifyQuest(post, sender)
+end
+
+function M:OnCancel(body, sender)
+  local id = body:match("^([^|]+)|")
+  if not id then return end
+  local post = self.activePosts[id]
+  if post and post.poster ~= UnitName("player") then
+    self.activePosts[id] = nil
+    if BE.Hub and BE.Hub.Refresh then BE.Hub:Refresh() end
+  end
 end
 
 function M:OnResponse(body, sender)
@@ -413,22 +448,147 @@ function M:OnResponse(body, sender)
     if post and post.isMine then
       BE:Print((charName or sender) .. " is interested in your group post.")
     end
-  elseif action == "BACKUP" then
-    BE:Print("Backup noted: " .. (charName or sender))
   end
+end
+
+---------------------------------------------------------------------------
+-- Alert matching (current char + tracked Blades Edge alts)
+---------------------------------------------------------------------------
+
+local function charInDungeonRange(char, dungeon)
+  if not char or not dungeon or char.hidden then return false end
+  local level = char.level or 1
+  if level < (dungeon.minLevel or 1) then return false end
+  -- In recommended band, or within LevelFit "active" margin
+  if BE_LevelFit.levelFit(dungeon, level) == "locked" then return false end
+  if level <= (dungeon.recMax or 60) + 5 then return true end
+  return false
+end
+
+local function findDungeonMatch(post)
+  local dungeons = dungeonsFromPost(post)
+  if #dungeons == 0 then return nil end
+
+  local cur = currentPlayerChar()
+  if cur then
+    for _, d in ipairs(dungeons) do
+      if charInDungeonRange(cur, d) then
+        return cur, d, false
+      end
+    end
+  end
+
+  local playerName = UnitName("player")
+  for _, char in ipairs(BE.Characters:ListForMatching()) do
+    if char.name and char.name ~= post.poster and char.name ~= playerName then
+      for _, d in ipairs(dungeons) do
+        if charInDungeonRange(char, d) then
+          return char, d, true
+        end
+      end
+    end
+  end
+  return nil
+end
+
+local function findQuestMatch(post)
+  local minLevel = tonumber(post.minLevel) or 1
+  local cur = currentPlayerChar()
+  if cur and (cur.level or 1) >= minLevel then
+    return cur, false
+  end
+  local playerName = UnitName("player")
+  for _, char in ipairs(BE.Characters:ListForMatching()) do
+    if char.name and char.name ~= post.poster and char.name ~= playerName then
+      if (char.level or 1) >= minLevel then
+        return char, true
+      end
+    end
+  end
+  return nil
+end
+
+function M:MaybeNotifyDungeon(post, sender)
+  if self:AlertsSilenced("dungeon") or self:Snoozed() then return end
+  if not post or post.poster == UnitName("player") then return end
+  if self.alertedIds[post.id] or self:WasDismissed(post.id) then return end
+
+  local matchChar, matchedDungeon, isAlt = findDungeonMatch(post)
+  if not matchChar then return end
+
+  self.alertedIds[post.id] = true
+  local names = {}
+  for _, d in ipairs(dungeonsFromPost(post)) do
+    names[#names + 1] = d.name
+  end
+  local payload = {
+    id = post.id,
+    kind = "dungeon",
+    poster = post.poster,
+    posterLevel = post.posterLevel,
+    posterClass = post.class,
+    roles = post.roles,
+    experience = post.experience,
+    note = post.note,
+    matchChar = matchChar,
+    matchedDungeon = matchedDungeon,
+    dungeon = matchedDungeon or post.dungeon,
+    dungeonNames = names,
+    isAltMatch = isAlt,
+    sender = sender,
+    post = post,
+  }
+  self:DeliverPopup(payload)
+end
+
+function M:MaybeNotifyQuest(post, sender)
+  if self:AlertsSilenced("quest") or self:Snoozed() then return end
+  if not post or post.poster == UnitName("player") then return end
+  if self.alertedIds[post.id] or self:WasDismissed(post.id) then return end
+
+  local matchChar, isAlt = findQuestMatch(post)
+  if not matchChar then return end
+
+  self.alertedIds[post.id] = true
+  local payload = {
+    id = post.id,
+    kind = "quest",
+    poster = post.poster,
+    posterLevel = post.posterLevel,
+    posterClass = post.class,
+    zone = post.zone,
+    goal = post.goal or post.questName,
+    questName = post.goal or post.questName,
+    minLevel = post.minLevel,
+    maxLevel = post.maxLevel,
+    note = post.note,
+    matchChar = matchChar,
+    isAltMatch = isAlt,
+    sender = sender,
+    post = post,
+  }
+  self:DeliverPopup(payload)
+end
+
+function M:ClassLabel(classFile)
+  return classLabel(classFile)
 end
 
 function M:SendInterest(postId, charName, poster, post)
   BE:SendTyped("LFG", ("RESP|INTEREST|%s|%s"):format(postId, charName))
   if poster then
-    local label = "dungeon"
+    local label = "group"
     if post and post.kind == "quest" then
-      label = post.questName ~= "" and post.questName or post.zone or "questing"
-    elseif post and post.dungeon then
-      label = post.dungeon.name
+      label = post.goal or post.questName or post.zone or "questing"
+    elseif post then
+      local names = {}
+      for _, d in ipairs(dungeonsFromPost(post)) do
+        names[#names + 1] = d.name
+      end
+      label = #names > 0 and table.concat(names, ", ") or "a dungeon"
     end
     SendChatMessage(
-      ("Hi — %s is interested in your %s post!"):format(charName, label),
+      ("Hi — %s is interested in your %s request!"):format(charName, label),
       "WHISPER",
       nil,
       poster
@@ -444,17 +604,28 @@ function M:ShowPostDialog()
   BE:Print("Open the Blades Edge Hub with |cFFC9961A/be|r.")
 end
 
-function M:TimingLabel(timing)
-  return timing == BE_TIMING_SOON and "Looking Soon" or "Ready Now"
-end
-
 function M:FormatPostSummary(post)
-  local badge = ("[%s]"):format(self:TimingLabel(post.timing))
   if post.kind == "quest" then
-    local mode = post.questMode == "elite" and "Elite/Rare" or "Casual"
-    local target = post.questName ~= "" and post.questName or mode
-    return badge, ("%s — %s (%s)"):format(post.poster, target, post.zone or "?")
+    local goal = post.goal or post.questName or "Questing"
+    local range = ""
+    if post.minLevel and post.maxLevel then
+      range = (" [%d–%d]"):format(post.minLevel, post.maxLevel)
+    end
+    return "[Quest]", ("%s — %s (%s)%s"):format(post.poster, goal, post.zone or "?", range)
   end
-  local role = post.role and post.role:upper() or "DPS"
-  return badge, ("%s — %s [%s]"):format(post.poster, post.dungeon and post.dungeon.name or "?", role)
+  local names = {}
+  for _, d in ipairs(dungeonsFromPost(post)) do
+    names[#names + 1] = d.name
+  end
+  local label = #names > 0 and table.concat(names, ", ") or "?"
+  if #names > 2 then
+    label = names[1] .. (" +%d more"):format(#names - 1)
+  end
+  local role = ""
+  if post.roles and #post.roles > 0 then
+    role = " [" .. table.concat(post.roles, "/"):upper() .. "]"
+  elseif post.role then
+    role = " [" .. tostring(post.role):upper() .. "]"
+  end
+  return "[Dungeon]", ("%s — %s%s"):format(post.poster, label, role)
 end

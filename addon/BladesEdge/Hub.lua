@@ -2,41 +2,60 @@ BE = BE or {}
 BE.Hub = {}
 local M = BE.Hub
 
-local FRAME_W = 740
-local FRAME_H = 620
-local INNER_W = 692
-local PAD = 10
-local HOME_CARD_W = 336
-local HOME_CARD_H = 270
-local HOME_GAP = 20
-local DUNGEON_CARD_W = 330
-local DUNGEON_CARD_H = 132
-local DUNGEON_COL_GAP = 12
+-- Professions-window proportions (~700x580), centered & draggable.
+local FRAME_W = 700
+local FRAME_H = 580
+local PAD = 12
+local GOLD = BE_COLOR_GOLD
+local INK = BE_COLOR_INK
+local MUTED = { 0.54, 0.48, 0.35 }
+local READY = BE_COLOR_READY
+local BRIGHT = { 0.96, 0.78, 0.30 }
 
-local COLOR_CARD_BLUE = { 0.247, 0.78, 0.92 }
-local COLOR_CARD_AMBER = { 1, 0.486, 0.039 }
-local COLOR_BEST = BE_COLOR_READY
-local COLOR_MUTED_BORDER = { 0.35, 0.32, 0.26 }
-local COLOR_GOLD_BRIGHT = { 0.96, 0.78, 0.30 }
+local homeFrame
+local boardFrame
+local boardMode = "dungeon" -- dungeon | quest
 
-local frame
-local mainScroll
-local content
-local bottomBar
-local postsArea
-
-local view -- home | dungeon_pick | dungeon_post | quest
-local dungeonState = {
-  filter = "all",
-  dungeonId = nil,
-  role = "dps",
-  timing = BE_TIMING_NOW,
+local dungeonForm = {
+  roles = { tank = false, healer = false, dps = true, lead = false },
+  selected = {},
+  showAll = false,
+  experience = 1,
   note = "",
 }
-local questState = { mode = "casual", zone = "", questName = "", timing = BE_TIMING_NOW, note = "" }
+
+local EXPERIENCE_OPTIONS = {
+  "Any / Chill run",
+  "First time running this",
+  "Know it well — can lead",
+}
+
+local questForm = {
+  zoneIndex = 1,
+  minLevel = 1,
+  maxLevel = 60,
+  goal = "",
+  note = "",
+  zoneInitialized = false,
+}
+
+local ROLE_DEFS = {
+  { key = "tank", label = "Tank", icon = "Interface\\Icons\\Ability_Defend" },
+  { key = "healer", label = "Healer", icon = "Interface\\Icons\\Spell_Holy_FlashHeal" },
+  { key = "dps", label = "DPS", icon = "Interface\\Icons\\Ability_MeleeDamage" },
+  { key = "lead", label = "Can Lead", icon = "Interface\\Icons\\Ability_TownWatch" },
+}
+
+---------------------------------------------------------------------------
+-- Helpers
+---------------------------------------------------------------------------
 
 local function playerLevel()
   return UnitLevel("player") or 1
+end
+
+local function playerName()
+  return UnitName("player") or "?"
 end
 
 local function playerClassFile()
@@ -44,780 +63,891 @@ local function playerClassFile()
   return classFile or "?"
 end
 
-local function playerClassLabel()
-  local _, classFile = UnitClass("player")
-  return BE.LFG:ClassLabel(classFile)
-end
-
-local function setView(v)
-  view = v
-  M:Rebuild()
-end
-
-local function configureEditBox(box, onEnterPressed)
-  box:SetAutoFocus(false)
-  box:ClearFocus()
-  box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-  if onEnterPressed then
-    box:SetScript("OnEnterPressed", onEnterPressed)
-  else
-    box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-  end
-end
-
-local function clearEditFocusWithin(root)
-  local focus = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
-  if not focus then return end
-  local p = focus
-  while p do
-    if p == root then
-      focus:ClearFocus()
-      return
-    end
-    p = p:GetParent()
-  end
-end
-
-local function addMuted(parent, text, cursorY, width)
-  width = width or INNER_W
-  local t = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  t:SetWidth(width)
-  t:SetJustifyH("LEFT")
-  t:SetPoint("TOPLEFT", 0, cursorY)
-  t:SetTextColor(0.55, 0.48, 0.35)
-  t:SetText(text)
-  return cursorY - math.max(12, t:GetStringHeight()) - 6
-end
-
-local function addSectionTitle(parent, text, cursorY)
-  local t = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  t:SetWidth(INNER_W)
-  t:SetJustifyH("LEFT")
-  t:SetPoint("TOPLEFT", 0, cursorY)
-  t:SetTextColor(BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3])
-  t:SetText(text)
-  return cursorY - math.max(18, t:GetStringHeight()) - 8
-end
-
-local function accentButton(parent, text, width, accent, onClick)
-  local b = BE.UI:CreateGoldButton(parent, text, width)
-  b:SetScript("OnClick", onClick)
-  b:SetScript("OnEnter", function(self)
-    self:SetBackdropBorderColor(accent[1], accent[2], accent[3], 1)
-  end)
-  return b
-end
-
-local function defaultRoleForClass()
-  local cf = playerClassFile()
-  if BE_LevelFit.classCanPlayRole(cf, dungeonState.role) then
-    return dungeonState.role
-  end
-  for _, r in ipairs(BE_LevelFit.classRoles(cf)) do
-    return r
-  end
-  return "dps"
-end
-
-local function passDungeonFilter(d, section, level)
-  local f = dungeonState.filter
-  if f == "best" and section ~= "best" then return false end
-  if f == "grayed" and section ~= "grayed" then return false end
-  if f == "ek" and d.continent ~= "Eastern Kingdoms" then return false end
-  if f == "kalimdor" and d.continent ~= "Kalimdor" then return false end
-  if section == "locked" or section == "underleveled" then
-    if f == "best" or f == "grayed" then return false end
-  end
-  return true
-end
-
-local function continentAccent(d)
-  if d.continent == "Kalimdor" then return COLOR_CARD_AMBER end
-  return COLOR_CARD_BLUE
-end
-
-function M:BuildHomeCard(parent, x, y, w, h, accent, icon, title, desc, statLines, cta, onClick)
-  local card = CreateFrame("Button", nil, parent, "BackdropTemplate")
-  card:SetSize(w, h)
-  card:SetPoint("TOPLEFT", x, y)
-  BE.UI:ApplyCardBackdrop(card, BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3], 1)
-  card.beBorder = { BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3], 1 }
-  BE.UI:CreateAccentStripe(card, accent, 4)
-  card.beWarm = card:CreateTexture(nil, "BACKGROUND")
-  card.beWarm:SetColorTexture(1, 0.85, 0.4, 0)
-  card.beWarm:SetAllPoints()
-
-  local iconHolder = select(1, BE.UI:CreateFramedIcon(card, icon, 56))
-  iconHolder:SetPoint("TOPLEFT", 16, -18)
-
-  local titleFs = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  titleFs:SetPoint("TOPLEFT", iconHolder, "TOPRIGHT", 12, -4)
-  titleFs:SetWidth(w - iconHolder:GetWidth() - 36)
-  titleFs:SetJustifyH("LEFT")
-  titleFs:SetTextColor(BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3])
-  titleFs:SetText(title)
-
-  local descFs = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  descFs:SetPoint("TOPLEFT", titleFs, "BOTTOMLEFT", 0, -6)
-  descFs:SetWidth(w - 32)
-  descFs:SetJustifyH("LEFT")
-  descFs:SetTextColor(unpack(BE_COLOR_INK))
-  descFs:SetText(desc)
-
-  local statY = -118
-  for _, line in ipairs(statLines) do
-    local badge = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    badge:SetPoint("TOPLEFT", 16, statY)
-    badge:SetTextColor(accent[1], accent[2], accent[3])
-    badge:SetText(line)
-    statY = statY - 16
-  end
-
-  local strip = CreateFrame("Frame", nil, card, "BackdropTemplate")
-  strip:SetHeight(32)
-  strip:SetPoint("BOTTOMLEFT", 1, 1)
-  strip:SetPoint("BOTTOMRIGHT", -1, 1)
-  strip:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
-  strip:SetBackdropColor(0.1, 0.08, 0.04, 0.9)
-  local ctaFs = strip:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  ctaFs:SetPoint("CENTER")
-  ctaFs:SetTextColor(BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3])
-  ctaFs:SetText(cta)
-
-  BE.UI:WireCardHover(card, COLOR_GOLD_BRIGHT)
-  card:SetScript("OnClick", onClick)
-  return card
-end
-
-function M:BuildDungeonGridCard(parent, x, y, d, section, level)
-  local card = CreateFrame("Button", nil, parent, "BackdropTemplate")
-  card:SetSize(DUNGEON_CARD_W, DUNGEON_CARD_H)
-  card:SetPoint("TOPLEFT", x, y)
-
-  local accent = continentAccent(d)
-  BE.UI:CreateAccentStripe(card, accent, 4)
-
-  local border = { BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3], 0.85 }
-  local pillText, pillColor = "", BE_COLOR_INK
-  if section == "best" then
-    border = { COLOR_BEST[1], COLOR_BEST[2], COLOR_BEST[3], 1 }
-    pillText = ("Best for Lv %d"):format(level)
-    pillColor = COLOR_BEST
-  elseif section == "grayed" then
-    border = COLOR_MUTED_BORDER
-    pillText = "Grayed XP (still runnable)"
-    pillColor = { 0.55, 0.52, 0.45 }
-  elseif section == "underleveled" then
-    border = { COLOR_CARD_AMBER[1], COLOR_CARD_AMBER[2], COLOR_CARD_AMBER[3], 0.55 }
-    pillText = ("Below recommended · door Lv %d"):format(d.minLevel or 0)
-    pillColor = COLOR_CARD_AMBER
-  else
-    border = { 0.25, 0.22, 0.18, 0.6 }
-    card:SetAlpha(0.82)
-    pillText = ("Requires Lv %d"):format(d.minLevel or 0)
-    pillColor = { 0.5, 0.45, 0.38 }
-  end
-
-  BE.UI:ApplyCardBackdrop(card, border[1], border[2], border[3], border[4] or 1)
-  card.beBorder = border
-
-  local loc = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  loc:SetPoint("TOPLEFT", 10, -10)
-  loc:SetWidth(DUNGEON_CARD_W - 20)
-  loc:SetJustifyH("LEFT")
-  loc:SetTextColor(0.5, 0.45, 0.35)
-  local continent = d.continent or "?"
-  local zone = d.zone or ""
-  loc:SetText(continent .. " · " .. zone)
-
-  local nameFs = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  nameFs:SetPoint("TOPLEFT", loc, "BOTTOMLEFT", 0, -2)
-  nameFs:SetWidth(DUNGEON_CARD_W - 24)
-  nameFs:SetJustifyH("LEFT")
-  nameFs:SetTextColor(BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3])
-  nameFs:SetText(d.name or "?")
-
-  local lvlFs = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  lvlFs:SetPoint("TOPLEFT", nameFs, "BOTTOMLEFT", 0, -2)
-  lvlFs:SetJustifyH("LEFT")
-  lvlFs:SetTextColor(unpack(BE_COLOR_INK))
-  local lvlLine = ("Level %d–%d"):format(d.recMin or 0, d.recMax or 0)
-  if d.isNewInForever then
-    lvlLine = lvlLine .. "  |cFFC9961ANew in Forever|r"
-  end
-  lvlFs:SetText(lvlLine)
-
-  local pill = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  pill:SetPoint("TOPRIGHT", -8, -8)
-  pill:SetTextColor(pillColor[1], pillColor[2], pillColor[3])
-  pill:SetText(pillText)
-
-  local summary = (d.summary or ""):sub(1, 72)
-  if #(d.summary or "") > 72 then summary = summary .. "…" end
-  local sumFs = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  sumFs:SetPoint("TOPLEFT", lvlFs, "BOTTOMLEFT", 0, -4)
-  sumFs:SetWidth(DUNGEON_CARD_W - 20)
-  sumFs:SetJustifyH("LEFT")
-  sumFs:SetTextColor(0.62, 0.56, 0.42)
-  sumFs:SetText(summary)
-
-  local dur = d.durationMinutes and ("~%dm"):format(d.durationMinutes) or "~?"
-  local foot = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  foot:SetPoint("BOTTOMLEFT", 10, 8)
-  foot:SetTextColor(0.55, 0.48, 0.35)
-  foot:SetText(("1 Tank · 1 Healer · 3 DPS · %s"):format(dur))
-
-  local clickable = section ~= "locked"
-  if clickable then
-    BE.UI:WireCardHover(card, COLOR_GOLD_BRIGHT)
-    card:SetScript("OnClick", function()
-      dungeonState.dungeonId = d.id
-      dungeonState.role = defaultRoleForClass()
-      setView("dungeon_post")
-    end)
-  else
-    card:EnableMouse(false)
-  end
-  return card
-end
-
-function M:RefreshPosts(parent, startY)
-  if postsArea then postsArea:Hide() end
-  postsArea = CreateFrame("Frame", nil, parent)
-  postsArea:SetWidth(INNER_W)
-  postsArea:SetPoint("TOPLEFT", 0, startY)
-
-  local cursorY = 0
-  cursorY = addSectionTitle(postsArea, "Active Guild Posts", 0)
-
-  local posts = BE.LFG:ListActivePosts()
-  if #posts == 0 then
-    cursorY = addMuted(postsArea, "No active posts yet — be the first to find a group.", cursorY)
-  else
-    for _, post in ipairs(posts) do
-      cursorY = self:BuildPostRow(postsArea, post, cursorY)
-    end
-  end
-  postsArea:SetHeight(math.max(40, -cursorY + 8))
-  return startY - postsArea:GetHeight() - PAD
-end
-
-function M:BuildPostRow(parent, post, cursorY)
-  local row = CreateFrame("Frame", nil, parent)
-  row:SetWidth(INNER_W)
-  row:SetPoint("TOPLEFT", 0, cursorY)
-
-  local accent = post.timing == BE_TIMING_SOON and BE_COLOR_SOON or BE_COLOR_READY
-  local badge, summary = BE.LFG:FormatPostSummary(post)
-
-  local badgeFs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  badgeFs:SetPoint("TOPLEFT", 0, 0)
-  badgeFs:SetTextColor(accent[1], accent[2], accent[3])
-  badgeFs:SetText(badge)
-
-  local line = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  line:SetWidth(INNER_W - 120)
-  line:SetJustifyH("LEFT")
-  line:SetPoint("TOPLEFT", badgeFs, "TOPRIGHT", 6, 0)
-  line:SetTextColor(unpack(BE_COLOR_INK))
-  local detail = ("%s  lvl %d %s"):format(summary, post.posterLevel or 0, post.class or "?")
-  if post.note and post.note ~= "" then
-    detail = detail .. " — " .. post.note
-  end
-  line:SetText(detail)
-
-  local btn
-  if post.isMine then
-    btn = BE.UI:CreateGoldButton(row, "Turn Off", 88)
-    btn:SetPoint("TOPRIGHT", 0, 0)
-    btn:SetScript("OnClick", function()
-      BE.LFG:CancelMine(post.id)
-      M:Rebuild()
-    end)
-  else
-    btn = BE.UI:CreateGoldButton(row, "Interested", 88)
-    btn:SetPoint("TOPRIGHT", 0, 0)
-    btn:SetScript("OnClick", function()
-      local char = BE.Characters:ListForMatching()[1]
-      local name = char and char.name or (UnitName("player") or "?")
-      BE.LFG:SendInterest(post.id, name, post.poster, post)
-    end)
-  end
-
-  local h = math.max(26, line:GetStringHeight() + 6)
-  row:SetHeight(h)
-  return cursorY - h - 8
-end
-
-function M:BuildHome(cursorY)
-  local row = CreateFrame("Frame", nil, content)
-  row:SetSize(INNER_W, HOME_CARD_H)
-  row:SetPoint("TOPLEFT", 0, cursorY)
-
-  local level = playerLevel()
-  local bestN = BE_LevelFit.countBestDungeons(level)
-  local dPosts = BE.LFG:CountActivePosts("dungeon")
-  local qPosts = BE.LFG:CountActivePosts("quest")
-
-  self:BuildHomeCard(
-    row, 0, 0, HOME_CARD_W, HOME_CARD_H,
-    COLOR_CARD_BLUE,
-    "Interface\\Icons\\INV_Misc_Key_14",
-    "Guildie Dungeon Group Finder",
-    "Pick an Alliance dungeon and post your role to guildies on bladesedgeguild.com.",
-    {
-      ("%d dungeons best for Lv %d"):format(bestN, level),
-      ("%d active dungeon posts"):format(dPosts),
-    },
-    "Choose a Dungeon ->",
-    function() setView("dungeon_pick") end
-  )
-
-  self:BuildHomeCard(
-    row, HOME_CARD_W + HOME_GAP, 0, HOME_CARD_W, HOME_CARD_H,
-    COLOR_CARD_AMBER,
-    "Interface\\Icons\\INV_Misc_Map_01",
-    "Quest & World Group Finder",
-    "Find buddies for elite quests, rares, or casual leveling in the open world.",
-    {
-      ("%d active quest posts"):format(qPosts),
-    },
-    "Find Quest Buddies ->",
-    function() setView("quest") end
-  )
-
-  cursorY = cursorY - HOME_CARD_H - PAD - 4
-  return M:RefreshPosts(content, cursorY)
-end
-
-function M:BuildFilterPill(parent, text, filterKey, x, y, selected)
-  local w = math.max(72, #text * 7 + 20)
-  local b = BE.UI:CreateGoldButton(parent, text, w)
-  b:SetHeight(22)
-  b:SetPoint("TOPLEFT", x, y)
-  if selected then
-    b:SetBackdropBorderColor(BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3], 1)
-    b:SetBackdropColor(0.18, 0.14, 0.07, 1)
-  end
-  b:SetScript("OnClick", function()
-    dungeonState.filter = filterKey
-    M:Rebuild()
-  end)
-  return w + 6
-end
-
-function M:BuildDungeonPicker(cursorY)
-  local back = BE.UI:CreateGoldButton(content, "<- Back", 90)
-  back:SetPoint("TOPLEFT", 0, cursorY)
-  back:SetScript("OnClick", function() setView("home") end)
-
-  local title = content:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  title:SetPoint("TOPLEFT", back, "TOPRIGHT", 10, -2)
-  title:SetWidth(INNER_W - 100)
-  title:SetJustifyH("LEFT")
-  title:SetTextColor(BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3])
-  title:SetText(("Guildie Dungeon Group Finder — Lv %d %s"):format(playerLevel(), playerClassLabel()))
-
-  cursorY = cursorY - 34
-  local pillRow = CreateFrame("Frame", nil, content)
-  pillRow:SetSize(INNER_W, 28)
-  pillRow:SetPoint("TOPLEFT", 0, cursorY)
-  local level = playerLevel()
-  local px = 0
-  px = px + M:BuildFilterPill(pillRow, "All", "all", px, 0, dungeonState.filter == "all")
-  px = px + M:BuildFilterPill(pillRow, ("Best for Lv %d"):format(level), "best", px, 0, dungeonState.filter == "best")
-  px = px + M:BuildFilterPill(pillRow, "Grayed XP", "grayed", px, 0, dungeonState.filter == "grayed")
-  px = px + M:BuildFilterPill(pillRow, "Eastern Kingdoms", "ek", px, 0, dungeonState.filter == "ek")
-  M:BuildFilterPill(pillRow, "Kalimdor", "kalimdor", px, 0, dungeonState.filter == "kalimdor")
-
-  cursorY = cursorY - 36
-
-  local sections = {
-    best = {},
-    grayed = {},
-    underleveled = {},
-    locked = {},
-  }
-  for _, d in ipairs(BE_DUNGEONS or {}) do
-    if d.availableNow then
-      local sec = BE_LevelFit.hubSection(d, level)
-      sections[sec][#sections[sec] + 1] = d
-    end
-  end
-  local function sortDungeons(list)
-    table.sort(list, function(a, b) return (a.recMin or 0) < (b.recMin or 0) end)
-  end
-  sortDungeons(sections.best)
-  sortDungeons(sections.grayed)
-  sortDungeons(sections.underleveled)
-  sortDungeons(sections.locked)
-
-  local gridTop = cursorY
-  local grid = CreateFrame("Frame", nil, content)
-  grid:SetWidth(INNER_W)
-  grid:SetPoint("TOPLEFT", 0, gridTop)
-  local gy = 0
-
-  local function renderSection(label, list, sectionKey)
-    local any = false
-    for _, d in ipairs(list) do
-      if passDungeonFilter(d, sectionKey, level) then any = true break end
-    end
-    if not any then return end
-    gy = gy - 4
-    local head = grid:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    head:SetPoint("TOPLEFT", 0, gy)
-    head:SetWidth(INNER_W)
-    head:SetJustifyH("LEFT")
-    head:SetTextColor(BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3])
-    head:SetText(label)
-    gy = gy - math.max(16, head:GetStringHeight()) - 8
-
-    local col = 0
-    local rowY = gy
-    for _, d in ipairs(list) do
-      if passDungeonFilter(d, sectionKey, level) then
-        local x = col * (DUNGEON_CARD_W + DUNGEON_COL_GAP)
-        M:BuildDungeonGridCard(grid, x, rowY, d, sectionKey, level)
-        col = col + 1
-        if col >= 2 then
-          col = 0
-          rowY = rowY - DUNGEON_CARD_H - DUNGEON_COL_GAP
-        end
-      end
-    end
-    if col > 0 then
-      rowY = rowY - DUNGEON_CARD_H - DUNGEON_COL_GAP
-    end
-    gy = rowY
-  end
-
-  renderSection(("BEST DUNGEONS FOR YOUR LEVEL (Lv %d)"):format(level), sections.best, "best")
-  renderSection("GRAYED-OUT XP (LOWER LEVEL — RUN FOR LOOT / QUESTS)", sections.grayed, "grayed")
-
-  local highList = {}
-  for _, d in ipairs(sections.underleveled) do highList[#highList + 1] = d end
-  for _, d in ipairs(sections.locked) do highList[#highList + 1] = d end
-  sortDungeons(highList)
-
-  do
-    local label = "HIGHER LEVEL / DOOR LOCKED"
-    local any = false
-    for _, d in ipairs(highList) do
-      local sec = BE_LevelFit.hubSection(d, level)
-      if passDungeonFilter(d, sec, level) then any = true break end
-    end
-    if any then
-      gy = gy - 4
-      local head = grid:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-      head:SetPoint("TOPLEFT", 0, gy)
-      head:SetWidth(INNER_W)
-      head:SetJustifyH("LEFT")
-      head:SetTextColor(BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3])
-      head:SetText(label)
-      gy = gy - math.max(16, head:GetStringHeight()) - 8
-      local col, rowY = 0, gy
-      for _, d in ipairs(highList) do
-        local sec = BE_LevelFit.hubSection(d, level)
-        if passDungeonFilter(d, sec, level) then
-          local x = col * (DUNGEON_CARD_W + DUNGEON_COL_GAP)
-          M:BuildDungeonGridCard(grid, x, rowY, d, sec, level)
-          col = col + 1
-          if col >= 2 then
-            col = 0
-            rowY = rowY - DUNGEON_CARD_H - DUNGEON_COL_GAP
-          end
-        end
-      end
-      if col > 0 then rowY = rowY - DUNGEON_CARD_H - DUNGEON_COL_GAP end
-      gy = rowY
-    end
-  end
-
-  grid:SetHeight(math.max(120, -gy + 16))
-  return gridTop - grid:GetHeight() - PAD
-end
-
-function M:BuildDungeonPost(cursorY)
-  local d = dungeonState.dungeonId and BE_DUNGEON_BY_ID[dungeonState.dungeonId]
-  if not d then
-    setView("dungeon_pick")
-    return cursorY
-  end
-
-  local back = BE.UI:CreateGoldButton(content, "<- Back", 90)
-  back:SetPoint("TOPLEFT", 0, cursorY)
-  back:SetScript("OnClick", function() setView("dungeon_pick") end)
-
-  local change = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  change:SetPoint("TOPRIGHT", 0, cursorY - 2)
-  change:SetTextColor(BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3])
-  change:SetText("Change Dungeon")
-  change:EnableMouse(true)
-  change:SetScript("OnMouseUp", function() setView("dungeon_pick") end)
-
-  cursorY = cursorY - 8
-  M:BuildDungeonGridCard(content, 0, cursorY - DUNGEON_CARD_H, d, BE_LevelFit.hubSection(d, playerLevel()), playerLevel())
-  cursorY = cursorY - DUNGEON_CARD_H - 20
-
-  cursorY = addSectionTitle(content, "Step 2: Pick Your Role & Post", cursorY)
-
-  local roleRow = CreateFrame("Frame", nil, content)
-  roleRow:SetSize(INNER_W, 100)
-  roleRow:SetPoint("TOPLEFT", 0, cursorY)
-
-  local roles = {
-    { key = "tank", label = "TANK", icon = "Interface\\Icons\\Ability_Defend" },
-    { key = "healer", label = "HEALER", icon = "Interface\\Icons\\Spell_Holy_FlashHeal" },
-    { key = "dps", label = "DPS", icon = "Interface\\Icons\\Ability_MeleeDamage" },
-  }
-  local rw = (INNER_W - 16) / 3
-  dungeonState.role = defaultRoleForClass()
-  for i, r in ipairs(roles) do
-    local card = CreateFrame("Button", nil, roleRow, "BackdropTemplate")
-    card:SetSize(rw - 6, 92)
-    card:SetPoint("TOPLEFT", (i - 1) * rw, 0)
-    BE.UI:ApplyCardBackdrop(card)
-    local canPlay = BE_LevelFit.classCanPlayRole(playerClassFile(), r.key)
-    if not canPlay then card:SetAlpha(0.45) end
-    local ih = select(1, BE.UI:CreateFramedIcon(card, r.icon, 36))
-    ih:SetPoint("TOP", 0, -8)
-    local lab = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    lab:SetPoint("BOTTOM", 0, 10)
-    lab:SetTextColor(BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3])
-    lab:SetText(r.label)
-    if dungeonState.role == r.key then
-      card:SetBackdropBorderColor(COLOR_BEST[1], COLOR_BEST[2], COLOR_BEST[3], 1)
-    end
-    card:SetScript("OnClick", function()
-      if not canPlay then return end
-      dungeonState.role = r.key
-      M:Rebuild()
-    end)
-  end
-  cursorY = cursorY - 108
-
-  cursorY = addSectionTitle(content, "Timing", cursorY)
-  local timeRow = CreateFrame("Frame", nil, content)
-  timeRow:SetSize(INNER_W, 30)
-  timeRow:SetPoint("TOPLEFT", 0, cursorY)
-  accentButton(timeRow, "Ready Now", (INNER_W - PAD) / 2, BE_COLOR_READY, function()
-    dungeonState.timing = BE_TIMING_NOW
-  end):SetPoint("TOPLEFT", 0, 0)
-  accentButton(timeRow, "Looking Soon", (INNER_W - PAD) / 2, BE_COLOR_SOON, function()
-    dungeonState.timing = BE_TIMING_SOON
-  end):SetPoint("TOPRIGHT", 0, 0)
-  cursorY = cursorY - 40
-
-  cursorY = addSectionTitle(content, "Note (optional)", cursorY)
-  local noteBox = CreateFrame("EditBox", nil, content, "InputBoxTemplate")
-  configureEditBox(noteBox)
-  noteBox:SetSize(INNER_W - 16, 24)
-  noteBox:SetPoint("TOPLEFT", 0, cursorY)
-  noteBox:SetMaxLetters(80)
-  noteBox:SetText(dungeonState.note or "")
-  noteBox:SetScript("OnTextChanged", function(self)
-    dungeonState.note = self:GetText() or ""
-  end)
-  cursorY = cursorY - 36
-
-  local post = BE.UI:CreateGoldButton(content, "Post to Guild", 180)
-  post:SetPoint("TOPLEFT", 0, cursorY)
-  post:SetScript("OnClick", function()
-    BE.LFG:PostDungeon(dungeonState.dungeonId, dungeonState.role, dungeonState.timing, dungeonState.note)
-    setView("home")
-  end)
-  cursorY = cursorY - 40
-  return cursorY
-end
-
-local function currentZone()
+local function currentZoneName()
   if GetRealZoneText and GetRealZoneText() ~= "" then return GetRealZoneText() end
   return GetZoneText and GetZoneText() or ""
 end
 
-function M:BuildQuestFlow(cursorY)
-  local back = BE.UI:CreateGoldButton(content, "<- Back", 90)
-  back:SetPoint("TOPLEFT", 0, cursorY)
-  back:SetScript("OnClick", function() setView("home") end)
-  cursorY = cursorY - 36
+local function ageText(postedAt)
+  local age = math.max(0, time() - (postedAt or time()))
+  if age < 60 then return "just now" end
+  if age < 3600 then return ("%dm ago"):format(math.floor(age / 60)) end
+  return ("%dh ago"):format(math.floor(age / 3600))
+end
 
-  cursorY = addSectionTitle(content, "Quest & World Group Finder", cursorY)
+local function ensureDefaultRoles()
+  local any = false
+  for _, r in ipairs(ROLE_DEFS) do
+    if dungeonForm.roles[r.key] then any = true break end
+  end
+  if not any then dungeonForm.roles.dps = true end
+end
 
-  local modeRow = CreateFrame("Frame", nil, content)
-  modeRow:SetSize(INNER_W, 28)
-  modeRow:SetPoint("TOPLEFT", 0, cursorY)
-  local elite = BE.UI:CreateGoldButton(modeRow, "Elite / Rare Quest Help", (INNER_W - PAD) / 2)
-  elite:SetPoint("TOPLEFT", 0, 0)
-  elite:SetScript("OnClick", function()
-    questState.mode = "elite"
-    M:Rebuild()
+local function selectedDungeonList()
+  local list = {}
+  for id, on in pairs(dungeonForm.selected) do
+    if on and BE_DUNGEON_BY_ID[id] then
+      list[#list + 1] = BE_DUNGEON_BY_ID[id]
+    end
+  end
+  table.sort(list, function(a, b) return (a.recMin or 0) < (b.recMin or 0) end)
+  return list
+end
+
+local function rolesList()
+  local list = {}
+  for _, r in ipairs(ROLE_DEFS) do
+    if dungeonForm.roles[r.key] then list[#list + 1] = r.key end
+  end
+  return list
+end
+
+local function initQuestZoneDefaults()
+  if questForm.zoneInitialized then return end
+  questForm.zoneInitialized = true
+  local zone = currentZoneName()
+  local match = BE_FindQuestZone(zone)
+  local level = playerLevel()
+  if match then
+    for i, z in ipairs(BE_QUEST_ZONES) do
+      if z.name == match.name then
+        questForm.zoneIndex = i
+        questForm.minLevel = match.minLevel
+        questForm.maxLevel = match.maxLevel
+        return
+      end
+    end
+  end
+  questForm.minLevel = math.max(1, level - 2)
+  questForm.maxLevel = math.min(60, level + 5)
+  for i, z in ipairs(BE_QUEST_ZONES) do
+    if level >= z.minLevel and level <= z.maxLevel then
+      questForm.zoneIndex = i
+      break
+    end
+  end
+end
+
+---------------------------------------------------------------------------
+-- Screen #1 — Starting Hub
+---------------------------------------------------------------------------
+
+local homePostsScroll
+local homePostsChild
+
+function M:EnsureHome()
+  if homeFrame then return end
+  homeFrame = BE.UI:CreateGuildFrame("BEHubHome", FRAME_W, FRAME_H, {
+    draggable = true,
+    noLogoHeader = true,
+    titleBarHeight = 34,
+  })
+  BE.UI:CreateTitleBar(homeFrame, "Blades Edge Guildie Group Finder")
+
+  homeFrame:HookScript("OnHide", function()
+    BE.UI:ClearEditFocusWithin(homeFrame)
   end)
-  local casual = BE.UI:CreateGoldButton(modeRow, "Casual Questing", (INNER_W - PAD) / 2)
-  casual:SetPoint("TOPRIGHT", 0, 0)
-  casual:SetScript("OnClick", function()
-    questState.mode = "casual"
-    M:Rebuild()
+  homeFrame:HookScript("OnShow", function()
+    M:RefreshHomePosts()
+    M:RefreshHomeFooter()
   end)
-  if questState.mode == "elite" then
-    elite:SetBackdropBorderColor(BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3], 1)
-  else
-    casual:SetBackdropBorderColor(BE_COLOR_GOLD[1], BE_COLOR_GOLD[2], BE_COLOR_GOLD[3], 1)
+
+  -- Top section: identity (left) + active posts (right)
+  local top = BE.UI:CreateInsetPanel(homeFrame, FRAME_W - PAD * 2, 210)
+  top:SetPoint("TOPLEFT", PAD, homeFrame.beContentTop - 4)
+  homeFrame.top = top
+
+  local left = CreateFrame("Frame", nil, top)
+  left:SetPoint("TOPLEFT", 10, -10)
+  left:SetPoint("BOTTOMLEFT", 10, 10)
+  left:SetWidth(300)
+
+  local logo = left:CreateTexture(nil, "ARTWORK")
+  local h = BE_HEADER_LOGO
+  logo:SetTexture("Interface\\AddOns\\BladesEdge\\Textures\\" .. h.file)
+  logo:SetTexCoord(h.u0, h.u1, h.v0, h.v1)
+  logo:SetSize(280, 90)
+  logo:SetPoint("TOPLEFT", 0, 0)
+
+  local title = left:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  title:SetPoint("TOPLEFT", logo, "BOTTOMLEFT", 0, -6)
+  title:SetWidth(280)
+  title:SetJustifyH("LEFT")
+  title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+  title:SetText("Blades Edge Guildie Group Finder")
+
+  local intro = left:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  intro:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
+  intro:SetWidth(280)
+  intro:SetJustifyH("LEFT")
+  intro:SetTextColor(INK[1], INK[2], INK[3])
+  intro:SetText("Use this to find other guildies of Blades Edge to group up for a QUEST or run a DUNGEON with.")
+
+  local right = BE.UI:CreateInsetPanel(top)
+  right:SetPoint("TOPLEFT", left, "TOPRIGHT", 12, 0)
+  right:SetPoint("BOTTOMRIGHT", top, "BOTTOMRIGHT", -10, 28)
+  homeFrame.postsPanel = right
+
+  local postsHead = right:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  postsHead:SetPoint("TOPLEFT", 10, -8)
+  postsHead:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+  postsHead:SetText("Active Guild Posts")
+
+  homePostsScroll = CreateFrame("ScrollFrame", nil, right, "UIPanelScrollFrameTemplate")
+  homePostsScroll:SetPoint("TOPLEFT", 8, -28)
+  homePostsScroll:SetPoint("BOTTOMRIGHT", -28, 8)
+  homePostsChild = CreateFrame("Frame", nil, homePostsScroll)
+  homePostsChild:SetWidth(300)
+  homePostsChild:SetHeight(120)
+  homePostsScroll:SetScrollChild(homePostsChild)
+
+  local help = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  help:SetPoint("BOTTOMRIGHT", -12, 8)
+  help:SetTextColor(0.7, 0.65, 0.5)
+  help:SetText("Need help? Message Avatar Odys")
+
+  -- Bottom cards: Dungeons | Quests (centered)
+  local cardsY = homeFrame.beContentTop - 230
+  local cardW = 300
+  local cardH = 220
+  local gap = 28
+  local cardsTotal = cardW * 2 + gap
+  local cardsLeft = (FRAME_W - cardsTotal) / 2
+
+  local function makeModeCard(x, accent, icon, titleText, subtitle, onClick)
+    local card = CreateFrame("Button", nil, homeFrame, "BackdropTemplate")
+    card:SetSize(cardW, cardH)
+    card:SetPoint("TOPLEFT", cardsLeft + x, cardsY)
+    BE.UI:ApplyCardBackdrop(card)
+    card.beBorder = { GOLD[1], GOLD[2], GOLD[3], 1 }
+    BE.UI:CreateAccentStripe(card, accent, 5)
+    card.beWarm = card:CreateTexture(nil, "BACKGROUND")
+    card.beWarm:SetColorTexture(1, 0.85, 0.4, 0)
+    card.beWarm:SetAllPoints()
+
+    local iconHolder = select(1, BE.UI:CreateFramedIcon(card, icon, 64))
+    iconHolder:SetPoint("TOP", 0, -28)
+
+    local t = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    t:SetPoint("TOP", iconHolder, "BOTTOM", 0, -14)
+    t:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+    t:SetText(titleText)
+
+    local s = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    s:SetPoint("TOP", t, "BOTTOM", 0, -8)
+    s:SetWidth(cardW - 36)
+    s:SetJustifyH("CENTER")
+    s:SetTextColor(INK[1], INK[2], INK[3])
+    s:SetText(subtitle)
+
+    local hint = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    hint:SetPoint("BOTTOM", 0, 16)
+    hint:SetTextColor(accent[1], accent[2], accent[3])
+    hint:SetText("Click to open →")
+
+    BE.UI:WireCardHover(card, BRIGHT)
+    card:SetScript("OnClick", onClick)
+    return card
   end
-  cursorY = cursorY - 36
 
-  if questState.zone == "" then questState.zone = currentZone() end
-  cursorY = addSectionTitle(content, ("Zone (you are lvl %d)"):format(playerLevel()), cursorY)
-  local zoneBox = CreateFrame("EditBox", nil, content, "InputBoxTemplate")
-  configureEditBox(zoneBox)
-  zoneBox:SetSize(INNER_W - 16, 24)
-  zoneBox:SetPoint("TOPLEFT", 0, cursorY)
-  zoneBox:SetText(questState.zone)
-  zoneBox:SetScript("OnTextChanged", function(self) questState.zone = self:GetText() or "" end)
-  cursorY = cursorY - 32
+  makeModeCard(
+    0,
+    { 0.25, 0.78, 0.92 },
+    "Interface\\Icons\\INV_Misc_Key_14",
+    "Dungeons",
+    "Find guildies for WoW Forever Alliance instances.",
+    function() M:OpenBoard("dungeon") end
+  )
+  makeModeCard(
+    cardW + gap,
+    { 1, 0.49, 0.04 },
+    "Interface\\Icons\\INV_Misc_Map_01",
+    "Quests",
+    "Group up for zone quests, elites, and world goals.",
+    function() M:OpenBoard("quest") end
+  )
 
-  cursorY = addSectionTitle(content, "Quest name or note (optional)", cursorY)
-  local questBox = CreateFrame("EditBox", nil, content, "InputBoxTemplate")
-  configureEditBox(questBox)
-  questBox:SetSize(INNER_W - 16, 24)
-  questBox:SetPoint("TOPLEFT", 0, cursorY)
-  questBox:SetText(questState.questName or "")
-  questBox:SetScript("OnTextChanged", function(self) questState.questName = self:GetText() or "" end)
-  cursorY = cursorY - 32
-
-  cursorY = addSectionTitle(content, "Timing", cursorY)
-  local timeRow = CreateFrame("Frame", nil, content)
-  timeRow:SetSize(INNER_W, 30)
-  timeRow:SetPoint("TOPLEFT", 0, cursorY)
-  accentButton(timeRow, "Ready Now", (INNER_W - PAD) / 2, BE_COLOR_READY, function()
-    questState.timing = BE_TIMING_NOW
-  end):SetPoint("TOPLEFT", 0, 0)
-  accentButton(timeRow, "Looking Soon", (INNER_W - PAD) / 2, BE_COLOR_SOON, function()
-    questState.timing = BE_TIMING_SOON
-  end):SetPoint("TOPRIGHT", 0, 0)
-  cursorY = cursorY - 40
-
-  local noteBox = CreateFrame("EditBox", nil, content, "InputBoxTemplate")
-  configureEditBox(noteBox)
-  noteBox:SetSize(INNER_W - 16, 24)
-  noteBox:SetPoint("TOPLEFT", 0, cursorY)
-  noteBox:SetMaxLetters(80)
-  noteBox:SetText(questState.note or "")
-  noteBox:SetScript("OnTextChanged", function(self) questState.note = self:GetText() or "" end)
-  cursorY = cursorY - 40
-
-  local post = BE.UI:CreateGoldButton(content, "Post to Guild", 160)
-  post:SetPoint("TOPLEFT", 0, cursorY)
-  post:SetScript("OnClick", function()
-    BE.LFG:PostQuest(questState.mode, questState.zone, questState.questName, questState.timing, questState.note)
-    setView("home")
-  end)
-  cursorY = cursorY - 40
-  return cursorY
-end
-
-function M:Rebuild()
-  if not content then return end
-  if content.body then
-    content.body:Hide()
-    content.body = nil
-  end
-  local body = CreateFrame("Frame", nil, content)
-  body:SetWidth(INNER_W)
-  body:SetPoint("TOPLEFT", 0, 0)
-  content.body = body
-
-  local oldContent = content
-  content = body
-  local cursorY = 0
-  if view == "dungeon_pick" then
-    cursorY = M:BuildDungeonPicker(0)
-  elseif view == "dungeon_post" then
-    cursorY = M:BuildDungeonPost(0)
-  elseif view == "quest" then
-    cursorY = M:BuildQuestFlow(0)
-  else
-    cursorY = M:BuildHome(0)
-  end
-  content = oldContent
-
-  body:SetHeight(math.max(400, -cursorY + 24))
-  content:SetHeight(body:GetHeight())
-end
-
-function M:Refresh()
-  if frame and frame:IsShown() then
-    self:Rebuild()
-    self:RefreshBottomBar()
-  end
-end
-
-function M:RefreshBottomBar()
-  if not bottomBar then return end
-  if bottomBar.officerBtn then
-    bottomBar.officerBtn:SetShown(BE:IsOfficer())
-  end
-end
-
-function M:EnsureFrame()
-  if frame then return end
-  frame = BE.UI:CreateGuildFrame("BEHub", FRAME_W, FRAME_H, { draggable = true })
-
-  mainScroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-  mainScroll:SetPoint("TOPLEFT", 16, frame.beContentTop - 6)
-  mainScroll:SetPoint("BOTTOMRIGHT", -34, 48)
-
-  content = CreateFrame("Frame", nil, mainScroll)
-  content:SetWidth(INNER_W)
-  content:SetHeight(520)
-  mainScroll:SetScrollChild(content)
-
-  bottomBar = CreateFrame("Frame", nil, frame)
-  bottomBar:SetPoint("BOTTOMLEFT", 12, 10)
-  bottomBar:SetPoint("BOTTOMRIGHT", -12, 10)
-  bottomBar:SetHeight(32)
-
-  local opts = BE.UI:CreateGoldButton(bottomBar, "Options", 100)
-  opts:SetPoint("BOTTOMLEFT", 4, 0)
+  -- Footer
+  local opts = BE.UI:CreateGoldButton(homeFrame, "Options", 110)
+  opts:SetPoint("BOTTOMLEFT", PAD + 4, 14)
   opts:SetScript("OnClick", function() BE.Options:Open() end)
 
-  local off = BE.UI:CreateGoldButton(bottomBar, "Officer", 80)
-  off:SetPoint("LEFT", opts, "RIGHT", 8, 0)
-  off:SetScript("OnClick", function() BE.Officer:TogglePanel() end)
-  bottomBar.officerBtn = off
-  off:SetShown(BE:IsOfficer())
-
-  frame:HookScript("OnHide", function()
-    clearEditFocusWithin(frame)
-  end)
-
-  view = "home"
+  local officer = BE.UI:CreateGoldButton(homeFrame, "Officer", 110)
+  officer:SetPoint("BOTTOMRIGHT", -(PAD + 4), 14)
+  officer:SetScript("OnClick", function() BE.Officer:TogglePanel() end)
+  homeFrame.officerBtn = officer
 end
 
-function M:Open(startView)
+function M:RefreshHomeFooter()
+  if homeFrame and homeFrame.officerBtn then
+    homeFrame.officerBtn:SetShown(BE:IsOfficer())
+  end
+end
+
+function M:RefreshHomePosts()
+  if not homePostsChild then return end
+  if homePostsChild.body then homePostsChild.body:Hide() end
+  local body = CreateFrame("Frame", nil, homePostsChild)
+  body:SetWidth(290)
+  body:SetPoint("TOPLEFT", 0, 0)
+  homePostsChild.body = body
+
+  local posts = BE.LFG:ListActivePosts()
+  local y = 0
+  if #posts == 0 then
+    local empty = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    empty:SetPoint("TOPLEFT", 4, 0)
+    empty:SetWidth(270)
+    empty:SetJustifyH("LEFT")
+    empty:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+    empty:SetText("No active posts yet — be the first to find a group.")
+    y = -40
+  else
+    for _, post in ipairs(posts) do
+      local row = CreateFrame("Button", nil, body, "BackdropTemplate")
+      row:SetSize(280, 36)
+      row:SetPoint("TOPLEFT", 0, y)
+      BE.UI:ApplyCardBackdrop(row)
+      local badge, summary = BE.LFG:FormatPostSummary(post)
+      local line = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      line:SetPoint("LEFT", 8, 0)
+      line:SetWidth(260)
+      line:SetJustifyH("LEFT")
+      line:SetTextColor(INK[1], INK[2], INK[3])
+      line:SetText(("%s %s"):format(badge, summary))
+      row:SetScript("OnClick", function()
+        M:OpenBoard(post.kind == "quest" and "quest" or "dungeon")
+      end)
+      y = y - 40
+    end
+  end
+  body:SetHeight(math.max(40, -y + 4))
+  homePostsChild:SetHeight(body:GetHeight())
+end
+
+---------------------------------------------------------------------------
+-- Screen #2 — Request board (dungeons / quests)
+---------------------------------------------------------------------------
+
+local boardLeftScroll
+local boardLeftChild
+local boardRight
+local boardBannerTitle
+local boardBannerSub
+local boardStatusLine
+local dungeonWidgets = {}
+local questWidgets = {}
+
+function M:EnsureBoard()
+  if boardFrame then return end
+  boardFrame = BE.UI:CreateGuildFrame("BEHubBoard", FRAME_W, FRAME_H, {
+    draggable = true,
+    noLogoHeader = true,
+    titleBarHeight = 34,
+  })
+  boardFrame.titleBar = BE.UI:CreateTitleBar(boardFrame, "Guildie Dungeon Group Finder")
+
+  local back = BE.UI:CreateGoldButton(boardFrame, "← Back", 90)
+  back:SetPoint("TOPLEFT", 42, -8)
+  back:SetScript("OnClick", function() M:OpenHome() end)
+
+  boardFrame:HookScript("OnHide", function()
+    BE.UI:ClearEditFocusWithin(boardFrame)
+  end)
+  boardFrame:HookScript("OnShow", function()
+    M:RefreshBoard()
+  end)
+
+  -- Banner
+  local banner = CreateFrame("Frame", nil, boardFrame, "BackdropTemplate")
+  banner:SetPoint("TOPLEFT", PAD, boardFrame.beContentTop - 2)
+  banner:SetPoint("TOPRIGHT", -PAD, boardFrame.beContentTop - 2)
+  banner:SetHeight(72)
+  BE.UI:ApplyCardBackdrop(banner)
+  local scene = banner:CreateTexture(nil, "BACKGROUND")
+  scene:SetTexture("Interface\\AddOns\\BladesEdge\\Textures\\header_scene_512x128.tga")
+  scene:SetAllPoints()
+  scene:SetVertexColor(0.55, 0.55, 0.55, 0.85)
+  local shade = banner:CreateTexture(nil, "ARTWORK")
+  shade:SetColorTexture(0.08, 0.05, 0.02, 0.55)
+  shade:SetAllPoints()
+
+  boardBannerTitle = banner:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  boardBannerTitle:SetPoint("TOPLEFT", 14, -10)
+  boardBannerTitle:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+  boardBannerTitle:SetText("DUNGEON FINDER")
+
+  boardBannerSub = banner:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  boardBannerSub:SetPoint("TOPLEFT", boardBannerTitle, "BOTTOMLEFT", 0, -4)
+  boardBannerSub:SetWidth(FRAME_W - 60)
+  boardBannerSub:SetJustifyH("LEFT")
+  boardBannerSub:SetTextColor(INK[1], INK[2], INK[3])
+  boardBannerSub:SetText("WoW: Forever instances for Alliance, with level ranges from the Group Finder.")
+
+  boardStatusLine = banner:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  boardStatusLine:SetPoint("BOTTOMLEFT", 14, 8)
+  boardStatusLine:SetTextColor(0.75, 0.68, 0.5)
+  boardStatusLine:SetText("")
+
+  -- Left column: active posts
+  local left = BE.UI:CreateInsetPanel(boardFrame)
+  left:SetPoint("TOPLEFT", PAD, boardFrame.beContentTop - 82)
+  left:SetPoint("BOTTOMLEFT", PAD, PAD)
+  left:SetWidth(250)
+
+  local leftHead = left:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  leftHead:SetPoint("TOPLEFT", 10, -8)
+  leftHead:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+  leftHead:SetText("Active Guild Posts")
+  boardFrame.leftHead = leftHead
+
+  boardLeftScroll = CreateFrame("ScrollFrame", nil, left, "UIPanelScrollFrameTemplate")
+  boardLeftScroll:SetPoint("TOPLEFT", 6, -28)
+  boardLeftScroll:SetPoint("BOTTOMRIGHT", -26, 8)
+  boardLeftChild = CreateFrame("Frame", nil, boardLeftScroll)
+  boardLeftChild:SetWidth(210)
+  boardLeftChild:SetHeight(200)
+  boardLeftScroll:SetScrollChild(boardLeftChild)
+
+  -- Right panel: request form
+  boardRight = BE.UI:CreateInsetPanel(boardFrame)
+  boardRight:SetPoint("TOPLEFT", left, "TOPRIGHT", 10, 0)
+  boardRight:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+
+  M:BuildDungeonForm(boardRight)
+  M:BuildQuestForm(boardRight)
+end
+
+function M:BuildDungeonForm(parent)
+  local wrap = CreateFrame("Frame", nil, parent)
+  wrap:SetAllPoints()
+  dungeonWidgets.wrap = wrap
+
+  local headIcon = wrap:CreateTexture(nil, "ARTWORK")
+  headIcon:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-ROLES")
+  headIcon:SetSize(22, 22)
+  headIcon:SetPoint("TOPLEFT", 12, -10)
+  if headIcon.SetTexCoord then
+    -- eye-ish crop fallback: use a known icon if LFG atlas missing
+  end
+  headIcon:SetTexture("Interface\\Icons\\Spell_Holy_Silence")
+
+  local head = wrap:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  head:SetPoint("LEFT", headIcon, "RIGHT", 6, 0)
+  head:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+  head:SetText("Looking For Group")
+
+  -- Roles
+  local roleRow = CreateFrame("Frame", nil, wrap)
+  roleRow:SetPoint("TOPLEFT", 12, -40)
+  roleRow:SetSize(380, 56)
+  dungeonWidgets.roleButtons = {}
+  for i, r in ipairs(ROLE_DEFS) do
+    local btn = CreateFrame("Button", nil, roleRow, "BackdropTemplate")
+    btn:SetSize(84, 52)
+    btn:SetPoint("TOPLEFT", (i - 1) * 90, 0)
+    BE.UI:ApplyCardBackdrop(btn)
+    local tex = btn:CreateTexture(nil, "ARTWORK")
+    tex:SetTexture(r.icon)
+    tex:SetSize(24, 24)
+    tex:SetPoint("TOP", 0, -4)
+    local lab = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    lab:SetPoint("BOTTOM", 0, 6)
+    lab:SetText(r.label)
+    lab:SetTextColor(INK[1], INK[2], INK[3])
+    btn.beKey = r.key
+    btn:SetScript("OnClick", function()
+      dungeonForm.roles[r.key] = not dungeonForm.roles[r.key]
+      ensureDefaultRoles()
+      M:RefreshRoleButtons()
+    end)
+    dungeonWidgets.roleButtons[r.key] = btn
+  end
+
+  local showAll = CreateFrame("CheckButton", nil, wrap, "UICheckButtonTemplate")
+  showAll:SetPoint("TOPLEFT", 8, -100)
+  showAll:SetChecked(dungeonForm.showAll)
+  showAll:SetScript("OnClick", function(self)
+    dungeonForm.showAll = self:GetChecked() and true or false
+    M:RefreshDungeonChecklist()
+  end)
+  local showLab = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  showLab:SetPoint("LEFT", showAll, "RIGHT", 2, 0)
+  showLab:SetTextColor(INK[1], INK[2], INK[3])
+  showLab:SetText("Show All Level Ranges")
+  dungeonWidgets.showAll = showAll
+
+  local listFrame = BE.UI:CreateInsetPanel(wrap)
+  listFrame:SetPoint("TOPLEFT", 10, -132)
+  listFrame:SetPoint("TOPRIGHT", -10, -132)
+  listFrame:SetHeight(180)
+  local listScroll = CreateFrame("ScrollFrame", nil, listFrame, "UIPanelScrollFrameTemplate")
+  listScroll:SetPoint("TOPLEFT", 4, -4)
+  listScroll:SetPoint("BOTTOMRIGHT", -24, 4)
+  local listChild = CreateFrame("Frame", nil, listScroll)
+  listChild:SetWidth(340)
+  listChild:SetHeight(160)
+  listScroll:SetScrollChild(listChild)
+  dungeonWidgets.listChild = listChild
+
+  -- Experience
+  local expLab = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  expLab:SetPoint("TOPLEFT", 14, -322)
+  expLab:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+  expLab:SetText("Experience / vibe (optional)")
+
+  local expBtn = BE.UI:CreateGoldButton(wrap, EXPERIENCE_OPTIONS[1], 280)
+  expBtn:SetPoint("TOPLEFT", 12, -340)
+  expBtn:SetScript("OnClick", function()
+    dungeonForm.experience = dungeonForm.experience % #EXPERIENCE_OPTIONS + 1
+    expBtn:SetText(EXPERIENCE_OPTIONS[dungeonForm.experience])
+  end)
+  dungeonWidgets.expBtn = expBtn
+
+  local noteLab = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  noteLab:SetPoint("TOPLEFT", 14, -374)
+  noteLab:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+  noteLab:SetText("Notes (optional)")
+
+  local noteBox = CreateFrame("EditBox", nil, wrap, "InputBoxTemplate")
+  BE.UI:ConfigureEditBox(noteBox)
+  noteBox:SetSize(360, 22)
+  noteBox:SetPoint("TOPLEFT", 16, -392)
+  noteBox:SetMaxLetters(100)
+  noteBox:SetText(dungeonForm.note or "")
+  noteBox:SetScript("OnTextChanged", function(self)
+    dungeonForm.note = self:GetText() or ""
+  end)
+  dungeonWidgets.noteBox = noteBox
+
+  local request = BE.UI:CreateGoldButton(wrap, "Request", 120)
+  request:SetPoint("BOTTOMRIGHT", -14, 14)
+  request:SetScript("OnClick", function()
+    M:SubmitDungeonRequest()
+  end)
+end
+
+function M:BuildQuestForm(parent)
+  local wrap = CreateFrame("Frame", nil, parent)
+  wrap:SetAllPoints()
+  wrap:Hide()
+  questWidgets.wrap = wrap
+
+  local head = wrap:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  head:SetPoint("TOPLEFT", 14, -12)
+  head:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+  head:SetText("Looking For Quest Group")
+
+  local zoneLab = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  zoneLab:SetPoint("TOPLEFT", 14, -44)
+  zoneLab:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+  zoneLab:SetText("Zone")
+
+  local zoneBtn = BE.UI:CreateGoldButton(wrap, "Zone", 300)
+  zoneBtn:SetPoint("TOPLEFT", 12, -62)
+  zoneBtn:SetScript("OnClick", function()
+    questForm.zoneIndex = questForm.zoneIndex % #BE_QUEST_ZONES + 1
+    local z = BE_QUEST_ZONES[questForm.zoneIndex]
+    zoneBtn:SetText(("%s (%d–%d)"):format(z.name, z.minLevel, z.maxLevel))
+    questForm.minLevel = z.minLevel
+    questForm.maxLevel = z.maxLevel
+    if questWidgets.minBox then questWidgets.minBox:SetText(tostring(questForm.minLevel)) end
+    if questWidgets.maxBox then questWidgets.maxBox:SetText(tostring(questForm.maxLevel)) end
+  end)
+  questWidgets.zoneBtn = zoneBtn
+
+  local prevZone = BE.UI:CreateGoldButton(wrap, "<", 28)
+  prevZone:SetPoint("LEFT", zoneBtn, "RIGHT", 6, 0)
+  prevZone:SetScript("OnClick", function()
+    questForm.zoneIndex = questForm.zoneIndex - 1
+    if questForm.zoneIndex < 1 then questForm.zoneIndex = #BE_QUEST_ZONES end
+    local z = BE_QUEST_ZONES[questForm.zoneIndex]
+    zoneBtn:SetText(("%s (%d–%d)"):format(z.name, z.minLevel, z.maxLevel))
+    questForm.minLevel = z.minLevel
+    questForm.maxLevel = z.maxLevel
+    if questWidgets.minBox then questWidgets.minBox:SetText(tostring(questForm.minLevel)) end
+    if questWidgets.maxBox then questWidgets.maxBox:SetText(tostring(questForm.maxLevel)) end
+  end)
+
+  local lvlLab = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  lvlLab:SetPoint("TOPLEFT", 14, -100)
+  lvlLab:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+  lvlLab:SetText("Level range")
+
+  local minBox = CreateFrame("EditBox", nil, wrap, "InputBoxTemplate")
+  BE.UI:ConfigureEditBox(minBox)
+  minBox:SetSize(50, 22)
+  minBox:SetPoint("TOPLEFT", 16, -118)
+  minBox:SetNumeric(true)
+  minBox:SetMaxLetters(2)
+  minBox:SetScript("OnTextChanged", function(self)
+    questForm.minLevel = tonumber(self:GetText()) or questForm.minLevel
+  end)
+  questWidgets.minBox = minBox
+
+  local dash = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  dash:SetPoint("LEFT", minBox, "RIGHT", 6, 0)
+  dash:SetText("–")
+
+  local maxBox = CreateFrame("EditBox", nil, wrap, "InputBoxTemplate")
+  BE.UI:ConfigureEditBox(maxBox)
+  maxBox:SetSize(50, 22)
+  maxBox:SetPoint("LEFT", dash, "RIGHT", 6, 0)
+  maxBox:SetNumeric(true)
+  maxBox:SetMaxLetters(2)
+  maxBox:SetScript("OnTextChanged", function(self)
+    questForm.maxLevel = tonumber(self:GetText()) or questForm.maxLevel
+  end)
+  questWidgets.maxBox = maxBox
+
+  local goalLab = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  goalLab:SetPoint("TOPLEFT", 14, -156)
+  goalLab:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+  goalLab:SetText("Quest / goal")
+
+  local goalBox = CreateFrame("EditBox", nil, wrap, "InputBoxTemplate")
+  BE.UI:ConfigureEditBox(goalBox)
+  goalBox:SetSize(360, 22)
+  goalBox:SetPoint("TOPLEFT", 16, -174)
+  goalBox:SetMaxLetters(120)
+  goalBox:SetScript("OnTextChanged", function(self)
+    questForm.goal = self:GetText() or ""
+  end)
+  questWidgets.goalBox = goalBox
+
+  local noteLab = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  noteLab:SetPoint("TOPLEFT", 14, -214)
+  noteLab:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+  noteLab:SetText("More details (optional)")
+
+  local noteBox = CreateFrame("EditBox", nil, wrap, "InputBoxTemplate")
+  BE.UI:ConfigureEditBox(noteBox)
+  noteBox:SetSize(360, 22)
+  noteBox:SetPoint("TOPLEFT", 16, -232)
+  noteBox:SetMaxLetters(100)
+  noteBox:SetScript("OnTextChanged", function(self)
+    questForm.note = self:GetText() or ""
+  end)
+  questWidgets.noteBox = noteBox
+
+  local tip = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  tip:SetPoint("TOPLEFT", 14, -270)
+  tip:SetWidth(360)
+  tip:SetJustifyH("LEFT")
+  tip:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+  tip:SetText('Example: "Kill the elites in Redridge" or "Need help with The Defias Brotherhood."')
+
+  local request = BE.UI:CreateGoldButton(wrap, "Request", 120)
+  request:SetPoint("BOTTOMRIGHT", -14, 14)
+  request:SetScript("OnClick", function()
+    M:SubmitQuestRequest()
+  end)
+end
+
+function M:RefreshRoleButtons()
+  for key, btn in pairs(dungeonWidgets.roleButtons or {}) do
+    local on = dungeonForm.roles[key]
+    if on then
+      btn:SetBackdropBorderColor(READY[1], READY[2], READY[3], 1)
+    else
+      btn:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 1)
+    end
+  end
+end
+
+function M:RefreshDungeonChecklist()
+  local child = dungeonWidgets.listChild
+  if not child then return end
+  if child.body then child.body:Hide() end
+  local body = CreateFrame("Frame", nil, child)
+  body:SetWidth(330)
+  body:SetPoint("TOPLEFT", 0, 0)
+  child.body = body
+
+  local level = playerLevel()
+  local y = 0
+  local list = {}
+  for _, d in ipairs(BE_DUNGEONS or {}) do
+    if d.availableNow then
+      local inRange = BE_LevelFit.isYourLevelDungeon(d, level)
+        or (level >= (d.recMin or 0) and level <= (d.recMax or 60) + 5)
+      if dungeonForm.showAll or inRange then
+        list[#list + 1] = d
+      end
+    end
+  end
+  table.sort(list, function(a, b) return (a.recMin or 0) < (b.recMin or 0) end)
+
+  if #list == 0 then
+    local empty = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    empty:SetPoint("TOPLEFT", 4, 0)
+    empty:SetWidth(300)
+    empty:SetJustifyH("LEFT")
+    empty:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+    empty:SetText("No dungeons in range — enable Show All Level Ranges.")
+    y = -24
+  end
+
+  for _, d in ipairs(list) do
+    local row = CreateFrame("Frame", nil, body)
+    row:SetSize(320, 22)
+    row:SetPoint("TOPLEFT", 0, y)
+    local cb = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
+    cb:SetPoint("LEFT", 0, 0)
+    cb:SetChecked(dungeonForm.selected[d.id] == true)
+    cb:SetScript("OnClick", function(self)
+      dungeonForm.selected[d.id] = self:GetChecked() and true or false
+    end)
+    local name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    name:SetPoint("LEFT", cb, "RIGHT", 2, 0)
+    name:SetWidth(200)
+    name:SetJustifyH("LEFT")
+    name:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+    name:SetText(d.name)
+    local rng = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    rng:SetPoint("RIGHT", -4, 0)
+    rng:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+    rng:SetText(("(%d–%d)"):format(d.recMin or 0, d.recMax or 0))
+    y = y - 24
+  end
+
+  body:SetHeight(math.max(40, -y + 4))
+  child:SetHeight(body:GetHeight())
+end
+
+function M:RefreshBoardPosts()
+  if not boardLeftChild then return end
+  if boardLeftChild.body then boardLeftChild.body:Hide() end
+  local body = CreateFrame("Frame", nil, boardLeftChild)
+  body:SetWidth(200)
+  body:SetPoint("TOPLEFT", 0, 0)
+  boardLeftChild.body = body
+
+  local posts = BE.LFG:ListActivePosts(boardMode)
+  local y = 0
+  if #posts == 0 then
+    local empty = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    empty:SetPoint("TOPLEFT", 4, -4)
+    empty:SetWidth(190)
+    empty:SetJustifyH("LEFT")
+    empty:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+    empty:SetText("No active posts yet — be the first to find a group.")
+    y = -48
+  else
+    for _, post in ipairs(posts) do
+      local card = CreateFrame("Frame", nil, body, "BackdropTemplate")
+      card:SetWidth(196)
+      card:SetPoint("TOPLEFT", 0, y)
+      BE.UI:ApplyCardBackdrop(card)
+
+      local badge, summary = BE.LFG:FormatPostSummary(post)
+      local title = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      title:SetPoint("TOPLEFT", 6, -6)
+      title:SetWidth(184)
+      title:SetJustifyH("LEFT")
+      title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+      title:SetText(("%s  %s"):format(post.poster or "?", ageText(post.postedAt)))
+
+      local detail = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      detail:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
+      detail:SetWidth(184)
+      detail:SetJustifyH("LEFT")
+      detail:SetTextColor(INK[1], INK[2], INK[3])
+      local lines = summary
+      if post.roles and #post.roles > 0 then
+        lines = lines .. "\nRoles: " .. table.concat(post.roles, ", ")
+      elseif post.role then
+        lines = lines .. "\nRole: " .. tostring(post.role):upper()
+      end
+      if post.experience and post.experience ~= "" and post.experience ~= EXPERIENCE_OPTIONS[1] then
+        lines = lines .. "\n" .. post.experience
+      end
+      if post.note and post.note ~= "" then
+        lines = lines .. "\n" .. post.note
+      end
+      detail:SetText(lines)
+
+      local btn
+      if post.isMine then
+        btn = BE.UI:CreateGoldButton(card, "Cancel Post", 100)
+        btn:SetScript("OnClick", function()
+          BE.LFG:CancelMine(post.id)
+          M:Refresh()
+        end)
+      else
+        btn = BE.UI:CreateGoldButton(card, "Join / Whisper", 110)
+        btn:SetScript("OnClick", function()
+          local name = playerName()
+          BE.LFG:SendInterest(post.id, name, post.poster, post)
+        end)
+      end
+      btn:SetPoint("BOTTOMLEFT", 6, 6)
+
+      local h = math.max(78, 28 + detail:GetStringHeight() + 28)
+      card:SetHeight(h)
+      y = y - h - 8
+    end
+  end
+  body:SetHeight(math.max(60, -y + 4))
+  boardLeftChild:SetHeight(body:GetHeight())
+end
+
+function M:RefreshBoard()
+  if not boardFrame then return end
+  local isDungeon = boardMode == "dungeon"
+  if boardFrame.titleBar and boardFrame.titleBar.title then
+    boardFrame.titleBar.title:SetText(
+      isDungeon and "Guildie Dungeon Group Finder" or "Guildie Quest Group Finder"
+    )
+  end
+  if boardBannerTitle then
+    boardBannerTitle:SetText(isDungeon and "DUNGEON FINDER" or "QUEST GROUP FINDER")
+  end
+  if boardBannerSub then
+    if isDungeon then
+      boardBannerSub:SetText("WoW: Forever instances for Alliance, with level ranges from the Group Finder.")
+    else
+      boardBannerSub:SetText("Pick a zone and goal — guildies in range (or higher) get an alert.")
+    end
+  end
+  if boardStatusLine then
+    boardStatusLine:SetText(
+      ("SHOWING FOR  %s  (LEVEL %d)"):format(playerName():upper(), playerLevel())
+    )
+  end
+  if boardFrame.leftHead then
+    boardFrame.leftHead:SetText(isDungeon and "Active Guild Posts" or "Active Quest Posts")
+  end
+
+  if dungeonWidgets.wrap then dungeonWidgets.wrap:SetShown(isDungeon) end
+  if questWidgets.wrap then questWidgets.wrap:SetShown(not isDungeon) end
+
+  if isDungeon then
+    M:RefreshRoleButtons()
+    M:RefreshDungeonChecklist()
+    if dungeonWidgets.expBtn then
+      dungeonWidgets.expBtn:SetText(EXPERIENCE_OPTIONS[dungeonForm.experience] or EXPERIENCE_OPTIONS[1])
+    end
+    if dungeonWidgets.noteBox then
+      dungeonWidgets.noteBox:SetText(dungeonForm.note or "")
+    end
+    if dungeonWidgets.showAll then
+      dungeonWidgets.showAll:SetChecked(dungeonForm.showAll)
+    end
+  else
+    initQuestZoneDefaults()
+    local z = BE_QUEST_ZONES[questForm.zoneIndex]
+    if questWidgets.zoneBtn and z then
+      questWidgets.zoneBtn:SetText(("%s (%d–%d)"):format(z.name, z.minLevel, z.maxLevel))
+    end
+    if questWidgets.minBox then questWidgets.minBox:SetText(tostring(questForm.minLevel)) end
+    if questWidgets.maxBox then questWidgets.maxBox:SetText(tostring(questForm.maxLevel)) end
+    if questWidgets.goalBox then questWidgets.goalBox:SetText(questForm.goal or "") end
+    if questWidgets.noteBox then questWidgets.noteBox:SetText(questForm.note or "") end
+  end
+
+  M:RefreshBoardPosts()
+end
+
+function M:SubmitDungeonRequest()
+  ensureDefaultRoles()
+  local dungeons = selectedDungeonList()
+  if #dungeons == 0 then
+    BE:Print("Select at least one dungeon.")
+    return
+  end
+  local roles = rolesList()
+  local experience = EXPERIENCE_OPTIONS[dungeonForm.experience] or EXPERIENCE_OPTIONS[1]
+  BE.LFG:PostDungeonRequest({
+    dungeons = dungeons,
+    roles = roles,
+    experience = experience,
+    note = dungeonForm.note or "",
+  })
+  dungeonForm.selected = {}
+  dungeonForm.note = ""
+  M:Refresh()
+end
+
+function M:SubmitQuestRequest()
+  initQuestZoneDefaults()
+  local z = BE_QUEST_ZONES[questForm.zoneIndex]
+  if not z then
+    BE:Print("Pick a zone for your quest group.")
+    return
+  end
+  local goal = (questForm.goal or ""):gsub("^%s+", ""):gsub("%s+$", "")
+  if goal == "" then
+    BE:Print("Add a short quest / goal description.")
+    return
+  end
+  local minL = math.max(1, math.min(60, tonumber(questForm.minLevel) or z.minLevel))
+  local maxL = math.max(minL, math.min(60, tonumber(questForm.maxLevel) or z.maxLevel))
+  BE.LFG:PostQuestRequest({
+    zone = z.name,
+    minLevel = minL,
+    maxLevel = maxL,
+    goal = goal,
+    note = questForm.note or "",
+  })
+  questForm.goal = ""
+  questForm.note = ""
+  M:Refresh()
+end
+
+---------------------------------------------------------------------------
+-- Public API
+---------------------------------------------------------------------------
+
+function M:OpenHome()
   if not BE:IsActive() then
     BE:Print("The Blades Edge Hub is for guild members only.")
     return
   end
-  self:EnsureFrame()
-  if startView == "lfg" or startView == "dungeon" then
-    view = "dungeon_pick"
-  elseif startView == "dungeon_post" then
-    view = "dungeon_post"
-  elseif startView == "quest" then
-    view = "quest"
-  else
-    view = startView or "home"
+  self:EnsureHome()
+  if boardFrame then boardFrame:Hide() end
+  self:RefreshHomePosts()
+  self:RefreshHomeFooter()
+  homeFrame:Show()
+end
+
+function M:OpenBoard(mode)
+  if not BE:IsActive() then
+    BE:Print("The Blades Edge Hub is for guild members only.")
+    return
   end
-  self:RefreshBottomBar()
-  self:Rebuild()
-  frame:Show()
+  boardMode = (mode == "quest") and "quest" or "dungeon"
+  self:EnsureBoard()
+  if homeFrame then homeFrame:Hide() end
+  self:RefreshBoard()
+  boardFrame:Show()
+end
+
+function M:Open(startView)
+  if startView == "lfg" or startView == "dungeon" or startView == "dungeon_pick" or startView == "dungeon_post" then
+    self:OpenBoard("dungeon")
+  elseif startView == "quest" then
+    self:OpenBoard("quest")
+  else
+    self:OpenHome()
+  end
 end
 
 function M:Toggle()
-  if frame and frame:IsShown() then
-    frame:Hide()
+  if (homeFrame and homeFrame:IsShown()) or (boardFrame and boardFrame:IsShown()) then
+    if homeFrame then homeFrame:Hide() end
+    if boardFrame then boardFrame:Hide() end
   else
-    self:Open("home")
+    self:OpenHome()
+  end
+end
+
+function M:Refresh()
+  if homeFrame and homeFrame:IsShown() then
+    self:RefreshHomePosts()
+    self:RefreshHomeFooter()
+  end
+  if boardFrame and boardFrame:IsShown() then
+    self:RefreshBoard()
   end
 end
