@@ -75,10 +75,11 @@ end
 
 function M:PrintHelp()
   BE:Print("Commands:")
-  BE:Print("  /be — Blades Edge Hub (group finder & posts)")
+  BE:Print("  /be — Blades Edge Guildie Group Finder (hub)")
   BE:Print("  /be options — Options → AddOns → Blades Edge")
   BE:Print("  /be help — command list")
-  BE:Print("  /be lfg — dungeon group finder in the Hub")
+  BE:Print("  /be lfg — Guildie Dungeon Group Finder")
+  BE:Print("  /be quest — Guildie Quest Group Finder")
   BE:Print("  /be chars — list your tracked characters")
   BE:Print("  /be prof — print professions on this character")
   if BE:IsOfficer() then
@@ -88,6 +89,7 @@ function M:PrintHelp()
 end
 
 SLASH_BLADESEDGE1 = "/be"
+SLASH_BLADESEDGE2 = "/bladesedge"
 SlashCmdList["BLADESEDGE"] = function(msg)
   msg = (msg or ""):gsub("^%s+", ""):gsub("%s+$", ""):lower()
   if msg == "" or msg == "hub" then
@@ -100,8 +102,10 @@ SlashCmdList["BLADESEDGE"] = function(msg)
     BE.Officer:TogglePanel()
   elseif msg == "mail" or msg == "mailer" then
     BE.Mailer:Toggle()
-  elseif msg == "lfg" then
+  elseif msg == "lfg" or msg == "dungeon" or msg == "dungeons" then
     BE.Hub:Open("dungeon")
+  elseif msg == "quest" or msg == "quests" then
+    BE.Hub:Open("quest")
   elseif msg == "prof" or msg == "profs" or msg == "professions" then
     BE.Professions:PrintForPlayer()
   elseif msg == "chars" then
