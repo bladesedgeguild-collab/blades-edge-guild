@@ -68,7 +68,7 @@ local function ensureMinimapButton()
   end)
   btn:SetScript("OnClick", function(_, button)
     if not BE:IsActive() then
-      BE:Print("Blades Edge Guildie Group Finder is for guild members only.")
+      BE:Print("Blades Edge LFG Tool is for guild members only.")
       return
     end
     if button == "RightButton" and IsShiftKeyDown() and BE:IsOfficer() then
@@ -81,7 +81,7 @@ local function ensureMinimapButton()
   end)
   btn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:SetText("Blades Edge Guildie Group Finder", 1, 0.82, 0)
+    GameTooltip:SetText("Blades Edge LFG Tool", 1, 0.82, 0)
     GameTooltip:AddLine("Left-click: open hub", 0.9, 0.85, 0.7, true)
     GameTooltip:AddLine("Right-click: options", 0.9, 0.85, 0.7, true)
     if BE:IsOfficer() then
@@ -127,6 +127,10 @@ end)
 
 BE.On("GUILD_ROSTER_UPDATE", function()
   BE.Guild:RefreshRoster()
+  -- Re-evaluate Officer button visibility when ranks refresh.
+  if BE.Hub and BE.Hub.RefreshHomeFooter then
+    BE.Hub:RefreshHomeFooter()
+  end
 end)
 
 BE.On("PLAYER_LEVEL_UP", function()
