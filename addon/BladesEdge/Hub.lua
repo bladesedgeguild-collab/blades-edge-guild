@@ -191,6 +191,15 @@ function M:EnsureHome()
   right:SetPoint("BOTTOMRIGHT", top, "BOTTOMRIGHT", -4, 20)
   f.postsPanel = right
 
+  -- Hammered-steel crest watermark inside Active Guild Requests (above backdrop fill).
+  -- ARTWORK -2 is within Classic/Forever legal range [-8, 7]; sits behind heading/posts.
+  local postsMark = right:CreateTexture(nil, "ARTWORK", nil, -2)
+  postsMark:SetTexture("Interface\\AddOns\\BladesEdge\\Textures\\shield_bg.tga")
+  postsMark:SetSize(168, 168)
+  postsMark:SetPoint("CENTER", right, "CENTER", 8, -6)
+  postsMark:SetAlpha(0.18)
+  f.postsShieldMark = postsMark
+
   local postsHead = right:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   postsHead:SetPoint("TOPLEFT", 10, -8)
   postsHead:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
@@ -228,13 +237,14 @@ function M:EnsureHome()
   lower:SetPoint("BOTTOMRIGHT", -PAD, PAD)
   f.lower = lower
 
-  -- Subtle hammered-steel crest watermark (breaks up flat panel color).
-  -- Sublevel -6 is within Classic/Forever legal range [-8, 7].
-  local flourish = lower:CreateTexture(nil, "BACKGROUND", nil, -6)
+  -- Hammered-steel crest watermark on lower panel (above backdrop fill, behind cards).
+  -- ARTWORK -2 is within Classic/Forever legal range [-8, 7] — NOT BACKGROUND, which
+  -- sits under BackdropTemplate's opaque fill and only peeks past the panel edge.
+  local flourish = lower:CreateTexture(nil, "ARTWORK", nil, -2)
   flourish:SetTexture("Interface\\AddOns\\BladesEdge\\Textures\\shield_bg.tga")
-  flourish:SetSize(300, 300)
-  flourish:SetPoint("CENTER", lower, "CENTER", 0, 8)
-  flourish:SetAlpha(0.10)
+  flourish:SetSize(260, 260)
+  flourish:SetPoint("CENTER", lower, "CENTER", 0, 6)
+  flourish:SetAlpha(0.20)
   f.shieldFlourish = flourish
 
   -- Larger mode buttons, closer together, with room for compact corner buttons.
@@ -262,6 +272,14 @@ function M:EnsureHome()
     card.beWarm = card:CreateTexture(nil, "BACKGROUND")
     BE.UI:SetSolidColor(card.beWarm, 1, 0.85, 0.4, 0)
     card.beWarm:SetAllPoints()
+
+    -- Subtle Professions-style sketch watermark inside each mode card.
+    local cardMark = card:CreateTexture(nil, "ARTWORK", nil, -2)
+    cardMark:SetTexture("Interface\\AddOns\\BladesEdge\\Textures\\shield_bg.tga")
+    cardMark:SetSize(150, 150)
+    cardMark:SetPoint("CENTER", card, "CENTER", 0, -4)
+    cardMark:SetAlpha(0.18)
+    card.beShieldMark = cardMark
 
     local iconHolder = select(1, BE.UI:CreateFramedIcon(card, icon, 58))
     iconHolder:SetPoint("TOP", 0, -26)
@@ -292,14 +310,14 @@ function M:EnsureHome()
     0,
     "Interface\\Icons\\INV_Misc_Key_14",
     "DUNGEONS",
-    "Click here to find guildies for a dungeon run",
+    "Click here to find guildies for\na dungeon run",
     function() M:OpenBoard("dungeon") end
   )
   makeModeCard(
     cardW + gap,
     "Interface\\Icons\\INV_Misc_Map_01",
     "QUESTS",
-    "Click here to find guildies for zone quests and elites",
+    "Click here to find guildies for\nzone quests and elites",
     function() M:OpenBoard("quest") end
   )
 
@@ -341,7 +359,7 @@ function M:RefreshHomePosts()
     empty:SetWidth(270)
     empty:SetJustifyH("LEFT")
     empty:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
-    empty:SetText("No active requests currently.. - be the first to find a group.")
+    empty:SetText("No active requests today - be the first!")
     y = -40
   else
     for _, post in ipairs(posts) do
@@ -794,7 +812,7 @@ function M:RefreshBoardPosts()
     empty:SetWidth(190)
     empty:SetJustifyH("LEFT")
     empty:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
-    empty:SetText("No active requests currently.. - be the first to find a group.")
+    empty:SetText("No active requests today - be the first!")
     y = -48
   else
     for _, post in ipairs(posts) do
