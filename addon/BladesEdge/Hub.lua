@@ -3,9 +3,8 @@ BE.Hub = {}
 local M = BE.Hub
 
 -- Larger shared window so Screen #1 and Screen #2 stay equal when switching.
--- v0.5.6: room for dungeon cards grid + tall Request beside Notes.
-local FRAME_W = 1040
-local FRAME_H = 720
+local FRAME_W = 920
+local FRAME_H = 680
 local PAD = 14
 local GOLD = BE_COLOR_GOLD
 local INK = BE_COLOR_INK
@@ -217,7 +216,7 @@ function M:EnsureHome()
   f.top = top
 
   -- Wide enough that the hard-broken intro stays on exactly two lines under a larger logo.
-  local leftW = 400
+  local leftW = 360
   local left = CreateFrame("Frame", nil, top)
   left:SetPoint("TOPLEFT", 6, 0)
   left:SetPoint("BOTTOMLEFT", 6, 18)
@@ -225,46 +224,48 @@ function M:EnsureHome()
 
   local h = BE_HEADER_LOGO
   -- Natural aspect via HeaderLogoSize — larger, unsquished Blades Edge logo.
-  local logoW, logoH = BE.UI:HeaderLogoSize(360)
+  local logoW, logoH = BE.UI:HeaderLogoSize(336)
   local logo = left:CreateTexture(nil, "ARTWORK")
   logo:SetTexture(TEX .. h.file)
   logo:SetTexCoord(h.u0, h.u1, h.v0, h.v1)
   logo:SetSize(logoW, logoH)
-  -- Lowered ~5px so the logo sits level with / just under Active Guild Requests top border.
+  -- Nudge logo ~5px down so its top sits level with / just below Active Guild Requests border.
   logo:SetPoint("TOPLEFT", left, "TOPLEFT", 8, -5)
 
-  -- Explicit 2-line break after "to" — centered under the logo.
+  -- Explicit 2-line break after "to" - never orphan a short last line.
   local intro = left:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   intro:SetPoint("TOP", logo, "BOTTOM", 0, -14)
-  intro:SetWidth(leftW - 24)
+  intro:SetPoint("LEFT", left, "LEFT", 4, 0)
+  intro:SetPoint("RIGHT", left, "RIGHT", -4, 0)
+  intro:SetWidth(leftW - 12)
   intro:SetJustifyH("CENTER")
   intro:SetTextColor(INK[1], INK[2], INK[3])
   intro:SetText("Use this tool to find guildies of Blades Edge to\ngroup up with for a DUNGEON or a QUEST.")
 
   local right = BE.UI:CreateSoftInset(top)
-  -- Top edges level with the logo row (logo itself is nudged down 5px inside left).
+  -- Top edges level with the logo (both anchored to the same top row).
   right:SetPoint("TOPLEFT", left, "TOPRIGHT", 12, 0)
   right:SetPoint("BOTTOMRIGHT", top, "BOTTOMRIGHT", -4, 20)
   f.postsPanel = right
   BE.UI:AttachPanelTrims(right, 5)
 
-  -- Flat-tilted shield watermark (no perspective warp), leaning right (subtle).
+  -- Clean flat-tilted shield watermark (~14 deg right), no perspective warp.
   -- ARTWORK -2 is within Classic/Forever legal range [-8, 7]; sits behind heading/posts.
   local postsMark = right:CreateTexture(nil, "ARTWORK", nil, -2)
   postsMark:SetTexture(TEX .. "shield_bg_lean_right.tga")
-  postsMark:SetSize(220, 220)
+  postsMark:SetSize(188, 188)
   postsMark:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", -2, 4)
-  postsMark:SetAlpha(0.12)
+  postsMark:SetAlpha(0.11)
   f.postsShieldMark = postsMark
 
   local postsHead = right:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  postsHead:SetPoint("TOPLEFT", 16, -14)
+  postsHead:SetPoint("TOPLEFT", 14, -12)
   postsHead:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
   postsHead:SetText("Active Guild Requests")
 
   -- Named scroll frame so the scrollbar can be hidden when content fits.
   homePostsScroll = CreateFrame("ScrollFrame", "BEHubHomePostsScroll", right, "UIPanelScrollFrameTemplate")
-  homePostsScroll:SetPoint("TOPLEFT", 8, -36)
+  homePostsScroll:SetPoint("TOPLEFT", 8, -32)
   homePostsScroll:SetPoint("BOTTOMRIGHT", -12, 8)
   homePostsChild = CreateFrame("Frame", nil, homePostsScroll)
   homePostsChild:SetWidth(360)
@@ -301,14 +302,14 @@ function M:EnsureHome()
 
   -- No center shield flourish behind the mode buttons (button crests stay).
 
-  -- v0.5.6: scale mode buttons + all interior assets to fill the larger lower panel.
-  local cardW = 360
-  local cardH = 320
-  local gap = 32
+  -- Larger mode buttons, closer together, with room for compact corner buttons.
+  local cardW = 268
+  local cardH = 248
+  local gap = 24
   local cardsTotal = cardW * 2 + gap
   local lowerInnerW = FRAME_W - PAD * 2
   local cardsLeft = (lowerInnerW - cardsTotal) / 2
-  local cardsY = -22
+  local cardsY = -16
 
   -- Warm leather/bronze fill — clearly a button, not the flat panel.
   local BTN_BG = { 0.30, 0.20, 0.09, 0.98 }
@@ -327,37 +328,33 @@ function M:EnsureHome()
     BE.UI:SetSolidColor(card.beWarm, 1, 0.85, 0.4, 0)
     card.beWarm:SetAllPoints()
 
-    -- Keep the shield crest watermark inside each mode button (scaled up with the card).
+    -- Keep the shield crest watermark inside each mode button.
     local cardMark = card:CreateTexture(nil, "ARTWORK", nil, -2)
     cardMark:SetTexture(TEX .. "shield_bg.tga")
-    cardMark:SetSize(210, 210)
-    cardMark:SetPoint("CENTER", card, "CENTER", 0, -6)
+    cardMark:SetSize(160, 160)
+    cardMark:SetPoint("CENTER", card, "CENTER", 0, -4)
     cardMark:SetAlpha(0.18)
     card.beShieldMark = cardMark
 
-    local iconHolder = select(1, BE.UI:CreateFramedIcon(card, icon, 78))
-    iconHolder:SetPoint("TOP", 0, -32)
+    local iconHolder = select(1, BE.UI:CreateFramedIcon(card, icon, 62))
+    iconHolder:SetPoint("TOP", 0, -28)
 
     local t = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    t:SetPoint("TOP", iconHolder, "BOTTOM", 0, -14)
+    t:SetPoint("TOP", iconHolder, "BOTTOM", 0, -12)
     t:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
     t:SetText(titleText)
-    -- Larger ALL-CAPS labels to match the bigger cards.
+    -- 1–2 sizes larger than GameFontNormalLarge for crisp ALL-CAPS labels.
     local fontPath, fontSize, fontFlags = t:GetFont()
     if fontPath and fontSize then
-      t:SetFont(fontPath, fontSize + 5, fontFlags)
+      t:SetFont(fontPath, fontSize + 2, fontFlags)
     end
 
     local s = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    s:SetPoint("TOP", t, "BOTTOM", 0, -12)
-    s:SetWidth(cardW - 36)
+    s:SetPoint("TOP", t, "BOTTOM", 0, -10)
+    s:SetWidth(cardW - 24)
     s:SetJustifyH("CENTER")
     s:SetTextColor(INK[1], INK[2], INK[3])
     s:SetText(subtitle)
-    local sPath, sSize, sFlags = s:GetFont()
-    if sPath and sSize then
-      s:SetFont(sPath, sSize + 1, sFlags)
-    end
 
     BE.UI:WireCardHover(card, BRIGHT)
     card:SetScript("OnClick", onClick)
@@ -453,7 +450,7 @@ function M:RefreshHomePosts()
     end
   end
   homePostsScroll:ClearAllPoints()
-  homePostsScroll:SetPoint("TOPLEFT", 8, -36)
+  homePostsScroll:SetPoint("TOPLEFT", 8, -28)
   if needScroll then
     homePostsScroll:SetPoint("BOTTOMRIGHT", -28, 8)
   else
@@ -483,22 +480,21 @@ function M:EnsureBoard()
     titleBarHeight = 34,
   })
   -- Drag bar starts AFTER the Back button so it cannot steal clicks.
-  -- Medallion is ~100px; Back sits cleanly to its right.
   f.titleBar = BE.UI:CreateTitleBar(f, "Guildie Dungeon Group Finder", {
-    dragInsetLeft = 230,
+    dragInsetLeft = 178,
   })
   BE.UI:AttachPanelTrims(f, 12)
 
-  -- Larger Back, high FrameLevel, clear of 2x medallion + title-bar hit-rect.
-  local back = BE.UI:CreateGoldButton(f, "< Back", 118, 34)
-  back:SetPoint("TOPLEFT", 100, -6)
+  -- Larger Back, high FrameLevel, clear of medallion + title-bar hit-rect.
+  -- Root cause of unclickable Back: titleBar EnableMouse(true) spanned the full
+  -- top strip (TOPLEFT 14) and covered the Back hit area.
+  local back = BE.UI:CreateGoldButton(f, "< Back", 110, 32)
+  back:SetPoint("TOPLEFT", 56, -6)
   back:SetFrameLevel((f.titleBar:GetFrameLevel() or 1) + 40)
   back:EnableMouse(true)
+  -- Slightly larger label so "< Back" reads cleanly inside the 110x32 hit box.
   if back.beLabel then
-    local bPath, bSize, bFlags = back.beLabel:GetFont()
-    if bPath and bSize then
-      back.beLabel:SetFont(bPath, bSize + 3, bFlags)
-    end
+    back.beLabel:SetFontObject(GameFontNormalLarge)
   end
   back:SetScript("OnClick", function()
     closeExperienceMenu()
@@ -515,7 +511,7 @@ function M:EnsureBoard()
   end)
 
   -- Tall dawn-highlands banner (alliance-dawn-highlands.webp -> dungeon_banner.tga)
-  local bannerH = 132
+  local bannerH = 126
   local banner = CreateFrame("Frame", nil, f, "BackdropTemplate")
   banner:SetPoint("TOPLEFT", PAD, f.beContentTop - 2)
   banner:SetPoint("TOPRIGHT", -PAD, f.beContentTop - 2)
@@ -523,39 +519,34 @@ function M:EnsureBoard()
   BE.UI:ApplyCardBackdrop(banner)
   f.banner = banner
 
-  local scene = banner:CreateTexture(nil, "BACKGROUND", nil, -1)
+  -- ARTWORK -1 sits ABOVE the panel BACKGROUND backdrop so the sunset art stays vivid.
+  -- No dark shade / tan overlay textures over the banner.
+  local scene = banner:CreateTexture(nil, "ARTWORK", nil, -1)
   scene:SetTexture(TEX .. "dungeon_banner.tga")
-  scene:SetAllPoints()
-  -- Uncompressed 1024x256 strip with solid alpha; full brightness like the site.
-  scene:SetTexCoord(0, 1, 0, 1)
+  scene:SetPoint("TOPLEFT", 2, -2)
+  scene:SetPoint("BOTTOMRIGHT", -2, 2)
   scene:SetVertexColor(1, 1, 1, 1)
-  -- Gentle left scrim only: fade HORIZONTAL to 0 so sunrise/tower stay vivid.
-  -- No opaque box / no harsh vertical seam.
-  local shadeL = banner:CreateTexture(nil, "ARTWORK", nil, 1)
-  shadeL:SetTexture("Interface\\Buttons\\WHITE8X8")
-  shadeL:SetPoint("TOPLEFT", 0, 0)
-  shadeL:SetPoint("BOTTOMLEFT", 0, 0)
-  shadeL:SetWidth(math.floor((FRAME_W - PAD * 2) * 0.48))
-  if shadeL.SetGradientAlpha then
-    shadeL:SetGradientAlpha("HORIZONTAL", 0.05, 0.03, 0.01, 0.72, 0.05, 0.03, 0.01, 0)
-  else
-    BE.UI:SetSolidColor(shadeL, 0.05, 0.03, 0.01, 0.35)
+  scene:SetAlpha(0.95)
+  -- Crop vertically so the 1024x256 art matches the wide banner box (no stretch / seam).
+  do
+    local boxW = (FRAME_W - PAD * 2) - 4
+    local boxH = bannerH - 4
+    local boxAspect = boxW / boxH
+    local texAspect = 1024 / 256
+    local vSpan = texAspect / boxAspect
+    if vSpan > 1 then vSpan = 1 end
+    local v0 = (1 - vSpan) * 0.28
+    local v1 = v0 + vSpan
+    scene:SetTexCoord(0, 1, v0, v1)
   end
-  local shadeB = banner:CreateTexture(nil, "ARTWORK", nil, 1)
-  shadeB:SetTexture("Interface\\Buttons\\WHITE8X8")
-  shadeB:SetPoint("BOTTOMLEFT", 0, 0)
-  shadeB:SetPoint("BOTTOMRIGHT", 0, 0)
-  shadeB:SetHeight(28)
-  if shadeB.SetGradientAlpha then
-    shadeB:SetGradientAlpha("VERTICAL", 0.04, 0.02, 0.01, 0.55, 0.04, 0.02, 0.01, 0)
-  else
-    BE.UI:SetSolidColor(shadeB, 0.04, 0.02, 0.01, 0.28)
-  end
+  f.bannerScene = scene
 
   boardBannerTitle = banner:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   boardBannerTitle:SetPoint("TOPLEFT", 16, -14)
   boardBannerTitle:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
   boardBannerTitle:SetText("DUNGEON FINDER")
+  boardBannerTitle:SetShadowColor(0, 0, 0, 1)
+  boardBannerTitle:SetShadowOffset(1, -1)
   local tPath, tSize, tFlags = boardBannerTitle:GetFont()
   if tPath and tSize then
     boardBannerTitle:SetFont(tPath, tSize + 2, tFlags)
@@ -566,9 +557,11 @@ function M:EnsureBoard()
   boardBannerSub:SetWidth(FRAME_W - 80)
   boardBannerSub:SetJustifyH("LEFT")
   boardBannerSub:SetTextColor(INK[1], INK[2], INK[3])
+  boardBannerSub:SetShadowColor(0, 0, 0, 1)
+  boardBannerSub:SetShadowOffset(1, -1)
   boardBannerSub:SetText("WoW: Forever instances for Alliance, with level ranges from the Group Finder.")
 
-  -- Sleek inset strip for SHOWING FOR (website-style pill/bar).
+  -- Thin bottom SHOWING FOR pill only (semi-transparent) - not a full-banner shade.
   local statusStrip = CreateFrame("Frame", nil, banner, "BackdropTemplate")
   statusStrip:SetPoint("BOTTOMLEFT", 10, 8)
   statusStrip:SetPoint("BOTTOMRIGHT", -10, 8)
@@ -581,18 +574,20 @@ function M:EnsureBoard()
     edgeSize = 10,
     insets = { left = 2, right = 2, top = 2, bottom = 2 },
   })
-  statusStrip:SetBackdropColor(0.06, 0.04, 0.02, 0.72)
+  statusStrip:SetBackdropColor(0.06, 0.04, 0.02, 0.55)
   statusStrip:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.55)
   boardStatusLine = statusStrip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   boardStatusLine:SetPoint("LEFT", 10, 0)
   boardStatusLine:SetTextColor(0.86, 0.78, 0.55)
+  boardStatusLine:SetShadowColor(0, 0, 0, 1)
+  boardStatusLine:SetShadowOffset(1, -1)
   boardStatusLine:SetText("")
   f.statusStrip = statusStrip
 
   local contentTop = f.beContentTop - bannerH - 10
 
   -- Left column: active posts
-  local leftW = 260
+  local leftW = 280
   local left = BE.UI:CreateInsetPanel(f)
   left:SetPoint("TOPLEFT", PAD, contentTop)
   left:SetPoint("BOTTOMLEFT", PAD, PAD)
@@ -600,22 +595,22 @@ function M:EnsureBoard()
   f.leftPanel = left
   BE.UI:AttachPanelTrims(left, 5)
 
-  -- Flat-tilted shield watermark (no warp), leaning bottom-LEFT (Screen #2).
+  -- Clean flat-tilted shield watermark (~14 deg left), no perspective warp.
   local leftMark = left:CreateTexture(nil, "ARTWORK", nil, -2)
   leftMark:SetTexture(TEX .. "shield_bg_lean_left.tga")
-  leftMark:SetSize(210, 210)
+  leftMark:SetSize(176, 176)
   leftMark:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", -4, 2)
-  leftMark:SetAlpha(0.12)
+  leftMark:SetAlpha(0.11)
   f.leftShieldMark = leftMark
 
   local leftHead = left:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  leftHead:SetPoint("TOPLEFT", 16, -14)
+  leftHead:SetPoint("TOPLEFT", 14, -12)
   leftHead:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
   leftHead:SetText("Active Guild Requests")
   f.leftHead = leftHead
 
   boardLeftScroll = CreateFrame("ScrollFrame", nil, left, "UIPanelScrollFrameTemplate")
-  boardLeftScroll:SetPoint("TOPLEFT", 6, -36)
+  boardLeftScroll:SetPoint("TOPLEFT", 6, -32)
   boardLeftScroll:SetPoint("BOTTOMRIGHT", -26, 8)
   boardLeftChild = CreateFrame("Frame", nil, boardLeftScroll)
   boardLeftChild:SetWidth(240)
@@ -632,64 +627,6 @@ function M:EnsureBoard()
   M:BuildQuestForm(boardRight)
 
   boardFrame = f
-end
-
--- Shared filter for checklist + cards (level-aware).
--- Always show best / underleveled (door open). Locked + grayed need Show All.
-local function dungeonPickerList(level)
-  local list = {}
-  for _, d in ipairs(BE_DUNGEONS or {}) do
-    if d.availableNow then
-      local section = BE_LevelFit.hubSection(d, level)
-      if dungeonForm.showAll or section == "best" or section == "underleveled" then
-        list[#list + 1] = d
-      end
-    end
-  end
-  table.sort(list, function(a, b) return (a.recMin or 0) < (b.recMin or 0) end)
-  return list
-end
-
-local function truncateAscii(text, maxLen)
-  text = tostring(text or "")
-  if #text <= maxLen then return text end
-  return text:sub(1, math.max(1, maxLen - 3)) .. "..."
-end
-
-local function dungeonCompFooter(d)
-  local tank = d.tank or 1
-  local healer = d.healer or 1
-  local dps = d.dps or 3
-  local dur = d.durationMinutes
-  if dur and dur > 0 then
-    return ("%dT %dH %dD  ~%dm"):format(tank, healer, dps, dur)
-  end
-  return ("%dT %dH %dD"):format(tank, healer, dps)
-end
-
-function M:ToggleDungeonSelected(id, forceOn)
-  if not id or not BE_DUNGEON_BY_ID[id] then return end
-  local d = BE_DUNGEON_BY_ID[id]
-  local level = playerLevel()
-  local section = BE_LevelFit.hubSection(d, level)
-  local lockedOrGray = (section == "locked" or section == "grayed")
-  if lockedOrGray and not dungeonForm.showAll then
-    -- Grayed/locked cards only selectable when Show All is on.
-    return
-  end
-  if forceOn == true then
-    dungeonForm.selected[id] = true
-  elseif forceOn == false then
-    dungeonForm.selected[id] = nil
-  else
-    if dungeonForm.selected[id] then
-      dungeonForm.selected[id] = nil
-    else
-      dungeonForm.selected[id] = true
-    end
-  end
-  M:RefreshDungeonChecklist()
-  M:RefreshDungeonCards()
 end
 
 function M:BuildDungeonForm(parent)
@@ -715,14 +652,15 @@ function M:BuildDungeonForm(parent)
 
   -- Roles: larger, evenly spaced, fill-color when selected; start unselected.
   local roleRow = CreateFrame("Frame", nil, wrap)
-  roleRow:SetPoint("TOPLEFT", 12, -36)
-  roleRow:SetPoint("TOPRIGHT", -12, -36)
-  roleRow:SetHeight(64)
+  roleRow:SetPoint("TOPLEFT", 12, -38)
+  roleRow:SetPoint("TOPRIGHT", -12, -38)
+  roleRow:SetHeight(74)
   dungeonWidgets.roleButtons = {}
 
   local roleCount = #ROLE_DEFS
-  local roleW, roleH = 132, 60
-  local approxInner = FRAME_W - PAD * 2 - 260 - 10 - 24
+  local roleW, roleH = 124, 70
+  -- Lay out after first OnShow when width is known; approximate from FRAME_W now.
+  local approxInner = FRAME_W - PAD * 2 - 280 - 10 - 24
   local gap = math.max(8, (approxInner - roleW * roleCount) / math.max(1, roleCount - 1))
 
   for i, r in ipairs(ROLE_DEFS) do
@@ -733,10 +671,10 @@ function M:BuildDungeonForm(parent)
     btn:SetBackdropColor(ROLE_IDLE_FILL[1], ROLE_IDLE_FILL[2], ROLE_IDLE_FILL[3], ROLE_IDLE_FILL[4])
     local tex = btn:CreateTexture(nil, "ARTWORK")
     tex:SetTexture(r.icon)
-    tex:SetSize(24, 24)
-    tex:SetPoint("TOP", 0, -8)
+    tex:SetSize(28, 28)
+    tex:SetPoint("TOP", 0, -10)
     local lab = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    lab:SetPoint("BOTTOM", 0, 6)
+    lab:SetPoint("BOTTOM", 0, 8)
     lab:SetText(r.label)
     lab:SetTextColor(INK[1], INK[2], INK[3])
     btn.beKey = r.key
@@ -758,12 +696,11 @@ function M:BuildDungeonForm(parent)
   dungeonWidgets.roleWarn = roleWarn
 
   local showAll = CreateFrame("CheckButton", nil, wrap, "UICheckButtonTemplate")
-  showAll:SetPoint("TOPLEFT", 8, -108)
+  showAll:SetPoint("TOPLEFT", 8, -122)
   showAll:SetChecked(dungeonForm.showAll)
   showAll:SetScript("OnClick", function(self)
     dungeonForm.showAll = self:GetChecked() and true or false
     M:RefreshDungeonChecklist()
-    M:RefreshDungeonCards()
   end)
   local showLab = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   showLab:SetPoint("LEFT", showAll, "RIGHT", 2, 0)
@@ -771,65 +708,61 @@ function M:BuildDungeonForm(parent)
   showLab:SetText("Show All Level Ranges")
   dungeonWidgets.showAll = showAll
 
-  -- Mid area: compact checklist (left) + interactive dungeon cards grid (right).
-  local midTop = -138
-  local midBottom = 148 -- reserve for experience + notes + request
-
+  -- Darker tan dungeon list so it stands out from the surrounding panel.
   local listFrame = BE.UI:CreateInsetPanel(wrap)
-  listFrame:SetPoint("TOPLEFT", 10, midTop)
-  listFrame:SetPoint("BOTTOMLEFT", 10, midBottom)
-  listFrame:SetWidth(210)
+  listFrame:SetPoint("TOPLEFT", 10, -154)
+  listFrame:SetPoint("TOPRIGHT", -10, -154)
+  listFrame:SetHeight(168)
   listFrame:SetBackdropColor(0.07, 0.045, 0.018, 0.98)
   listFrame:SetBackdropBorderColor(0.42, 0.30, 0.14, 0.85)
   dungeonWidgets.listFrame = listFrame
-
-  local listHead = listFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  listHead:SetPoint("TOPLEFT", 8, -8)
-  listHead:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-  listHead:SetText("Dungeon Checklist")
-
-  local listScroll = CreateFrame("ScrollFrame", "BEHubDungeonListScroll", listFrame, "UIPanelScrollFrameTemplate")
-  listScroll:SetPoint("TOPLEFT", 4, -24)
+  local listScroll = CreateFrame("ScrollFrame", nil, listFrame, "UIPanelScrollFrameTemplate")
+  listScroll:SetPoint("TOPLEFT", 4, -4)
   listScroll:SetPoint("BOTTOMRIGHT", -24, 4)
   local listChild = CreateFrame("Frame", nil, listScroll)
-  listChild:SetWidth(178)
+  listChild:SetWidth(420)
   listChild:SetHeight(160)
   listScroll:SetScrollChild(listChild)
   dungeonWidgets.listChild = listChild
-  dungeonWidgets.listScroll = listScroll
 
-  local cardsFrame = BE.UI:CreateInsetPanel(wrap)
-  cardsFrame:SetPoint("TOPLEFT", listFrame, "TOPRIGHT", 8, 0)
-  cardsFrame:SetPoint("BOTTOMRIGHT", -10, midBottom)
-  cardsFrame:SetBackdropColor(0.06, 0.04, 0.016, 0.96)
-  cardsFrame:SetBackdropBorderColor(0.42, 0.30, 0.14, 0.85)
-  dungeonWidgets.cardsFrame = cardsFrame
+  -- Notes (left) + Request (right): exact bottom arithmetic, zero overlap.
+  -- Notes: BOTTOMLEFT 14,14 -> BOTTOMRIGHT -252,14, height 68
+  -- Request: BOTTOMRIGHT -14,14, size 224x68
+  -- Gap: Notes right (-252) vs Request left (-14-224=-238) = 14px clean.
+  local noteHolder, noteBox = BE.UI:CreateNotesBox(
+    wrap,
+    200,
+    68,
+    "Add dungeon notes, start time, or gear/quest goals..."
+  )
+  noteHolder:ClearAllPoints()
+  noteHolder:SetHeight(68)
+  noteHolder:SetPoint("BOTTOMLEFT", 14, 14)
+  noteHolder:SetPoint("BOTTOMRIGHT", -252, 14)
+  noteHolder.beOnTextChanged = function(self)
+    dungeonForm.note = self:GetText() or ""
+  end
+  noteBox:SetText(dungeonForm.note or "")
+  dungeonWidgets.noteBox = noteBox
+  dungeonWidgets.noteHolder = noteHolder
 
-  local cardsHead = cardsFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  cardsHead:SetPoint("TOPLEFT", 10, -8)
-  cardsHead:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-  cardsHead:SetText("Dungeon Cards  |  green = best for your level")
+  local noteLab = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  noteLab:SetPoint("BOTTOMLEFT", noteHolder, "TOPLEFT", 0, 4)
+  noteLab:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+  noteLab:SetText("Notes (optional)")
 
-  local cardsScroll = CreateFrame("ScrollFrame", "BEHubDungeonCardsScroll", cardsFrame, "UIPanelScrollFrameTemplate")
-  cardsScroll:SetPoint("TOPLEFT", 6, -24)
-  cardsScroll:SetPoint("BOTTOMRIGHT", -26, 6)
-  local cardsChild = CreateFrame("Frame", nil, cardsScroll)
-  cardsChild:SetWidth(480)
-  cardsChild:SetHeight(200)
-  cardsScroll:SetScrollChild(cardsChild)
-  dungeonWidgets.cardsChild = cardsChild
-  dungeonWidgets.cardsScroll = cardsScroll
+  local request = BE.UI:CreatePrimaryButton(wrap, "Request", 224, 68)
+  request:SetPoint("BOTTOMRIGHT", -14, 14)
+  request:SetScript("OnClick", function()
+    M:SubmitDungeonRequest()
+  end)
+  dungeonWidgets.requestBtn = request
 
-  -- Experience / vibe dropdown
-  local expLab = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  expLab:SetPoint("BOTTOMLEFT", 14, 118)
-  expLab:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
-  expLab:SetText("Experience / vibe (optional) - Click to choose")
-
+  -- Experience / vibe sits cleanly above the Notes label (generous clearance).
   local expBtn = CreateFrame("Button", nil, wrap, "BackdropTemplate")
-  expBtn:SetHeight(28)
-  expBtn:SetPoint("BOTTOMLEFT", 12, 88)
-  expBtn:SetPoint("BOTTOMRIGHT", -12, 88)
+  expBtn:SetHeight(30)
+  expBtn:SetPoint("BOTTOMLEFT", noteLab, "TOPLEFT", -2, 10)
+  expBtn:SetPoint("RIGHT", request, "RIGHT", 0, 0)
   BE.UI:ApplyPanelBackdrop(expBtn)
   expBtn:SetBackdropColor(0.14, 0.10, 0.05, 1)
   local expValue = expBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -852,38 +785,10 @@ function M:BuildDungeonForm(parent)
   end)
   dungeonWidgets.expBtn = expBtn
 
-  -- Notes (left column) + Request (right, 2x tall) with a clean 14px gap.
-  local noteLab = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  noteLab:SetPoint("BOTTOMLEFT", 14, 70)
-  noteLab:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
-  noteLab:SetText("Notes (optional)")
-
-  local requestW = 270
-  local requestH = 88
-  local noteGap = 14
-
-  local noteHolder, noteBox = BE.UI:CreateNotesBox(
-    wrap,
-    200,
-    requestH,
-    "Add dungeon notes, start time, or gear/quest goals..."
-  )
-  noteHolder:SetPoint("BOTTOMLEFT", 12, 12)
-  noteHolder:SetPoint("BOTTOMRIGHT", wrap, "BOTTOMRIGHT", -(requestW + noteGap + 12), 12)
-  noteHolder:SetHeight(requestH)
-  noteHolder.beOnTextChanged = function(self)
-    dungeonForm.note = self:GetText() or ""
-  end
-  noteBox:SetText(dungeonForm.note or "")
-  dungeonWidgets.noteBox = noteBox
-  dungeonWidgets.noteHolder = noteHolder
-
-  local request = BE.UI:CreatePrimaryButton(wrap, "Request", requestW, requestH)
-  request:SetPoint("BOTTOMRIGHT", -12, 12)
-  request:SetScript("OnClick", function()
-    M:SubmitDungeonRequest()
-  end)
-  dungeonWidgets.requestBtn = request
+  local expLab = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  expLab:SetPoint("BOTTOMLEFT", expBtn, "TOPLEFT", 2, 4)
+  expLab:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+  expLab:SetText("Experience / vibe (optional) - Click to choose")
 end
 
 function M:ToggleExperienceMenu(anchor)
@@ -1113,267 +1018,59 @@ function M:RefreshDungeonChecklist()
   if not child then return end
   if child.body then child.body:Hide() end
   local body = CreateFrame("Frame", nil, child)
-  body:SetWidth(170)
+  body:SetWidth(410)
   body:SetPoint("TOPLEFT", 0, 0)
   child.body = body
 
   local level = playerLevel()
   local y = 0
-  local list = dungeonPickerList(level)
+  local list = {}
+  for _, d in ipairs(BE_DUNGEONS or {}) do
+    if d.availableNow then
+      local inRange = BE_LevelFit.isYourLevelDungeon(d, level)
+        or (level >= (d.recMin or 0) and level <= (d.recMax or 60) + 5)
+      if dungeonForm.showAll or inRange then
+        list[#list + 1] = d
+      end
+    end
+  end
+  table.sort(list, function(a, b) return (a.recMin or 0) < (b.recMin or 0) end)
 
   if #list == 0 then
     local empty = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    empty:SetPoint("TOPLEFT", 2, 0)
-    empty:SetWidth(160)
+    empty:SetPoint("TOPLEFT", 4, 0)
+    empty:SetWidth(300)
     empty:SetJustifyH("LEFT")
     empty:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
     empty:SetText("No dungeons in range - enable Show All Level Ranges.")
-    y = -36
+    y = -24
   end
 
   for _, d in ipairs(list) do
     local row = CreateFrame("Frame", nil, body)
-    row:SetSize(168, 36)
+    row:SetSize(400, 22)
     row:SetPoint("TOPLEFT", 0, y)
     local cb = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
-    cb:SetPoint("TOPLEFT", 0, 2)
+    cb:SetPoint("LEFT", 0, 0)
     cb:SetChecked(dungeonForm.selected[d.id] == true)
-    local dungeonId = d.id
     cb:SetScript("OnClick", function(self)
-      dungeonForm.selected[dungeonId] = self:GetChecked() and true or false
-      M:RefreshDungeonCards()
+      dungeonForm.selected[d.id] = self:GetChecked() and true or false
     end)
     local name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    name:SetPoint("TOPLEFT", cb, "TOPRIGHT", 0, -2)
-    name:SetWidth(130)
+    name:SetPoint("LEFT", cb, "RIGHT", 2, 0)
+    name:SetWidth(280)
     name:SetJustifyH("LEFT")
-    local section = BE_LevelFit.hubSection(d, level)
-    if section == "locked" or section == "grayed" then
-      name:SetTextColor(0.55, 0.50, 0.42)
-    else
-      name:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-    end
-    name:SetText(truncateAscii(d.name, 22))
+    name:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+    name:SetText(d.name)
     local rng = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    rng:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -1)
+    rng:SetPoint("RIGHT", -4, 0)
     rng:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
     rng:SetText(("(%d-%d)"):format(d.recMin or 0, d.recMax or 0))
-    y = y - 38
+    y = y - 24
   end
 
   body:SetHeight(math.max(40, -y + 4))
   child:SetHeight(body:GetHeight())
-  BE.UI:UpdateScrollBarVisibility(dungeonWidgets.listScroll)
-end
-
--- Website-style interactive dungeon cards (two-way synced with checklist).
-local CARD_GOLD_BG = { 0.86, 0.68, 0.22, 0.98 }
-local CARD_GOLD_BORDER = { 0.96, 0.82, 0.28, 1 }
-local CARD_INK_DARK = { 0.12, 0.08, 0.04 }
-local CARD_MUTED_DARK = { 0.28, 0.20, 0.10 }
-local CARD_BEST_BORDER = { 0.10, 1.0, 0.43, 1 } -- emerald / portal green
-local CARD_PLAY_BG = { 0.14, 0.09, 0.04, 0.98 }
-local CARD_PLAY_BORDER = { 0.62, 0.45, 0.18, 1 }
-local CARD_GRAY_BG = { 0.09, 0.08, 0.07, 0.92 }
-local CARD_GRAY_BORDER = { 0.38, 0.36, 0.32, 0.85 }
-local CARD_GRAY_TEXT = { 0.55, 0.52, 0.46 }
-
-local function applyDungeonCardStyle(card, d, level, selected)
-  local fit = BE_LevelFit.levelFit(d, level)
-  local section = BE_LevelFit.hubSection(d, level)
-  local pill = BE_LevelFit.levelFitLabel(fit, d)
-
-  if selected then
-    card:SetBackdropColor(CARD_GOLD_BG[1], CARD_GOLD_BG[2], CARD_GOLD_BG[3], CARD_GOLD_BG[4])
-    card:SetBackdropBorderColor(CARD_GOLD_BORDER[1], CARD_GOLD_BORDER[2], CARD_GOLD_BORDER[3], 1)
-    card.beZone:SetTextColor(CARD_MUTED_DARK[1], CARD_MUTED_DARK[2], CARD_MUTED_DARK[3])
-    card.beName:SetTextColor(CARD_INK_DARK[1], CARD_INK_DARK[2], CARD_INK_DARK[3])
-    card.beLevels:SetTextColor(CARD_MUTED_DARK[1], CARD_MUTED_DARK[2], CARD_MUTED_DARK[3])
-    card.beSummary:SetTextColor(CARD_INK_DARK[1], CARD_INK_DARK[2], CARD_INK_DARK[3])
-    card.beFooter:SetTextColor(CARD_MUTED_DARK[1], CARD_MUTED_DARK[2], CARD_MUTED_DARK[3])
-    if card.bePill then
-      if pill then
-        card.bePill:SetText(truncateAscii(pill, 34))
-        card.bePill:SetTextColor(0.35, 0.22, 0.05)
-        card.bePillBg:Show()
-        BE.UI:SetSolidColor(card.bePillBg, 0.95, 0.88, 0.55, 0.95)
-        card.bePill:Show()
-      else
-        card.bePill:Hide()
-        card.bePillBg:Hide()
-      end
-    end
-    return
-  end
-
-  if section == "best" then
-    card:SetBackdropColor(CARD_PLAY_BG[1], CARD_PLAY_BG[2], CARD_PLAY_BG[3], CARD_PLAY_BG[4])
-    card:SetBackdropBorderColor(CARD_BEST_BORDER[1], CARD_BEST_BORDER[2], CARD_BEST_BORDER[3], 1)
-    card.beZone:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
-    card.beName:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-    card.beLevels:SetTextColor(INK[1], INK[2], INK[3])
-    card.beSummary:SetTextColor(INK[1], INK[2], INK[3])
-    card.beFooter:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
-  elseif section == "underleveled" then
-    card:SetBackdropColor(CARD_PLAY_BG[1], CARD_PLAY_BG[2], CARD_PLAY_BG[3], CARD_PLAY_BG[4])
-    card:SetBackdropBorderColor(CARD_PLAY_BORDER[1], CARD_PLAY_BORDER[2], CARD_PLAY_BORDER[3], 1)
-    card.beZone:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
-    card.beName:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-    card.beLevels:SetTextColor(INK[1], INK[2], INK[3])
-    card.beSummary:SetTextColor(INK[1], INK[2], INK[3])
-    card.beFooter:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
-  else
-    card:SetBackdropColor(CARD_GRAY_BG[1], CARD_GRAY_BG[2], CARD_GRAY_BG[3], CARD_GRAY_BG[4])
-    card:SetBackdropBorderColor(CARD_GRAY_BORDER[1], CARD_GRAY_BORDER[2], CARD_GRAY_BORDER[3], CARD_GRAY_BORDER[4])
-    card.beZone:SetTextColor(CARD_GRAY_TEXT[1], CARD_GRAY_TEXT[2], CARD_GRAY_TEXT[3])
-    card.beName:SetTextColor(CARD_GRAY_TEXT[1], CARD_GRAY_TEXT[2], CARD_GRAY_TEXT[3])
-    card.beLevels:SetTextColor(CARD_GRAY_TEXT[1], CARD_GRAY_TEXT[2], CARD_GRAY_TEXT[3])
-    card.beSummary:SetTextColor(CARD_GRAY_TEXT[1], CARD_GRAY_TEXT[2], CARD_GRAY_TEXT[3])
-    card.beFooter:SetTextColor(CARD_GRAY_TEXT[1], CARD_GRAY_TEXT[2], CARD_GRAY_TEXT[3])
-  end
-
-  if card.bePill then
-    if pill then
-      card.bePill:SetText(truncateAscii(pill, 34))
-      card.bePill:Show()
-      card.bePillBg:Show()
-      if fit == "underleveled" then
-        BE.UI:SetSolidColor(card.bePillBg, 0.55, 0.36, 0.10, 0.92)
-        card.bePill:SetTextColor(0.98, 0.88, 0.55)
-      else
-        BE.UI:SetSolidColor(card.bePillBg, 0.22, 0.20, 0.16, 0.92)
-        card.bePill:SetTextColor(CARD_GRAY_TEXT[1], CARD_GRAY_TEXT[2], CARD_GRAY_TEXT[3])
-      end
-    else
-      card.bePill:Hide()
-      card.bePillBg:Hide()
-    end
-  end
-end
-
-function M:RefreshDungeonCards()
-  local child = dungeonWidgets.cardsChild
-  if not child then return end
-  if child.body then child.body:Hide() end
-
-  local scrollW = 480
-  if dungeonWidgets.cardsScroll and dungeonWidgets.cardsScroll.GetWidth then
-    local w = dungeonWidgets.cardsScroll:GetWidth()
-    if w and w > 40 then scrollW = math.floor(w) end
-  end
-  child:SetWidth(scrollW)
-
-  local body = CreateFrame("Frame", nil, child)
-  body:SetWidth(scrollW)
-  body:SetPoint("TOPLEFT", 0, 0)
-  child.body = body
-
-  local level = playerLevel()
-  local list = dungeonPickerList(level)
-  local cols = 2
-  local gap = 8
-  local cardW = math.floor((scrollW - gap * (cols - 1) - 4) / cols)
-  local cardH = 118
-  local y = 0
-
-  if #list == 0 then
-    local empty = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    empty:SetPoint("TOPLEFT", 6, -4)
-    empty:SetWidth(scrollW - 12)
-    empty:SetJustifyH("LEFT")
-    empty:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
-    empty:SetText("No dungeon cards in range - enable Show All Level Ranges.")
-    body:SetHeight(40)
-    child:SetHeight(40)
-    BE.UI:UpdateScrollBarVisibility(dungeonWidgets.cardsScroll)
-    return
-  end
-
-  for i, d in ipairs(list) do
-    local col = (i - 1) % cols
-    local row = math.floor((i - 1) / cols)
-    local x = col * (cardW + gap)
-    local yy = -(row * (cardH + gap))
-
-    local card = CreateFrame("Button", nil, body, "BackdropTemplate")
-    card:SetSize(cardW, cardH)
-    card:SetPoint("TOPLEFT", x, yy)
-    BE.UI:ApplyCardBackdrop(card)
-    card.beDungeonId = d.id
-
-    local zone = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    zone:SetPoint("TOPLEFT", 8, -6)
-    zone:SetPoint("TOPRIGHT", -8, -6)
-    zone:SetJustifyH("LEFT")
-    zone:SetText(truncateAscii(
-      string.upper((d.continent or "") .. " - " .. (d.zone or "")),
-      42
-    ))
-    card.beZone = zone
-
-    local name = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    name:SetPoint("TOPLEFT", zone, "BOTTOMLEFT", 0, -2)
-    name:SetPoint("TOPRIGHT", -8, 0)
-    name:SetJustifyH("LEFT")
-    name:SetText(truncateAscii(string.upper(d.name or ""), 34))
-    card.beName = name
-
-    local levels = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    levels:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -2)
-    levels:SetJustifyH("LEFT")
-    levels:SetText(("LEVEL %d-%d  |  [%d-PLAYER]"):format(
-      d.recMin or 0, d.recMax or 0, d.maxPlayers or 5
-    ))
-    card.beLevels = levels
-
-    local summary = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    summary:SetPoint("TOPLEFT", levels, "BOTTOMLEFT", 0, -3)
-    summary:SetPoint("TOPRIGHT", -8, 0)
-    summary:SetJustifyH("LEFT")
-    summary:SetText(truncateAscii(d.summary or "", 78))
-    card.beSummary = summary
-
-    local footer = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    footer:SetPoint("BOTTOMLEFT", 8, 8)
-    footer:SetJustifyH("LEFT")
-    footer:SetText(dungeonCompFooter(d))
-    card.beFooter = footer
-
-    local pillBg = card:CreateTexture(nil, "ARTWORK", nil, 1)
-    pillBg:SetPoint("BOTTOMRIGHT", -8, 6)
-    pillBg:SetSize(148, 14)
-    pillBg:Hide()
-    card.bePillBg = pillBg
-
-    local pill = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    pill:SetPoint("CENTER", pillBg, "CENTER", 0, 0)
-    pill:SetJustifyH("CENTER")
-    pill:Hide()
-    card.bePill = pill
-
-    local selected = dungeonForm.selected[d.id] == true
-    applyDungeonCardStyle(card, d, level, selected)
-
-    local dungeonId = d.id
-    card:SetScript("OnClick", function()
-      M:ToggleDungeonSelected(dungeonId)
-    end)
-    card:SetScript("OnEnter", function(self)
-      if not dungeonForm.selected[self.beDungeonId] then
-        self:SetBackdropBorderColor(1, 0.88, 0.40, 1)
-      end
-    end)
-    card:SetScript("OnLeave", function(self)
-      applyDungeonCardStyle(self, BE_DUNGEON_BY_ID[self.beDungeonId], playerLevel(),
-        dungeonForm.selected[self.beDungeonId] == true)
-    end)
-
-    y = math.min(y, yy - cardH)
-  end
-
-  body:SetHeight(math.max(40, -y + 8))
-  child:SetHeight(body:GetHeight())
-  BE.UI:UpdateScrollBarVisibility(dungeonWidgets.cardsScroll)
 end
 
 function M:RefreshBoardPosts()
@@ -1487,7 +1184,6 @@ function M:RefreshBoard()
   if isDungeon then
     M:RefreshRoleButtons()
     M:RefreshDungeonChecklist()
-    M:RefreshDungeonCards()
     if dungeonWidgets.expBtn and dungeonWidgets.expBtn.beValue then
       dungeonWidgets.expBtn.beValue:SetText(
         EXPERIENCE_OPTIONS[dungeonForm.experience] or EXPERIENCE_OPTIONS[1]

@@ -123,13 +123,12 @@ end
 -- Art is baked into crest_medallion.tga (circular alpha + bronze ring) so we
 -- never depend on CreateMaskTexture / SetPortraitToTexture / TrackingBorder.
 function U:AttachCornerMedallion(parent)
-  -- v0.5.6: ~2x prior medallion (was 44) for classic portrait-corner presence.
-  local iconSize = 100
+  local iconSize = 44
   -- Sublevel 7 is the maximum legal value on Classic-based clients.
   local icon = createTex(parent, "OVERLAY", 7)
   icon:SetTexture(TEX .. "crest_medallion.tga")
   icon:SetSize(iconSize, iconSize)
-  icon:SetPoint("TOPLEFT", parent, "TOPLEFT", -4, 14)
+  icon:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 10)
 
   parent.beMedallion = icon
   parent.beMedallionRing = nil
