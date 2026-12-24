@@ -2,7 +2,7 @@
 ## Title: Blades Edge
 ## Notes: Blades Edge LFG Tool - dungeons, quests, and non-intrusive guild alerts for bladesedgeguild.com
 ## Author: Blades Edge Guild
-## Version: 0.5.7
+## Version: 0.5.8
 ## SavedVariables: BladesEdgeDB
 ## IconTexture: Interface\AddOns\BladesEdge\Textures\crest.tga
 
