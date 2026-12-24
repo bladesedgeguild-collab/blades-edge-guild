@@ -21,6 +21,20 @@ function M.levelFit(dungeon, level, cap)
   return "outleveled"
 end
 
+-- Plain ASCII status pills for hub dungeon cards (matches website labels).
+function M.levelFitLabel(status, dungeon)
+  if status == "locked" then
+    return ("REQUIRES LEVEL %d"):format(dungeon.minLevel or 1)
+  end
+  if status == "underleveled" then
+    return ("BELOW RECOMMENDED - DOOR OPENS AT %d"):format(dungeon.minLevel or 1)
+  end
+  if status == "no-xp" then
+    return "NO XP (LOOT / QUESTS / ATTUNE)"
+  end
+  return nil
+end
+
 function M.dungeonMobsMostlyGray(dungeon, level)
   return dungeon.recMin <= M.grayMobLevel(level)
 end
