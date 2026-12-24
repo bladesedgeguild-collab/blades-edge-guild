@@ -119,16 +119,18 @@ function U:SetSolidColor(texture, r, g, b, a)
   end
 end
 
--- Circular crest medallion overlapping the top-left corner.
--- Art is baked into crest_medallion.tga (circular alpha + bronze ring) so we
--- never depend on CreateMaskTexture / SetPortraitToTexture / TrackingBorder.
+-- Circular crest medallion as a built-in top-left corner flourish.
+-- Art is baked into crest_medallion.tga (circular alpha + antique bronze bezel)
+-- so we never depend on CreateMaskTexture / SetPortraitToTexture / TrackingBorder.
 function U:AttachCornerMedallion(parent)
-  local iconSize = 44
+  local iconSize = 84
   -- Sublevel 7 is the maximum legal value on Classic-based clients.
   local icon = createTex(parent, "OVERLAY", 7)
   icon:SetTexture(TEX .. "crest_medallion.tga")
   icon:SetSize(iconSize, iconSize)
-  icon:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 10)
+  -- CENTER on TOPLEFT (14, -14): bottom-right of the 84x84 circle lands at
+  -- (+56, -56) inside the corner margin, balanced on the frame chrome.
+  icon:SetPoint("CENTER", parent, "TOPLEFT", 14, -14)
 
   parent.beMedallion = icon
   parent.beMedallionRing = nil
@@ -341,14 +343,40 @@ function U:CreatePrimaryButton(parent, text, width, height)
   self:ApplyPanelBackdrop(b)
   b:SetBackdropColor(0.36, 0.24, 0.08, 1)
   b:SetBackdropBorderColor(0.96, 0.78, 0.30, 1)
-  local label = b:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+
+  -- Inner gold border trim so tall Request buttons still read as a primary CTA.
+  local inset = 5
+  local top = createTex(b, "OVERLAY", 1)
+  self:SetSolidColor(top, 0.92, 0.78, 0.36, 0.70)
+  top:SetHeight(1)
+  top:SetPoint("TOPLEFT", inset + 4, -inset)
+  top:SetPoint("TOPRIGHT", -(inset + 4), -inset)
+  local bot = createTex(b, "OVERLAY", 1)
+  self:SetSolidColor(bot, 0.92, 0.78, 0.36, 0.55)
+  bot:SetHeight(1)
+  bot:SetPoint("BOTTOMLEFT", inset + 4, inset)
+  bot:SetPoint("BOTTOMRIGHT", -(inset + 4), inset)
+  local left = createTex(b, "OVERLAY", 1)
+  self:SetSolidColor(left, 0.92, 0.78, 0.36, 0.60)
+  left:SetWidth(1)
+  left:SetPoint("TOPLEFT", inset, -(inset + 4))
+  left:SetPoint("BOTTOMLEFT", inset, inset + 4)
+  local right = createTex(b, "OVERLAY", 1)
+  self:SetSolidColor(right, 0.92, 0.78, 0.36, 0.60)
+  right:SetWidth(1)
+  right:SetPoint("TOPRIGHT", -inset, -(inset + 4))
+  right:SetPoint("BOTTOMRIGHT", -inset, inset + 4)
+
+  local label = b:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
   label:SetPoint("CENTER", 0, 1)
   label:SetText(text)
-  label:SetTextColor(INK[1], INK[2], INK[3])
+  -- Bold, larger cream/gold title for the tall Request CTA (~18-20pt).
   local fontPath, fontSize, fontFlags = label:GetFont()
   if fontPath and fontSize then
-    label:SetFont(fontPath, fontSize + 2, fontFlags)
+    local target = math.max(fontSize, 18)
+    label:SetFont(fontPath, target, fontFlags)
   end
+  label:SetTextColor(0.96, 0.88, 0.62)
   b:SetFontString(label)
   b.beLabel = label
   b:SetScript("OnEnter", function(self)

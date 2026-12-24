@@ -229,8 +229,9 @@ function M:EnsureHome()
   logo:SetTexture(TEX .. h.file)
   logo:SetTexCoord(h.u0, h.u1, h.v0, h.v1)
   logo:SetSize(logoW, logoH)
-  -- Nudge logo ~5px down so its top sits level with / just below Active Guild Requests border.
-  logo:SetPoint("TOPLEFT", left, "TOPLEFT", 8, -5)
+  -- Clear of the 84px corner medallion (circle bottom-right at +56,-56).
+  -- left is at frame (22, beContentTop-2); +40,-14 -> logo top-left ~ (62, -50).
+  logo:SetPoint("TOPLEFT", left, "TOPLEFT", 40, -14)
 
   -- Explicit 2-line break after "to" - never orphan a short last line.
   local intro = left:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -302,14 +303,15 @@ function M:EnsureHome()
 
   -- No center shield flourish behind the mode buttons (button crests stay).
 
-  -- Larger mode buttons, closer together, with room for compact corner buttons.
-  local cardW = 268
-  local cardH = 248
-  local gap = 24
+  -- Mode buttons fill the lower panel: ~24px L/R/top margins, 22px center gap,
+  -- clean clearance above the Options / Officer row.
+  local cardW = 411
+  local cardH = 262
+  local gap = 22
   local cardsTotal = cardW * 2 + gap
   local lowerInnerW = FRAME_W - PAD * 2
   local cardsLeft = (lowerInnerW - cardsTotal) / 2
-  local cardsY = -16
+  local cardsY = -24
 
   -- Warm leather/bronze fill — clearly a button, not the flat panel.
   local BTN_BG = { 0.30, 0.20, 0.09, 0.98 }
@@ -328,33 +330,37 @@ function M:EnsureHome()
     BE.UI:SetSolidColor(card.beWarm, 1, 0.85, 0.4, 0)
     card.beWarm:SetAllPoints()
 
-    -- Keep the shield crest watermark inside each mode button.
+    -- Larger shield crest watermark filling the taller card surface.
     local cardMark = card:CreateTexture(nil, "ARTWORK", nil, -2)
     cardMark:SetTexture(TEX .. "shield_bg.tga")
-    cardMark:SetSize(160, 160)
-    cardMark:SetPoint("CENTER", card, "CENTER", 0, -4)
-    cardMark:SetAlpha(0.18)
+    cardMark:SetSize(210, 210)
+    cardMark:SetPoint("CENTER", card, "CENTER", 0, -6)
+    cardMark:SetAlpha(0.17)
     card.beShieldMark = cardMark
 
-    local iconHolder = select(1, BE.UI:CreateFramedIcon(card, icon, 62))
-    iconHolder:SetPoint("TOP", 0, -28)
+    local iconHolder = select(1, BE.UI:CreateFramedIcon(card, icon, 72))
+    iconHolder:SetPoint("TOP", 0, -32)
 
     local t = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    t:SetPoint("TOP", iconHolder, "BOTTOM", 0, -12)
+    t:SetPoint("TOP", iconHolder, "BOTTOM", 0, -14)
     t:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
     t:SetText(titleText)
-    -- 1–2 sizes larger than GameFontNormalLarge for crisp ALL-CAPS labels.
+    -- Noticeably larger ALL-CAPS labels on the expanded cards.
     local fontPath, fontSize, fontFlags = t:GetFont()
     if fontPath and fontSize then
-      t:SetFont(fontPath, fontSize + 2, fontFlags)
+      t:SetFont(fontPath, fontSize + 5, fontFlags)
     end
 
     local s = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    s:SetPoint("TOP", t, "BOTTOM", 0, -10)
-    s:SetWidth(cardW - 24)
+    s:SetPoint("TOP", t, "BOTTOM", 0, -12)
+    s:SetWidth(cardW - 36)
     s:SetJustifyH("CENTER")
     s:SetTextColor(INK[1], INK[2], INK[3])
     s:SetText(subtitle)
+    local sPath, sSize, sFlags = s:GetFont()
+    if sPath and sSize then
+      s:SetFont(sPath, sSize + 1, sFlags)
+    end
 
     BE.UI:WireCardHover(card, BRIGHT)
     card:SetScript("OnClick", onClick)
@@ -480,8 +486,9 @@ function M:EnsureBoard()
     titleBarHeight = 34,
   })
   -- Drag bar starts AFTER the Back button so it cannot steal clicks.
+  -- Medallion to x=56; Back at 72..182; dragInsetLeft 192 keeps the hit-rect clear.
   f.titleBar = BE.UI:CreateTitleBar(f, "Guildie Dungeon Group Finder", {
-    dragInsetLeft = 178,
+    dragInsetLeft = 192,
   })
   BE.UI:AttachPanelTrims(f, 12)
 
@@ -489,7 +496,7 @@ function M:EnsureBoard()
   -- Root cause of unclickable Back: titleBar EnableMouse(true) spanned the full
   -- top strip (TOPLEFT 14) and covered the Back hit area.
   local back = BE.UI:CreateGoldButton(f, "< Back", 110, 32)
-  back:SetPoint("TOPLEFT", 56, -6)
+  back:SetPoint("TOPLEFT", 72, -6)
   back:SetFrameLevel((f.titleBar:GetFrameLevel() or 1) + 40)
   back:EnableMouse(true)
   -- Slightly larger label so "< Back" reads cleanly inside the 110x32 hit box.
@@ -510,11 +517,15 @@ function M:EnsureBoard()
     M:RefreshBoard()
   end)
 
-  -- Tall dawn-highlands banner (alliance-dawn-highlands.webp -> dungeon_banner.tga)
-  local bannerH = 126
+  -- Tall dawn-highlands banner (alliance-dawn-highlands.webp -> dungeon_banner.tga).
+  -- Starts at y <= -48 so the 84px corner medallion stays clear of "DUNGEON FINDER".
+  -- 110px + downward TGA crop keeps Draste framed while freeing room for ~2 extra
+  -- dungeon list rows (~55-65px taller checklist).
+  local bannerH = 110
+  local bannerTop = f.beContentTop - 14
   local banner = CreateFrame("Frame", nil, f, "BackdropTemplate")
-  banner:SetPoint("TOPLEFT", PAD, f.beContentTop - 2)
-  banner:SetPoint("TOPRIGHT", -PAD, f.beContentTop - 2)
+  banner:SetPoint("TOPLEFT", PAD, bannerTop)
+  banner:SetPoint("TOPRIGHT", -PAD, bannerTop)
   banner:SetHeight(bannerH)
   BE.UI:ApplyCardBackdrop(banner)
   f.banner = banner
@@ -528,6 +539,8 @@ function M:EnsureBoard()
   scene:SetVertexColor(1, 1, 1, 1)
   scene:SetAlpha(0.95)
   -- Crop vertically so the 1024x256 art matches the wide banner box (no stretch / seam).
+  -- Bias toward the LOWER part of the TGA so Draste / tower / hills stay framed
+  -- (TGA itself was also baked with a downward source crop).
   do
     local boxW = (FRAME_W - PAD * 2) - 4
     local boxH = bannerH - 4
@@ -535,7 +548,7 @@ function M:EnsureBoard()
     local texAspect = 1024 / 256
     local vSpan = texAspect / boxAspect
     if vSpan > 1 then vSpan = 1 end
-    local v0 = (1 - vSpan) * 0.28
+    local v0 = (1 - vSpan) * 0.62
     local v1 = v0 + vSpan
     scene:SetTexCoord(0, 1, v0, v1)
   end
@@ -584,7 +597,7 @@ function M:EnsureBoard()
   boardStatusLine:SetText("")
   f.statusStrip = statusStrip
 
-  local contentTop = f.beContentTop - bannerH - 10
+  local contentTop = bannerTop - bannerH - 8
 
   -- Left column: active posts
   local leftW = 280
@@ -650,31 +663,28 @@ function M:BuildDungeonForm(parent)
   roleHint:SetText("Select at least one role (Can Lead is optional)")
   dungeonWidgets.roleHint = roleHint
 
-  -- Roles: larger, evenly spaced, fill-color when selected; start unselected.
+  -- Roles: tidy 114x66 buttons with 14px gaps (total 498px), left-aligned.
   local roleRow = CreateFrame("Frame", nil, wrap)
-  roleRow:SetPoint("TOPLEFT", 12, -38)
-  roleRow:SetPoint("TOPRIGHT", -12, -38)
-  roleRow:SetHeight(74)
+  roleRow:SetPoint("TOPLEFT", 12, -32)
+  roleRow:SetHeight(66)
   dungeonWidgets.roleButtons = {}
 
   local roleCount = #ROLE_DEFS
-  local roleW, roleH = 124, 70
-  -- Lay out after first OnShow when width is known; approximate from FRAME_W now.
-  local approxInner = FRAME_W - PAD * 2 - 280 - 10 - 24
-  local gap = math.max(8, (approxInner - roleW * roleCount) / math.max(1, roleCount - 1))
+  local roleW, roleH = 114, 66
+  local roleGap = 14
 
   for i, r in ipairs(ROLE_DEFS) do
     local btn = CreateFrame("Button", nil, roleRow, "BackdropTemplate")
     btn:SetSize(roleW, roleH)
-    btn:SetPoint("TOPLEFT", (i - 1) * (roleW + gap), 0)
+    btn:SetPoint("TOPLEFT", (i - 1) * (roleW + roleGap), 0)
     BE.UI:ApplyCardBackdrop(btn)
     btn:SetBackdropColor(ROLE_IDLE_FILL[1], ROLE_IDLE_FILL[2], ROLE_IDLE_FILL[3], ROLE_IDLE_FILL[4])
     local tex = btn:CreateTexture(nil, "ARTWORK")
     tex:SetTexture(r.icon)
-    tex:SetSize(28, 28)
-    tex:SetPoint("TOP", 0, -10)
+    tex:SetSize(26, 26)
+    tex:SetPoint("TOP", 0, -8)
     local lab = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    lab:SetPoint("BOTTOM", 0, 8)
+    lab:SetPoint("BOTTOM", 0, 7)
     lab:SetText(r.label)
     lab:SetTextColor(INK[1], INK[2], INK[3])
     btn.beKey = r.key
@@ -687,16 +697,19 @@ function M:BuildDungeonForm(parent)
     end)
     dungeonWidgets.roleButtons[r.key] = btn
   end
+  roleRow:SetWidth(roleCount * roleW + (roleCount - 1) * roleGap)
 
   local roleWarn = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  roleWarn:SetPoint("TOPLEFT", roleRow, "BOTTOMLEFT", 2, -2)
+  roleWarn:SetPoint("TOPLEFT", roleRow, "BOTTOMLEFT", 2, -1)
   roleWarn:SetTextColor(WARN[1], WARN[2], WARN[3])
   roleWarn:SetText("Please select at least one role: Tank, Healer, or DPS.")
   roleWarn:Hide()
   dungeonWidgets.roleWarn = roleWarn
 
+  -- Tighten vertical dead space so the dungeon list can grow ~55-65px taller.
   local showAll = CreateFrame("CheckButton", nil, wrap, "UICheckButtonTemplate")
-  showAll:SetPoint("TOPLEFT", 8, -122)
+  -- Leave a strip for roleWarn between roles and the checkbox.
+  showAll:SetPoint("TOPLEFT", roleRow, "BOTTOMLEFT", -4, -12)
   showAll:SetChecked(dungeonForm.showAll)
   showAll:SetScript("OnClick", function(self)
     dungeonForm.showAll = self:GetChecked() and true or false
@@ -708,27 +721,11 @@ function M:BuildDungeonForm(parent)
   showLab:SetText("Show All Level Ranges")
   dungeonWidgets.showAll = showAll
 
-  -- Darker tan dungeon list so it stands out from the surrounding panel.
-  local listFrame = BE.UI:CreateInsetPanel(wrap)
-  listFrame:SetPoint("TOPLEFT", 10, -154)
-  listFrame:SetPoint("TOPRIGHT", -10, -154)
-  listFrame:SetHeight(168)
-  listFrame:SetBackdropColor(0.07, 0.045, 0.018, 0.98)
-  listFrame:SetBackdropBorderColor(0.42, 0.30, 0.14, 0.85)
-  dungeonWidgets.listFrame = listFrame
-  local listScroll = CreateFrame("ScrollFrame", nil, listFrame, "UIPanelScrollFrameTemplate")
-  listScroll:SetPoint("TOPLEFT", 4, -4)
-  listScroll:SetPoint("BOTTOMRIGHT", -24, 4)
-  local listChild = CreateFrame("Frame", nil, listScroll)
-  listChild:SetWidth(420)
-  listChild:SetHeight(160)
-  listScroll:SetScrollChild(listChild)
-  dungeonWidgets.listChild = listChild
-
-  -- Notes (left) + Request (right): exact bottom arithmetic, zero overlap.
+  -- Notes (left column) + tall Request (right column): exact arithmetic, zero overlap.
   -- Notes: BOTTOMLEFT 14,14 -> BOTTOMRIGHT -252,14, height 68
-  -- Request: BOTTOMRIGHT -14,14, size 224x68
-  -- Gap: Notes right (-252) vs Request left (-14-224=-238) = 14px clean.
+  -- Experience / vibe: same LEFT 14 / RIGHT -252 as Notes
+  -- Request: RIGHT -14, width 224; bottom flush with Notes, top flush with expBtn
+  -- Gap: Notes/Exp right (-252) vs Request left (-14-224=-238) = 14px clean.
   local noteHolder, noteBox = BE.UI:CreateNotesBox(
     wrap,
     200,
@@ -747,22 +744,15 @@ function M:BuildDungeonForm(parent)
   dungeonWidgets.noteHolder = noteHolder
 
   local noteLab = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  noteLab:SetPoint("BOTTOMLEFT", noteHolder, "TOPLEFT", 0, 4)
+  noteLab:SetPoint("BOTTOMLEFT", noteHolder, "TOPLEFT", 0, 2)
   noteLab:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
   noteLab:SetText("Notes (optional)")
 
-  local request = BE.UI:CreatePrimaryButton(wrap, "Request", 224, 68)
-  request:SetPoint("BOTTOMRIGHT", -14, 14)
-  request:SetScript("OnClick", function()
-    M:SubmitDungeonRequest()
-  end)
-  dungeonWidgets.requestBtn = request
-
-  -- Experience / vibe sits cleanly above the Notes label (generous clearance).
+  -- Experience / vibe: match Notes left/right edges exactly.
   local expBtn = CreateFrame("Button", nil, wrap, "BackdropTemplate")
   expBtn:SetHeight(30)
-  expBtn:SetPoint("BOTTOMLEFT", noteLab, "TOPLEFT", -2, 10)
-  expBtn:SetPoint("RIGHT", request, "RIGHT", 0, 0)
+  expBtn:SetPoint("BOTTOMLEFT", noteLab, "TOPLEFT", 0, 4)
+  expBtn:SetPoint("RIGHT", noteHolder, "RIGHT", 0, 0)
   BE.UI:ApplyPanelBackdrop(expBtn)
   expBtn:SetBackdropColor(0.14, 0.10, 0.05, 1)
   local expValue = expBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -786,9 +776,40 @@ function M:BuildDungeonForm(parent)
   dungeonWidgets.expBtn = expBtn
 
   local expLab = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  expLab:SetPoint("BOTTOMLEFT", expBtn, "TOPLEFT", 2, 4)
+  expLab:SetPoint("BOTTOMLEFT", expBtn, "TOPLEFT", 2, 2)
   expLab:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
   expLab:SetText("Experience / vibe (optional) - Click to choose")
+
+  -- Tall Request fills the right column beside BOTH Experience / vibe AND Notes.
+  -- Bottom flush with Notes; top flush with expBtn; 14px gap from the left column.
+  local request = BE.UI:CreatePrimaryButton(wrap, "Request", 224, 128)
+  request:ClearAllPoints()
+  request:SetPoint("BOTTOMLEFT", noteHolder, "BOTTOMRIGHT", 14, 0)
+  request:SetPoint("TOPLEFT", expBtn, "TOPRIGHT", 14, 0)
+  request:SetPoint("RIGHT", wrap, "RIGHT", -14, 0)
+  request:SetScript("OnClick", function()
+    M:SubmitDungeonRequest()
+  end)
+  dungeonWidgets.requestBtn = request
+
+  -- Dungeon checklist stretches between Show All and the Experience label,
+  -- reclaiming the old dead space (~2 extra rows, ~55-65px taller).
+  local listFrame = BE.UI:CreateInsetPanel(wrap)
+  listFrame:ClearAllPoints()
+  listFrame:SetPoint("TOPLEFT", showAll, "BOTTOMLEFT", 2, -1)
+  listFrame:SetPoint("RIGHT", wrap, "RIGHT", -10, 0)
+  listFrame:SetPoint("BOTTOM", expLab, "TOP", 0, 4)
+  listFrame:SetBackdropColor(0.07, 0.045, 0.018, 0.98)
+  listFrame:SetBackdropBorderColor(0.42, 0.30, 0.14, 0.85)
+  dungeonWidgets.listFrame = listFrame
+  local listScroll = CreateFrame("ScrollFrame", nil, listFrame, "UIPanelScrollFrameTemplate")
+  listScroll:SetPoint("TOPLEFT", 4, -4)
+  listScroll:SetPoint("BOTTOMRIGHT", -24, 4)
+  local listChild = CreateFrame("Frame", nil, listScroll)
+  listChild:SetWidth(420)
+  listChild:SetHeight(220)
+  listScroll:SetScrollChild(listChild)
+  dungeonWidgets.listChild = listChild
 end
 
 function M:ToggleExperienceMenu(anchor)
@@ -863,7 +884,8 @@ function M:ToggleExperienceMenu(anchor)
 
   experienceMenu.beAnchor = anchor
   experienceMenu:ClearAllPoints()
-  experienceMenu:SetWidth(math.max(280, (anchor:GetWidth() or 280) + 4))
+  -- Match the Experience / vibe button width exactly (same as Notes column).
+  experienceMenu:SetWidth(math.max(1, anchor:GetWidth() or 1))
   experienceMenu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
   for i, row in ipairs(experienceMenu.rows) do
     local on = (i == dungeonForm.experience)
