@@ -257,7 +257,9 @@ end
 function U:CreateTitleBar(parent, titleText, opts)
   opts = opts or {}
   local bar = CreateFrame("Frame", nil, parent)
-  bar:SetPoint("TOPLEFT", 14, -10)
+  -- dragInsetLeft keeps the drag hit-rect clear of Back / medallion controls.
+  local left = opts.dragInsetLeft or 14
+  bar:SetPoint("TOPLEFT", left, -10)
   bar:SetPoint("TOPRIGHT", -40, -10)
   bar:SetHeight(24)
   bar:EnableMouse(true)
@@ -267,6 +269,7 @@ function U:CreateTitleBar(parent, titleText, opts)
   end)
   bar:SetScript("OnDragStop", function()
     parent:StopMovingOrSizing()
+    clampFrameToScreen(parent)
   end)
 
   if opts.smallCrest then
@@ -287,6 +290,134 @@ function U:CreateTitleBar(parent, titleText, opts)
   title:SetText(titleText or "")
   bar.title = title
   return bar
+end
+
+-- Gold/bronze inner trim lines + corner rivet accents for polished panel chrome.
+function U:AttachPanelTrims(parent, inset)
+  inset = inset or 7
+  local function line(r, g, b, a)
+    local t = createTex(parent, "OVERLAY", 1)
+    self:SetSolidColor(t, r, g, b, a)
+    return t
+  end
+  local goldA = 0.42
+  local top = line(GOLD[1], GOLD[2], GOLD[3], goldA)
+  top:SetHeight(1)
+  top:SetPoint("TOPLEFT", inset + 6, -inset)
+  top:SetPoint("TOPRIGHT", -(inset + 6), -inset)
+  local bot = line(GOLD[1], GOLD[2], GOLD[3], goldA * 0.85)
+  bot:SetHeight(1)
+  bot:SetPoint("BOTTOMLEFT", inset + 6, inset)
+  bot:SetPoint("BOTTOMRIGHT", -(inset + 6), inset)
+  local left = line(GOLD[1], GOLD[2], GOLD[3], goldA * 0.75)
+  left:SetWidth(1)
+  left:SetPoint("TOPLEFT", inset, -(inset + 6))
+  left:SetPoint("BOTTOMLEFT", inset, inset + 6)
+  local right = line(GOLD[1], GOLD[2], GOLD[3], goldA * 0.75)
+  right:SetWidth(1)
+  right:SetPoint("TOPRIGHT", -inset, -(inset + 6))
+  right:SetPoint("BOTTOMRIGHT", -inset, inset + 6)
+
+  -- Small corner rivets / bracket dots.
+  local rivetSize = 3
+  local rivets = {
+    { "TOPLEFT", inset + 2, -inset - 2 },
+    { "TOPRIGHT", -(inset + 2), -inset - 2 },
+    { "BOTTOMLEFT", inset + 2, inset + 2 },
+    { "BOTTOMRIGHT", -(inset + 2), inset + 2 },
+  }
+  for _, r in ipairs(rivets) do
+    local d = createTex(parent, "OVERLAY", 2)
+    self:SetSolidColor(d, 0.92, 0.78, 0.42, 0.7)
+    d:SetSize(rivetSize, rivetSize)
+    d:SetPoint(r[1], parent, r[1], r[2], r[3])
+  end
+end
+
+-- Larger primary CTA (Request) — gold/bronze guild-styled commit button.
+function U:CreatePrimaryButton(parent, text, width, height)
+  local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
+  b:SetSize(width or 240, height or 44)
+  self:ApplyPanelBackdrop(b)
+  b:SetBackdropColor(0.36, 0.24, 0.08, 1)
+  b:SetBackdropBorderColor(0.96, 0.78, 0.30, 1)
+  local label = b:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  label:SetPoint("CENTER", 0, 1)
+  label:SetText(text)
+  label:SetTextColor(INK[1], INK[2], INK[3])
+  local fontPath, fontSize, fontFlags = label:GetFont()
+  if fontPath and fontSize then
+    label:SetFont(fontPath, fontSize + 2, fontFlags)
+  end
+  b:SetFontString(label)
+  b.beLabel = label
+  b:SetScript("OnEnter", function(self)
+    self:SetBackdropBorderColor(1, 0.90, 0.45, 1)
+    self:SetBackdropColor(0.48, 0.32, 0.10, 1)
+  end)
+  b:SetScript("OnLeave", function(self)
+    self:SetBackdropBorderColor(0.96, 0.78, 0.30, 1)
+    self:SetBackdropColor(0.36, 0.24, 0.08, 1)
+  end)
+  b:SetScript("OnMouseDown", function(self)
+    if self.beLabel then self.beLabel:SetPoint("CENTER", 1, -1) end
+  end)
+  b:SetScript("OnMouseUp", function(self)
+    if self.beLabel then self.beLabel:SetPoint("CENTER", 0, 1) end
+  end)
+  return b
+end
+
+-- Multi-line notes EditBox inside a framed inset. Always SetAutoFocus(false).
+-- Escape / Enter clear focus; Shift+Enter inserts a newline.
+function U:CreateNotesBox(parent, width, height, placeholder)
+  local holder = self:CreateSoftInset(parent, width, height or 72)
+  holder:SetBackdropColor(0.10, 0.07, 0.03, 0.95)
+  holder:SetBackdropBorderColor(0.55, 0.42, 0.20, 0.75)
+
+  local box = CreateFrame("EditBox", nil, holder)
+  box:SetMultiLine(true)
+  box:SetAutoFocus(false)
+  box:SetMaxLetters(180)
+  box:SetFontObject(GameFontHighlight)
+  box:SetTextInsets(4, 4, 2, 2)
+  box:SetPoint("TOPLEFT", 8, -6)
+  box:SetPoint("BOTTOMRIGHT", -8, 6)
+  box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  box:SetScript("OnEnterPressed", function(self)
+    if IsShiftKeyDown and IsShiftKeyDown() then
+      self:Insert("\n")
+    else
+      self:ClearFocus()
+    end
+  end)
+
+  local hint = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  hint:SetPoint("TOPLEFT", 12, -10)
+  hint:SetPoint("TOPRIGHT", -12, -10)
+  hint:SetJustifyH("LEFT")
+  hint:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+  hint:SetText(placeholder or "Add notes...")
+
+  local function syncHint()
+    local has = (box:GetText() or "") ~= ""
+    if has or box:HasFocus() then
+      hint:Hide()
+    else
+      hint:Show()
+    end
+  end
+  box:SetScript("OnEditFocusGained", syncHint)
+  box:SetScript("OnEditFocusLost", syncHint)
+  box:SetScript("OnTextChanged", function(self)
+    syncHint()
+    if holder.beOnTextChanged then holder.beOnTextChanged(self) end
+  end)
+  syncHint()
+
+  holder.edit = box
+  holder.hint = hint
+  return holder, box
 end
 
 function U:ConfigureEditBox(box, onEnterPressed)
