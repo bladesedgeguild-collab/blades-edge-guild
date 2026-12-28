@@ -75,16 +75,16 @@ end
 
 function M:PrintHelp()
   BE:Print("Commands:")
-  BE:Print("  /be — Blades Edge LFG Tool (hub)")
-  BE:Print("  /be options — Options > AddOns > Blades Edge")
-  BE:Print("  /be help — command list")
-  BE:Print("  /be lfg — Guildie Dungeon Group Finder")
-  BE:Print("  /be quest — Guildie Quest Group Finder")
-  BE:Print("  /be chars — list your tracked characters")
-  BE:Print("  /be prof — print professions on this character")
+  BE:Print("  /be - Blades Edge LFG Tool (hub)")
+  BE:Print("  /be options - Options > AddOns > Blades Edge")
+  BE:Print("  /be help - command list")
+  BE:Print("  /be lfg - Guildie Dungeon Group Finder")
+  BE:Print("  /be quest - Guildie Quest Group Finder")
+  BE:Print("  /be chars - list your tracked characters")
+  BE:Print("  /be prof - print professions on this character")
   if BE:IsOfficer() then
-    BE:Print("  /be officer — officer panel")
-    BE:Print("  /be mail — guild mailer")
+    BE:Print("  /be officer - officer panel")
+    BE:Print("  /be mail - guild mailer")
   end
 end
 
@@ -111,12 +111,12 @@ SlashCmdList["BLADESEDGE"] = function(msg)
   elseif msg == "chars" then
     local list = BE.Characters:ListForMatching()
     if #list == 0 then
-      BE:Print("No characters tracked yet — log in on each alt while in Blades Edge.")
+      BE:Print("No characters tracked yet - log in on each alt while in Blades Edge.")
       return
     end
     BE:Print("Characters on this PC:")
     for _, c in ipairs(list) do
-      BE:Print(("  %s%s — lvl %d %s (%s)"):format(
+      BE:Print(("  %s%s - lvl %d %s (%s)"):format(
         c.name,
         c.isMain and " [main]" or "",
         c.level or 0,

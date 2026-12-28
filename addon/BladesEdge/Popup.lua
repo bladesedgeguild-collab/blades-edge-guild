@@ -59,7 +59,7 @@ end
 local function ensureFrame()
   if frame then return frame end
 
-  -- Compact top-left alert — never steals keyboard / never modal.
+  -- Compact top-left alert - never steals keyboard / never modal.
   frame = CreateFrame("Frame", "BEBLFGPopup", UIParent, "BackdropTemplate")
   frame:SetSize(POPUP_W, POPUP_H)
   frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", MARGIN, -MARGIN)
@@ -163,7 +163,7 @@ function M:Show(payload)
     local goal = payload.goal or payload.questName or "questing"
     local range = ""
     if payload.minLevel and payload.maxLevel then
-      range = (" (%d–%d)"):format(payload.minLevel, payload.maxLevel)
+      range = (" (%d-%d)"):format(payload.minLevel, payload.maxLevel)
     end
     body = ("%s wants help with %s in %s%s."):format(
       payload.poster or "?",

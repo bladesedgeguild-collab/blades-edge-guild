@@ -197,7 +197,7 @@ local function setInFlight(target)
       inFlight = false
       inFlightTarget = nil
       inFlightTimer = nil
-      BE:Print("Mail send timed out — retry Send Next or use Skip Current.")
+      BE:Print("Mail send timed out - retry Send Next or use Skip Current.")
       M:RefreshUI()
     end
   end)
@@ -214,7 +214,7 @@ function M:RefreshUI()
 
   if mailboxStatusText then
     if mailboxOpen() then
-      mailboxStatusText:SetText("Mailbox open — ready")
+      mailboxStatusText:SetText("Mailbox open - ready")
       mailboxStatusText:SetTextColor(0.3, 0.95, 0.45)
     else
       mailboxStatusText:SetText("Open a mailbox to send")
@@ -263,14 +263,14 @@ function M:RefreshUI()
     end
     line = line .. ("Sent %d / %d (%d skipped)"):format(sentN, total, skippedN)
     if nextName then
-      line = line .. (" — Next: %s"):format(nextName)
+      line = line .. (" - Next: %s"):format(nextName)
     elseif total > 0 and remaining == 0 then
-      line = line .. " — Queue complete"
+      line = line .. " - Queue complete"
     else
-      line = line .. " — Load guild roster to begin"
+      line = line .. " - Load guild roster to begin"
     end
     local postage = formatPostage(remaining * POSTAGE_COPPER)
-    line = line .. (" — Est. postage remaining: %s"):format(postage)
+    line = line .. (" - Est. postage remaining: %s"):format(postage)
     queueStatusText:SetText(line)
   end
 
@@ -351,7 +351,7 @@ function M:ApplyRosterToQueue()
   syncMailBoxesToRecipient(self:GetNextRecipient())
   BE:Print(("Guild Mailer: %d recipient(s) queued."):format(#queue))
   if skippedSelf then
-    BE:Print("Your own character was omitted — WoW cannot mail yourself.")
+    BE:Print("Your own character was omitted - WoW cannot mail yourself.")
   end
   self:RefreshUI()
 end
@@ -420,7 +420,7 @@ function M:LoadCustomQueue()
   invalidateDisplayedRecipient()
   BE:Print(("Guild Mailer: %d custom recipient(s) queued."):format(#queue))
   if skippedSelf then
-    BE:Print("Your own character was omitted — WoW cannot mail yourself.")
+    BE:Print("Your own character was omitted - WoW cannot mail yourself.")
   end
   if batchId then
     BE:Print(("Custom queue batch: %s"):format(tostring(batchId)))
@@ -715,7 +715,7 @@ function M:HookEvents()
     if inFlight then
       local who = inFlightTarget or "?"
       clearInFlight()
-      BE:Print(("Mail to %s failed — fix the issue, then Send Next or Skip Current."):format(who))
+      BE:Print(("Mail to %s failed - fix the issue, then Send Next or Skip Current."):format(who))
     end
     M:RefreshUI()
   end)
