@@ -112,11 +112,11 @@ function M:RequestSyncFrom(targetName)
     return
   end
   if targetName:lower() == (UnitName("player") or ""):lower() then
-    BE:Print("That is this character — log onto your other account to sync.")
+    BE:Print("That is this character - log onto your other account to sync.")
     return
   end
   BE:SendWhisperTyped(targetName, "SYNC", ("REQ|%s"):format(BE:GetAccountKey()))
-  BE:Print(("Sync request sent to %s — both characters need the addon."):format(targetName))
+  BE:Print(("Sync request sent to %s - both characters need the addon."):format(targetName))
 end
 
 function M:OnSyncMessage(rest, sender)

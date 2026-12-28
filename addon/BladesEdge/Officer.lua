@@ -100,7 +100,7 @@ function M:RefreshContent()
 
   local charLines = {}
   for _, c in ipairs(BE.Characters:ListForMatching()) do
-    charLines[#charLines + 1] = ("  %s%s lvl %d — %s"):format(
+    charLines[#charLines + 1] = ("  %s%s lvl %d - %s"):format(
       c.name,
       c.isMain and " (main)" or "",
       c.level or 0,
@@ -112,7 +112,7 @@ function M:RefreshContent()
 
   local seenLines = {}
   for name, when in pairs(BladesEdgeDB.relay.lastSeen or {}) do
-    seenLines[#seenLines + 1] = ("  %s — %s"):format(name, when)
+    seenLines[#seenLines + 1] = ("  %s - %s"):format(name, when)
   end
   table.sort(seenLines)
   if #seenLines == 0 then seenLines[1] = "Nobody yet." end

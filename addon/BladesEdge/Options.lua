@@ -243,7 +243,7 @@ function M:RefreshCharacterRows()
     row:SetWidth(CONTENT_WIDTH)
     local mark = c.hidden and " (hidden)" or (c.isMain and " (main)" or "")
     local profText = BE.Professions:FormatList(c.professions)
-    local hasProf = profText ~= "—"
+    local hasProf = profText ~= "-"
     local title = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     title:SetPoint("TOPLEFT", 0, 0)
     title:SetWidth(CONTENT_WIDTH - 148)
@@ -320,7 +320,7 @@ local function buildControls()
   sub:SetWidth(CONTENT_WIDTH)
   sub:SetJustifyH("LEFT")
   sub:SetTextColor(0.55, 0.48, 0.35)
-  sub:SetText("Guild addon — LFG, alt awareness, officer sharing")
+  sub:SetText("Guild addon - LFG, alt awareness, officer sharing")
   local subH = math.max(12, sub:GetStringHeight())
   sub:SetPoint("TOPLEFT", content, "TOPLEFT", LAYOUT_LEFT + 4, contentCursorY - 6)
   contentCursorY = contentCursorY - 6 - subH
@@ -340,7 +340,7 @@ local function buildControls()
   addHeading("Dungeon & quest popups")
   addCheck(
     "Silence All Requests",
-    "Master mute — no dungeon or quest alert pop-ups.",
+    "Master mute - no dungeon or quest alert pop-ups.",
     function() return s().silenceAllAlerts == true end,
     function(v) s().silenceAllAlerts = v and true or false end,
     true
@@ -507,7 +507,7 @@ local function buildControls()
   end
 
   addHeading("Data")
-  local resetBtn = addGoldButton("Reset addon data…", 160, function() M:ConfirmReset() end)
+  local resetBtn = addGoldButton("Reset addon data...", 160, function() M:ConfirmReset() end)
   wireTooltip(resetBtn, "Reset addon data", "Clears relay cache, snapshots, and LFG snoozes on this PC.")
 
   lowerSection:SetHeight(math.max(1, -lowerCursorY + 8))

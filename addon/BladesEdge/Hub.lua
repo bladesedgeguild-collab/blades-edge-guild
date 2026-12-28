@@ -180,7 +180,7 @@ local function initQuestZoneDefaults()
 end
 
 ---------------------------------------------------------------------------
--- Screen #1 — Starting Hub
+-- Screen #1 - Starting Hub
 ---------------------------------------------------------------------------
 
 local homePostsScroll
@@ -189,7 +189,7 @@ local homePostsChild
 function M:EnsureHome()
   if homeFrame then return end
   -- Build into a local first. Only publish `homeFrame` after the full layout
-  -- succeeds — otherwise a mid-build Lua error leaves a permanent empty shell
+  -- succeeds - otherwise a mid-build Lua error leaves a permanent empty shell
   -- that `/be` can never rebuild (EnsureHome early-returns on the stale ref).
   local f = BE.UI:CreateGuildFrame("BEHubHome", FRAME_W, FRAME_H, {
     draggable = true,
@@ -223,8 +223,9 @@ function M:EnsureHome()
   left:SetWidth(leftW)
 
   local h = BE_HEADER_LOGO
-  -- Natural aspect via HeaderLogoSize — larger, unsquished Blades Edge logo.
-  local logoW, logoH = BE.UI:HeaderLogoSize(336)
+  -- Natural aspect via HeaderLogoSize. Width leaves ~18px between the logo's
+  -- right edge and the Active Guild Requests panel (leftW 360 + 12 gap - 40 inset).
+  local logoW, logoH = BE.UI:HeaderLogoSize(314)
   local logo = left:CreateTexture(nil, "ARTWORK")
   logo:SetTexture(TEX .. h.file)
   logo:SetTexCoord(h.u0, h.u1, h.v0, h.v1)
@@ -303,9 +304,9 @@ function M:EnsureHome()
 
   -- No center shield flourish behind the mode buttons (button crests stay).
 
-  -- Mode buttons fill the lower panel: ~24px L/R/top margins, 22px center gap,
-  -- clean clearance above the Options / Officer row.
-  local cardW = 411
+  -- Mode buttons: 35px narrower on the left AND right of each card (70px total),
+  -- still centered as a pair in the lower panel. 22px center gap.
+  local cardW = 341
   local cardH = 262
   local gap = 22
   local cardsTotal = cardW * 2 + gap
@@ -313,7 +314,7 @@ function M:EnsureHome()
   local cardsLeft = (lowerInnerW - cardsTotal) / 2
   local cardsY = -24
 
-  -- Warm leather/bronze fill — clearly a button, not the flat panel.
+  -- Warm leather/bronze fill - clearly a button, not the flat panel.
   local BTN_BG = { 0.30, 0.20, 0.09, 0.98 }
   local BTN_BG_HOVER = { 0.44, 0.30, 0.12, 1 }
 
@@ -334,12 +335,14 @@ function M:EnsureHome()
     local cardMark = card:CreateTexture(nil, "ARTWORK", nil, -2)
     cardMark:SetTexture(TEX .. "shield_bg.tga")
     cardMark:SetSize(210, 210)
-    cardMark:SetPoint("CENTER", card, "CENTER", 0, -6)
+    -- Keep the watermark aligned behind the interior art after the 25px drop.
+    cardMark:SetPoint("CENTER", card, "CENTER", 0, -31)
     cardMark:SetAlpha(0.17)
     card.beShieldMark = cardMark
 
     local iconHolder = select(1, BE.UI:CreateFramedIcon(card, icon, 72))
-    iconHolder:SetPoint("TOP", 0, -32)
+    -- Icon, header, and subheader all sit 25px lower than the previous layout.
+    iconHolder:SetPoint("TOP", 0, -57)
 
     local t = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     t:SetPoint("TOP", iconHolder, "BOTTOM", 0, -14)
@@ -445,7 +448,7 @@ function M:RefreshHomePosts()
   homePostsChild:SetHeight(body:GetHeight())
 
   -- Reserve scrollbar gutter only when content actually overflows.
-  -- Before first layout GetHeight() can be 0 — never show a bar for an empty list.
+  -- Before first layout GetHeight() can be 0 - never show a bar for an empty list.
   local viewH = homePostsScroll:GetHeight() or 0
   local needScroll = false
   if #posts > 0 then
@@ -466,7 +469,7 @@ function M:RefreshHomePosts()
 end
 
 ---------------------------------------------------------------------------
--- Screen #2 — Request board (dungeons / quests)
+-- Screen #2 - Request board (dungeons / quests)
 ---------------------------------------------------------------------------
 
 local boardLeftScroll
@@ -496,7 +499,8 @@ function M:EnsureBoard()
   -- Root cause of unclickable Back: titleBar EnableMouse(true) spanned the full
   -- top strip (TOPLEFT 14) and covered the Back hit area.
   local back = BE.UI:CreateGoldButton(f, "< Back", 110, 32)
-  back:SetPoint("TOPLEFT", 72, -6)
+  -- 10px lower than the previous -6 so it sits clear of the top chrome.
+  back:SetPoint("TOPLEFT", 72, -16)
   back:SetFrameLevel((f.titleBar:GetFrameLevel() or 1) + 40)
   back:EnableMouse(true)
   -- Slightly larger label so "< Back" reads cleanly inside the 110x32 hit box.
@@ -518,17 +522,31 @@ function M:EnsureBoard()
   end)
 
   -- Tall dawn-highlands banner (alliance-dawn-highlands.webp -> dungeon_banner.tga).
-  -- Starts at y <= -48 so the 84px corner medallion stays clear of "DUNGEON FINDER".
-  -- 110px + downward TGA crop keeps Draste framed while freeing room for ~2 extra
-  -- dungeon list rows (~55-65px taller checklist).
-  local bannerH = 110
-  local bannerTop = f.beContentTop - 14
+  -- +40px height, expanded upward so the extra art is Draste's head/cape/sky.
+  -- User approved the banner butting the title/chrome frames; Back, title,
+  -- medallion, and close X stay on higher frame levels.
+  local bannerH = 150
+  local bannerTop = f.beContentTop - 14 + 40
   local banner = CreateFrame("Frame", nil, f, "BackdropTemplate")
   banner:SetPoint("TOPLEFT", PAD, bannerTop)
   banner:SetPoint("TOPRIGHT", -PAD, bannerTop)
   banner:SetHeight(bannerH)
+  banner:SetFrameLevel((f:GetFrameLevel() or 1) + 2)
   BE.UI:ApplyCardBackdrop(banner)
   f.banner = banner
+
+  -- Keep chrome clickable if the taller banner sits against the title frames.
+  local chromeLevel = (f:GetFrameLevel() or 1) + 30
+  local chrome = CreateFrame("Frame", nil, f)
+  chrome:SetAllPoints()
+  chrome:EnableMouse(false)
+  chrome:SetFrameLevel(chromeLevel + 4)
+  if f.titleBar then f.titleBar:SetFrameLevel(chromeLevel + 8) end
+  if f.beClose then f.beClose:SetFrameLevel(chromeLevel + 9) end
+  back:SetFrameLevel(chromeLevel + 10)
+  if f.beMedallion then f.beMedallion:Hide() end
+  BE.UI:AttachCornerMedallion(chrome)
+  f.boardChrome = chrome
 
   -- ARTWORK -1 sits ABOVE the panel BACKGROUND backdrop so the sunset art stays vivid.
   -- No dark shade / tan overlay textures over the banner.
@@ -537,10 +555,9 @@ function M:EnsureBoard()
   scene:SetPoint("TOPLEFT", 2, -2)
   scene:SetPoint("BOTTOMRIGHT", -2, 2)
   scene:SetVertexColor(1, 1, 1, 1)
-  scene:SetAlpha(0.95)
-  -- Crop vertically so the 1024x256 art matches the wide banner box (no stretch / seam).
-  -- Bias toward the LOWER part of the TGA so Draste / tower / hills stay framed
-  -- (TGA itself was also baked with a downward source crop).
+  scene:SetAlpha(1)
+  -- Crop vertically so the 1024x256 art matches the wide banner box (no stretch).
+  -- TGA is baked higher on the source; bias keeps Draste's head, cape, and rock.
   do
     local boxW = (FRAME_W - PAD * 2) - 4
     local boxH = bannerH - 4
@@ -548,7 +565,7 @@ function M:EnsureBoard()
     local texAspect = 1024 / 256
     local vSpan = texAspect / boxAspect
     if vSpan > 1 then vSpan = 1 end
-    local v0 = (1 - vSpan) * 0.62
+    local v0 = (1 - vSpan) * 0.45
     local v1 = v0 + vSpan
     scene:SetTexCoord(0, 1, v0, v1)
   end
@@ -572,12 +589,12 @@ function M:EnsureBoard()
   boardBannerSub:SetTextColor(INK[1], INK[2], INK[3])
   boardBannerSub:SetShadowColor(0, 0, 0, 1)
   boardBannerSub:SetShadowOffset(1, -1)
-  boardBannerSub:SetText("WoW: Forever instances for Alliance, with level ranges from the Group Finder.")
+  boardBannerSub:SetText("WoW: Forever instances for Alliance\nLevel ranges matching the Group Finder")
 
-  -- Thin bottom SHOWING FOR pill only (semi-transparent) - not a full-banner shade.
+  -- SHOWING FOR sits flush with the bottom of the banner image (0px gap).
   local statusStrip = CreateFrame("Frame", nil, banner, "BackdropTemplate")
-  statusStrip:SetPoint("BOTTOMLEFT", 10, 8)
-  statusStrip:SetPoint("BOTTOMRIGHT", -10, 8)
+  statusStrip:SetPoint("BOTTOMLEFT", 8, 0)
+  statusStrip:SetPoint("BOTTOMRIGHT", -8, 0)
   statusStrip:SetHeight(22)
   statusStrip:SetBackdrop({
     bgFile = "Interface\\Buttons\\WHITE8X8",
@@ -663,14 +680,15 @@ function M:BuildDungeonForm(parent)
   roleHint:SetText("Select at least one role (Can Lead is optional)")
   dungeonWidgets.roleHint = roleHint
 
-  -- Roles: tidy 114x66 buttons with 14px gaps (total 498px), left-aligned.
+  -- Roles: 10px narrower on the left AND right of each button (94x66), 14px gaps,
+  -- row centered in the form.
   local roleRow = CreateFrame("Frame", nil, wrap)
-  roleRow:SetPoint("TOPLEFT", 12, -32)
+  roleRow:SetPoint("TOP", wrap, "TOP", 0, -32)
   roleRow:SetHeight(66)
   dungeonWidgets.roleButtons = {}
 
   local roleCount = #ROLE_DEFS
-  local roleW, roleH = 114, 66
+  local roleW, roleH = 94, 66
   local roleGap = 14
 
   for i, r in ipairs(ROLE_DEFS) do
@@ -700,16 +718,16 @@ function M:BuildDungeonForm(parent)
   roleRow:SetWidth(roleCount * roleW + (roleCount - 1) * roleGap)
 
   local roleWarn = wrap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  roleWarn:SetPoint("TOPLEFT", roleRow, "BOTTOMLEFT", 2, -1)
+  roleWarn:SetPoint("TOPLEFT", wrap, "TOPLEFT", 14, -99)
   roleWarn:SetTextColor(WARN[1], WARN[2], WARN[3])
   roleWarn:SetText("Please select at least one role: Tank, Healer, or DPS.")
   roleWarn:Hide()
   dungeonWidgets.roleWarn = roleWarn
 
-  -- Tighten vertical dead space so the dungeon list can grow ~55-65px taller.
+  -- Show All + dungeon list sit 20px higher (closer to the Role buttons).
+  -- Keep the checkbox left-aligned with the form (role row itself is centered).
   local showAll = CreateFrame("CheckButton", nil, wrap, "UICheckButtonTemplate")
-  -- Leave a strip for roleWarn between roles and the checkbox.
-  showAll:SetPoint("TOPLEFT", roleRow, "BOTTOMLEFT", -4, -12)
+  showAll:SetPoint("TOPLEFT", wrap, "TOPLEFT", 8, -90)
   showAll:SetChecked(dungeonForm.showAll)
   showAll:SetScript("OnClick", function(self)
     dungeonForm.showAll = self:GetChecked() and true or false
@@ -762,7 +780,7 @@ function M:BuildDungeonForm(parent)
   local expAffordance = expBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   expAffordance:SetPoint("RIGHT", -10, 0)
   expAffordance:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-  expAffordance:SetText("Click to change  [v]")
+  expAffordance:SetText("Click to change")
   expBtn.beValue = expValue
   expBtn:SetScript("OnEnter", function(self)
     self:SetBackdropBorderColor(1, 0.85, 0.35, 1)
@@ -787,6 +805,7 @@ function M:BuildDungeonForm(parent)
   request:SetPoint("BOTTOMLEFT", noteHolder, "BOTTOMRIGHT", 14, 0)
   request:SetPoint("TOPLEFT", expBtn, "TOPRIGHT", 14, 0)
   request:SetPoint("RIGHT", wrap, "RIGHT", -14, 0)
+  BE.UI:SetPrimaryButtonTwoLine(request, "Launch Group", "REQUEST")
   request:SetScript("OnClick", function()
     M:SubmitDungeonRequest()
   end)
@@ -1185,7 +1204,7 @@ function M:RefreshBoard()
   end
   if boardBannerSub then
     if isDungeon then
-      boardBannerSub:SetText("WoW: Forever instances for Alliance, with level ranges from the Group Finder.")
+      boardBannerSub:SetText("WoW: Forever instances for Alliance\nLevel ranges matching the Group Finder")
     else
       boardBannerSub:SetText("Pick a zone and goal - guildies in range (or higher) get an alert.")
     end

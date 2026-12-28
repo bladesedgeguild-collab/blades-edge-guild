@@ -30,9 +30,10 @@ local function ensureMinimapButton()
   btn:SetFrameLevel(8)
   btn:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 
+  -- Circular medallion (transparent corners). crest_32.tga is an opaque square.
   local icon = btn:CreateTexture(nil, "BACKGROUND")
-  icon:SetTexture("Interface\\AddOns\\BladesEdge\\Textures\\crest_32.tga")
-  icon:SetSize(20, 20)
+  icon:SetTexture("Interface\\AddOns\\BladesEdge\\Textures\\crest_medallion.tga")
+  icon:SetSize(21, 21)
   icon:SetPoint("CENTER")
   btn.icon = icon
 
@@ -43,11 +44,27 @@ local function ensureMinimapButton()
 
   BE.UI:StyleMinimapButton(btn)
 
-  local angle = 220
+  -- 5 o'clock: 0 deg = 3 o'clock, positive CCW, so -60 deg.
+  -- cos(-60) = +0.5 (right), sin(-60) = -0.866 (down).
+  local DEFAULT_ANGLE = -60
+  local FLOAT_OUTSIDE = 10
+  local angle = DEFAULT_ANGLE
+  if BladesEdgeDB and type(BladesEdgeDB.minimapAngle) == "number" then
+    angle = BladesEdgeDB.minimapAngle
+  end
+
+  local function orbitRadius()
+    local mmR = ((Minimap.GetWidth and Minimap:GetWidth()) or 140) / 2
+    local btnR = ((btn.GetWidth and btn:GetWidth()) or 32) / 2
+    -- Inner edge of the button sits FLOAT_OUTSIDE px beyond the minimap rim.
+    return mmR + FLOAT_OUTSIDE + btnR
+  end
+
   local function updatePosition()
     local rad = math.rad(angle)
+    local dist = orbitRadius()
     btn:ClearAllPoints()
-    btn:SetPoint("CENTER", Minimap, "CENTER", math.cos(rad) * 80, math.sin(rad) * 80)
+    btn:SetPoint("CENTER", Minimap, "CENTER", math.cos(rad) * dist, math.sin(rad) * dist)
   end
   updatePosition()
 
@@ -65,6 +82,10 @@ local function ensureMinimapButton()
   end)
   btn:SetScript("OnDragStop", function(self)
     self:SetScript("OnUpdate", nil)
+    if BladesEdgeDB then
+      BladesEdgeDB.minimapAngle = angle
+      BladesEdgeDB.minimapPosVersion = 2
+    end
   end)
   btn:SetScript("OnClick", function(_, button)
     if not BE:IsActive() then

@@ -32,7 +32,7 @@ local FRAME_BACKDROP = {
   insets = { left = 11, right = 12, top = 12, bottom = 11 },
 }
 
--- Kept for reference; CreateSoftInset uses BACKDROP (Tooltip border) instead —
+-- Kept for reference; CreateSoftInset uses BACKDROP (Tooltip border) instead -
 -- WHITE8X8-as-edgeFile can be flaky on Classic-based clients.
 
 -- Classic/Forever CreateTexture sublevel range is [-8, 7]. Never pass 8+.
@@ -93,7 +93,7 @@ function U:ApplyFrameChrome(frame)
   frame:SetBackdrop(FRAME_BACKDROP)
   -- Warm dark interior matching Professions / Image 2.
   frame:SetBackdropColor(0.11, 0.08, 0.05, 0.96)
-  -- DialogBox edge art is silver by default — tint warm bronze/gold.
+  -- DialogBox edge art is silver by default - tint warm bronze/gold.
   frame:SetBackdropBorderColor(0.85, 0.68, 0.36, 1)
 end
 
@@ -336,7 +336,7 @@ function U:AttachPanelTrims(parent, inset)
   end
 end
 
--- Larger primary CTA (Request) — gold/bronze guild-styled commit button.
+-- Larger primary CTA (Request) - gold/bronze guild-styled commit button.
 function U:CreatePrimaryButton(parent, text, width, height)
   local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
   b:SetSize(width or 240, height or 44)
@@ -596,11 +596,74 @@ function U:CreateGoldButton(parent, text, width, height)
   return b
 end
 
+-- Circular crest medallion for the minimap button. Never draw WHITE8X8 (or any
+-- solid color fill) here: that reads in-game as an opaque gold square over the art.
 function U:StyleMinimapButton(button)
-  local ring = button:CreateTexture(nil, "OVERLAY")
-  ring:SetTexture("Interface\\Buttons\\WHITE8X8")
-  ring:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 0.85)
-  ring:SetSize(34, 34)
-  ring:SetPoint("CENTER")
-  button:SetSize(34, 34)
+  if not button then return end
+  button:SetSize(32, 32)
+  if button.icon then
+    button.icon:SetTexture(TEX .. "crest_medallion.tga")
+    button.icon:SetSize(21, 21)
+    button.icon:ClearAllPoints()
+    button.icon:SetPoint("CENTER", 0, 0)
+    button.icon:SetTexCoord(0, 1, 0, 1)
+    button.icon:SetVertexColor(1, 1, 1, 1)
+  end
+end
+
+-- Two stacked labels for the tall dungeon Request CTA.
+-- Top: "Launch Group". Bottom: "REQUEST" (ALL CAPS, bold/outline, +5px).
+function U:SetPrimaryButtonTwoLine(button, topText, bottomText)
+  if not button then return end
+  if button.beLabel then
+    button.beLabel:SetText("")
+    button.beLabel:Hide()
+  end
+  local fontPath, fontSize, fontFlags = "Fonts\\FRIZQT__.TTF", 18, nil
+  if button.beLabel and button.beLabel.GetFont then
+    local p, s, f = button.beLabel:GetFont()
+    if p then fontPath = p end
+    if s then fontSize = s end
+    fontFlags = f
+  end
+  local topSize = math.max(fontSize or 18, 16)
+  local botSize = topSize + 5
+
+  local top = button.beLineTop
+  if not top then
+    top = button:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+    button.beLineTop = top
+  end
+  top:ClearAllPoints()
+  top:SetPoint("CENTER", 0, 10)
+  top:SetFont(fontPath, topSize, fontFlags)
+  top:SetText(topText or "")
+  top:SetTextColor(0.96, 0.88, 0.62)
+  top:Show()
+
+  local bot = button.beLineBot
+  if not bot then
+    bot = button:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+    button.beLineBot = bot
+  end
+  bot:ClearAllPoints()
+  bot:SetPoint("TOP", top, "BOTTOM", 0, -2)
+  -- Outline reads as bold on FRIZQT in Forever 1.60.1.
+  bot:SetFont(fontPath, botSize, "OUTLINE")
+  bot:SetText(bottomText or "")
+  bot:SetTextColor(1, 0.92, 0.55)
+  bot:Show()
+
+  button:SetScript("OnMouseDown", function(self)
+    if self.beLineTop then self.beLineTop:SetPoint("CENTER", 1, 9) end
+    if self.beLineBot and self.beLineTop then
+      self.beLineBot:SetPoint("TOP", self.beLineTop, "BOTTOM", 1, -3)
+    end
+  end)
+  button:SetScript("OnMouseUp", function(self)
+    if self.beLineTop then self.beLineTop:SetPoint("CENTER", 0, 10) end
+    if self.beLineBot and self.beLineTop then
+      self.beLineBot:SetPoint("TOP", self.beLineTop, "BOTTOM", 0, -2)
+    end
+  end)
 end

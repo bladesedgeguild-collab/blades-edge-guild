@@ -113,7 +113,7 @@ function M:Decode(raw)
 end
 
 function M:FormatList(list)
-  if not list or #list == 0 then return "—" end
+  if not list or #list == 0 then return "-" end
   local parts = {}
   for _, p in ipairs(list) do
     parts[#parts + 1] = ("%s %d"):format(p.name, p.skill or 0)
@@ -125,7 +125,7 @@ function M:PrintForPlayer()
   local list = self:CollectForUnit("player")
   BE:Print(("Professions on %s:"):format(UnitName("player") or "?"))
   if #list == 0 then
-    BE:Print("  (none detected — try /reload after training)")
+    BE:Print("  (none detected - try /reload after training)")
     return
   end
   for _, p in ipairs(list) do

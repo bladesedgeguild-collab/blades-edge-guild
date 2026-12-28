@@ -12,6 +12,10 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 LOGO_SRC = ROOT / "public/images/guild/blades-edge-banner.webp"
 LOGO_CANVAS = (1024, 512)
+BANNER_SRC = ROOT / "public/images/guild/alliance-dawn-highlands.webp"
+# 1024x256 POT crop, shifted up from the old y=157 bake so the taller
+# v0.5.9 dungeon banner can show Draste's head, cape, and more sky.
+BANNER_CROP_Y = 111
 
 SOURCES = [
     (ROOT / "public/images/guild-crest.png", "crest", (32, 64, 128)),
@@ -24,7 +28,8 @@ SOURCES = [
 
 
 def save_tga(img: Image.Image, path: Path) -> None:
-    img.convert("RGBA").save(path)
+    # Uncompressed 32-bit RGBA TGA (WoW Forever requirement).
+    img.convert("RGBA").save(path, format="TGA", compression=None)
 
 
 def crop_center_cover(img: Image.Image, tw: int, th: int) -> Image.Image:
@@ -133,4 +138,22 @@ for src, base, sizes in SOURCES:
         print(f"wrote {dest.name}")
 
 export_header_logo()
+
+
+def export_dungeon_banner() -> None:
+    if not BANNER_SRC.exists():
+        print(f"skip missing {BANNER_SRC}")
+        return
+    img = Image.open(BANNER_SRC).convert("RGBA")
+    tw, th = 1024, 256
+    resized_h = int(round(img.size[1] * tw / img.size[0]))
+    resized = img.resize((tw, resized_h), Image.Resampling.LANCZOS)
+    y0 = max(0, min(BANNER_CROP_Y, max(0, resized_h - th)))
+    crop = resized.crop((0, y0, tw, y0 + th))
+    dest = OUT / "dungeon_banner.tga"
+    save_tga(crop, dest)
+    print(f"wrote {dest.name} crop_y={y0} from {BANNER_SRC.name}")
+
+
+export_dungeon_banner()
 print(f"Textures in {OUT}")

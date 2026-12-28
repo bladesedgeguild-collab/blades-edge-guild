@@ -588,7 +588,7 @@ function M:SendInterest(postId, charName, poster, post)
       label = #names > 0 and table.concat(names, ", ") or "a dungeon"
     end
     SendChatMessage(
-      ("Hi — %s is interested in your %s request!"):format(charName, label),
+      ("Hi - %s is interested in your %s request!"):format(charName, label),
       "WHISPER",
       nil,
       poster
@@ -609,9 +609,9 @@ function M:FormatPostSummary(post)
     local goal = post.goal or post.questName or "Questing"
     local range = ""
     if post.minLevel and post.maxLevel then
-      range = (" [%d–%d]"):format(post.minLevel, post.maxLevel)
+      range = (" [%d-%d]"):format(post.minLevel, post.maxLevel)
     end
-    return "[Quest]", ("%s — %s (%s)%s"):format(post.poster, goal, post.zone or "?", range)
+    return "[Quest]", ("%s - %s (%s)%s"):format(post.poster, goal, post.zone or "?", range)
   end
   local names = {}
   for _, d in ipairs(dungeonsFromPost(post)) do
@@ -627,5 +627,5 @@ function M:FormatPostSummary(post)
   elseif post.role then
     role = " [" .. tostring(post.role):upper() .. "]"
   end
-  return "[Dungeon]", ("%s — %s%s"):format(post.poster, label, role)
+  return "[Dungeon]", ("%s - %s%s"):format(post.poster, label, role)
 end

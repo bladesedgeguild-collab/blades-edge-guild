@@ -44,6 +44,9 @@ local DEFAULTS = {
     sent = {},
     skipped = {},
   },
+  -- v0.5.9: 5 o'clock, floating 10px outside the minimap rim.
+  minimapAngle = -60,
+  minimapPosVersion = 0,
 }
 
 function BE:InitDB()
@@ -77,6 +80,15 @@ function BE:InitDB()
   end
   if BladesEdgeDB.settings.popupSoundIndex == nil then
     BladesEdgeDB.settings.popupSoundIndex = 1
+  end
+  -- One-time move from the old inside-rim default (and any unsaved 220 deg)
+  -- to 5 o'clock floating outside. Players can still drag afterward.
+  if (BladesEdgeDB.minimapPosVersion or 0) < 2 then
+    BladesEdgeDB.minimapAngle = -60
+    BladesEdgeDB.minimapPosVersion = 2
+  end
+  if type(BladesEdgeDB.minimapAngle) ~= "number" then
+    BladesEdgeDB.minimapAngle = -60
   end
   BladesEdgeDB.clientBuild = GetBuildInfo and GetBuildInfo() or BladesEdgeDB.clientBuild
 end
