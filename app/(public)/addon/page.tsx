@@ -139,11 +139,21 @@ export default function AddonPage() {
                   </p>
                 </div>
               </li>
-              <li className="addon-step addon-step-crest">
+              <li className="addon-step">
                 <span className="addon-step-num">3</span>
-                <div className="addon-step-copy">
+                <div>
                   <h3>
-                    Start WoW and click the Blades Edge crest on{' '}
+                    Start WoW and click the Blades Edge crest{' '}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      className="addon-inline-crest"
+                      src="/images/addon/crest-icon.png"
+                      alt=""
+                      aria-hidden="true"
+                      width={26}
+                      height={26}
+                    />{' '}
+                    on{' '}
                     <Keep>
                       your minimap, or type <code>/be</code>
                     </Keep>
@@ -153,14 +163,6 @@ export default function AddonPage() {
                     add-on window open right <Keep>in front of you while you play.</Keep>
                   </p>
                 </div>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  className="addon-step-crest-icon"
-                  src="/images/addon/crest-icon.png"
-                  alt="Blades Edge crest shown on the minimap"
-                  width={44}
-                  height={44}
-                />
               </li>
               <li className="addon-step">
                 <span className="addon-step-num">4</span>
