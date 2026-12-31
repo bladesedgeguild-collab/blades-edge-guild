@@ -1183,7 +1183,7 @@ input[type=number] { -moz-appearance: textfield; }
 
 /* ── Navbar: links + account (no hamburger) ── */
 .nav-bar-inner {
-  padding-right: max(1rem, var(--nav-discord-reserve, 11.5rem));
+  padding-right: max(1rem, var(--nav-discord-reserve, 13rem));
 }
 
 .nav-desktop-links {
@@ -1193,17 +1193,46 @@ input[type=number] { -moz-appearance: textfield; }
   flex-wrap: wrap;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1360px) {
+  .nav-discord-text { display: none; }
+  .nav-discord-btn { padding: 0 0.65rem; }
   .nav-bar-inner {
-    --nav-discord-reserve: 1rem;
+    --nav-discord-reserve: 3.15rem;
+  }
+}
+
+@media (max-width: 400px) {
+  #site-nav .nav-bar-inner > a {
+    font-size: 0.82rem !important;
   }
   .nav-desktop-links {
-    gap: 0.35rem 0.5rem;
+    gap: 0.16rem 0.26rem;
   }
-  .nav-desktop-links nav a,
-  .nav-desktop-links .nav-link {
+}
+
+@media (max-width: 768px) {
+  #site-nav .nav-bar-inner {
+    height: auto !important;
+    min-height: 56px;
+    padding-top: 0.4rem;
+    padding-bottom: 0.4rem;
+    --nav-discord-reserve: 3.15rem;
+  }
+  #site-nav .nav-bar-inner > a {
+    font-size: 0.95rem !important;
+    letter-spacing: 0.02em;
+  }
+  .nav-desktop-links {
+    gap: 0.22rem 0.32rem;
+  }
+  .nav-desktop-links .nav-site-link,
+  .nav-desktop-links .nav-recruit-link,
+  .nav-desktop-links .nav-addon-link {
     font-size: 0.62rem;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
+  }
+  .nav-desktop-links .nav-recruit-link {
+    padding: 0.2rem 0.45rem;
   }
 }
 
@@ -3806,12 +3835,75 @@ input[type=number] { -moz-appearance: textfield; }
   border-color: #1aff6e;
 }
 
+/* Temporary gold Add-on nav button */
+.nav-addon-wrap.nav-link-wrap-active::after {
+  display: none;
+}
+
+.nav-addon-link {
+  font-family: 'Cinzel', serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #1a1208;
+  background: #c9961a;
+  text-decoration: none;
+  padding: 0.28rem 0.7rem;
+  border: 1px solid #d4a22a;
+  border-radius: 5px;
+  white-space: nowrap;
+  display: inline-block;
+  position: relative;
+  line-height: 1.2;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.nav-addon-link:hover {
+  background: #d4a22a;
+  color: #120d06;
+  border-color: #e0b84a;
+}
+
+.nav-addon-link.nav-link-active,
+.nav-addon-link.nav-link-active:hover {
+  background: #e0b03a;
+  color: #120d06;
+  border-color: #f0e6c8;
+}
+
+.nav-mobile-addon-link {
+  font-family: 'Cinzel', serif;
+  font-weight: 600;
+  color: #1a1208 !important;
+  background: #c9961a;
+  margin: 0.35rem 0.75rem;
+  padding: 0.55rem 0.85rem !important;
+  border: 1px solid #d4a22a;
+  border-radius: 5px;
+  text-align: center;
+}
+
+.nav-mobile-addon-link:hover,
+.nav-mobile-addon-link-active {
+  background: #e0b03a;
+  color: #120d06 !important;
+  border-color: #f0e6c8;
+}
+
+@media (max-width: 768px) {
+  .nav-addon-link {
+    font-size: 0.62rem;
+    letter-spacing: 0.03em;
+    padding: 0.18rem 0.42rem;
+  }
+}
+
 /* ── Discord nav button — fixed to right edge of viewport ── */
 .nav-discord-btn {
-  position: fixed;
+  position: absolute;
   right: 0;
   top: 0;
-  height: var(--navbar-height, 56px);
+  height: 100%;
   display: flex;
   align-items: center;
   gap: 0.4rem;

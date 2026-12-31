@@ -45,6 +45,19 @@ export function NavLinks({ isLoggedIn, isOfficer }: NavLinksProps) {
     </span>
   )
 
+  const addonActive = navHrefActive(pathname, '/addon')
+  const addonLink = (
+    <span className={`nav-link-wrap nav-addon-wrap${addonActive ? ' nav-link-wrap-active' : ''}`}>
+      <Link
+        href="/addon"
+        className={`nav-addon-link${loadingNav === '/addon' ? ' nav-loading' : ''}${addonActive ? ' nav-link-active' : ''}`}
+        onClick={() => handleNavClick('/addon')}
+      >
+        Add-on
+      </Link>
+    </span>
+  )
+
   return (
     <>
       {isLoggedIn ? (
@@ -54,6 +67,7 @@ export function NavLinks({ isLoggedIn, isOfficer }: NavLinksProps) {
           {wrap('/guildies', 'Guildies')}
           {wrap('/dungeons', 'Dungeons')}
           {wrap('/events', 'Events')}
+          {addonLink}
           {isOfficer && wrap('/officers', 'Officers')}
         </>
       ) : (
@@ -71,6 +85,7 @@ export function NavLinks({ isLoggedIn, isOfficer }: NavLinksProps) {
           </span>
           {wrap('/dungeons', 'Dungeons')}
           {wrap('/events', 'Events')}
+          {addonLink}
           <span className={`nav-link-wrap${navHrefActive(pathname, '/login') ? ' nav-link-wrap-active' : ''}`}>
             <Link
               href="/login"
