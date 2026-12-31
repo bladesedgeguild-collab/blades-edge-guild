@@ -1,0 +1,382 @@
+.addon-page {
+  position: relative;
+  min-height: 100%;
+  background: #1a1208;
+  overflow-x: clip;
+}
+
+.addon-page > .page-container {
+  position: relative;
+  z-index: 1;
+}
+
+.addon-inner {
+  padding: 2.25rem 0 4.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+.addon-hero {
+  max-width: 46rem;
+}
+
+.addon-eyebrow {
+  font-family: var(--be-font-display);
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--be-gold);
+  margin: 0 0 0.65rem;
+}
+
+.addon-eyebrow span {
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+
+.addon-hero h1 {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: clamp(1.85rem, 4.4vw, 2.7rem);
+  color: #f0e6c8;
+  margin: 0 0 1rem;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+.addon-lead,
+.addon-copy,
+.addon-step p,
+.addon-card p,
+.addon-shot figcaption,
+.addon-privacy li,
+.addon-meta {
+  font-family: 'Spectral', serif;
+  text-wrap: pretty;
+}
+
+.addon-lead {
+  font-size: 1.12rem;
+  color: rgba(240, 230, 200, 0.92);
+  line-height: 1.65;
+  margin: 0 0 1.4rem;
+  max-width: 42rem;
+}
+
+.addon-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.25rem;
+}
+
+.addon-download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #c9961a;
+  color: #1a1208;
+  font-family: 'Cinzel', serif;
+  font-size: 0.92rem;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  padding: 0.85rem 1.25rem;
+  border-radius: 4px;
+  border: 1px solid #e0b03a;
+  box-shadow: 0 0 0 1px rgba(201, 150, 26, 0.2);
+}
+
+.addon-download:hover {
+  background: #e0b03a;
+  color: #1a1208;
+}
+
+.addon-jump {
+  font-family: 'Cinzel', serif;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  color: #c9961a;
+  text-decoration: none;
+}
+
+.addon-jump:hover {
+  color: #f0e6c8;
+}
+
+.addon-meta {
+  margin: 0.85rem 0 0;
+  font-size: 0.92rem;
+  color: #8a7a5a;
+  line-height: 1.5;
+}
+
+.addon-meta-guilds {
+  display: inline;
+}
+
+.addon-meta-guilds::before {
+  content: ' · ';
+}
+
+.addon-section h2 {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.15rem, 2.4vw, 1.45rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #c9961a;
+  margin: 0 0 1rem;
+}
+
+.addon-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.addon-step {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.9rem 1rem;
+  align-items: start;
+  background: rgba(13, 11, 7, 0.72);
+  border: 1px solid #3d2e15;
+  border-radius: 8px;
+  padding: 1rem 1.1rem;
+}
+
+.addon-step-num {
+  font-family: 'Cinzel Decorative', serif;
+  color: #c9961a;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  min-width: 1.4rem;
+}
+
+.addon-step h3,
+.addon-card h3,
+.addon-shot h3 {
+  font-family: 'Cinzel', serif;
+  color: #f0e6c8;
+  font-size: 1.02rem;
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+
+.addon-shot-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin: 0 0 0.4rem;
+}
+
+.addon-step p,
+.addon-card p,
+.addon-copy {
+  margin: 0;
+  color: rgba(240, 230, 200, 0.88);
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+
+.addon-step code,
+.addon-card code,
+.addon-privacy code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  color: #f0e6c8;
+  background: rgba(201, 150, 26, 0.12);
+  border: 1px solid rgba(201, 150, 26, 0.28);
+  border-radius: 3px;
+  padding: 0.05rem 0.32rem;
+}
+
+.addon-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.addon-card {
+  background: rgba(13, 11, 7, 0.72);
+  border: 1px solid #3d2e15;
+  border-radius: 8px;
+  padding: 1.2rem 1.2rem 1.3rem;
+}
+
+.addon-walkthrough {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+.addon-shot {
+  margin: 0;
+  background: rgba(13, 11, 7, 0.72);
+  border: 1px solid #3d2e15;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.addon-shot-wide {
+  grid-column: 1 / -1;
+}
+
+.addon-shot-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: #0d0b07;
+  cursor: zoom-in;
+}
+
+.addon-shot-btn img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.addon-shot-body {
+  padding: 0.95rem 1.05rem 1.1rem;
+}
+
+.addon-shot figcaption {
+  margin: 0;
+  color: rgba(240, 230, 200, 0.86);
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.addon-shot-hint {
+  font-family: 'Cinzel', serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a7a5a;
+}
+
+.addon-privacy {
+  background: rgba(13, 11, 7, 0.78);
+  border: 1px solid rgba(201, 150, 26, 0.4);
+  border-radius: 8px;
+  padding: 1.3rem 1.3rem 1.4rem;
+}
+
+.addon-privacy ul {
+  margin: 0.4rem 0 0;
+  padding: 0 0 0 1.15rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.addon-privacy li {
+  color: rgba(240, 230, 200, 0.9);
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+
+.addon-privacy strong {
+  color: #f0e6c8;
+  font-weight: 600;
+}
+
+.addon-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(8, 6, 4, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+}
+
+.addon-lightbox-panel {
+  position: relative;
+  max-width: min(1180px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.addon-lightbox-panel img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 7.5rem);
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+  border: 1px solid #3d2e15;
+  background: #0d0b07;
+}
+
+.addon-lightbox-caption {
+  font-family: 'Spectral', serif;
+  color: #f0e6c8;
+  text-align: center;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.addon-lightbox-close {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.15rem;
+  background: #1a1208;
+  color: #f0e6c8;
+  border: 1px solid #c9961a;
+  border-radius: 4px;
+  font-family: 'Cinzel', serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+}
+
+@media (max-width: 860px) {
+  .addon-cards,
+  .addon-walkthrough {
+    grid-template-columns: 1fr;
+  }
+
+  .addon-hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .addon-download {
+    width: 100%;
+    text-align: center;
+  }
+
+  .addon-jump {
+    text-align: center;
+  }
+
+  .addon-meta-guilds {
+    display: block;
+  }
+
+  .addon-meta-guilds::before {
+    content: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .addon-inner {
+    padding-top: 1.5rem;
+    gap: 2rem;
+  }
+
+  .addon-step {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+}
