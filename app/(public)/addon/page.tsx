@@ -8,8 +8,8 @@ import {
 } from './AddonWalkthrough'
 import './addon.css'
 
-const DOWNLOAD_HREF = '/downloads/BladesEdge-0.9.4.zip'
-const DOWNLOAD_NAME = 'BladesEdge-0.9.4.zip'
+const DOWNLOAD_HREF = '/downloads/BladesEdge-0.9.8.zip'
+const DOWNLOAD_NAME = 'BladesEdge-0.9.8.zip'
 
 function Keep({ children }: { children: React.ReactNode }) {
   return <span className="addon-keep">{children}</span>
@@ -18,7 +18,7 @@ function Keep({ children }: { children: React.ReactNode }) {
 export const metadata: Metadata = {
   title: 'Blades Edge Looking for Group Add-on | Blades Edge',
   description:
-    'Download the Blades Edge in-game Looking for Group add-on v0.9.4 and find guildies for dungeons, quests, and PvP without spamming guild chat.',
+    'Download the Blades Edge in-game Looking for Group add-on v0.9.8 and find guildies for dungeons, quests, and PvP without spamming guild chat.',
 }
 
 const FEATURED_SHOT: WalkthroughShot = {
@@ -85,7 +85,7 @@ export default function AddonPage() {
         <div className="page-container addon-hero-frame">
           <div className="addon-hero-copy">
             <p className="addon-eyebrow">
-              WoW Forever · <span>v0.9.4</span> · In-game guild add-on
+              WoW Forever · <span>v0.9.8</span> · In-game guild add-on
             </p>
             <h1>Blades Edge Looking for Group Add-on</h1>
             <p className="addon-lead">
@@ -96,14 +96,14 @@ export default function AddonPage() {
             </p>
             <div className="addon-hero-actions">
               <a className="addon-download" href={DOWNLOAD_HREF} download={DOWNLOAD_NAME}>
-                Download BladesEdge 0.9.4 (.zip)
+                Download BladesEdge 0.9.8 (.zip)
               </a>
               <a className="addon-jump" href="#walkthrough">
                 See what to expect
               </a>
             </div>
             <p className="addon-meta">
-              v0.9.4 · 6.3 MB ·{' '}
+              v0.9.8 · 6.3 MB ·{' '}
               <Keep>Alliance &lt;Blades Edge&gt; &amp; Horde &lt;Blades Ædge&gt;</Keep>
             </p>
           </div>
@@ -139,18 +139,28 @@ export default function AddonPage() {
                   </p>
                 </div>
               </li>
-              <li className="addon-step">
+              <li className="addon-step addon-step-crest">
                 <span className="addon-step-num">3</span>
-                <div>
+                <div className="addon-step-copy">
                   <h3>
-                    Start WoW and click the Blades Edge crest on your minimap, or
-                    type <code>/be</code>
+                    Start WoW and click the Blades Edge crest on{' '}
+                    <Keep>
+                      your minimap, or type <code>/be</code>
+                    </Keep>
                   </h3>
                   <p>
                     You can also type <code>/blades</code> whenever you want the
                     add-on window open right <Keep>in front of you while you play.</Keep>
                   </p>
                 </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  className="addon-step-crest-icon"
+                  src="/images/addon/crest-icon.png"
+                  alt="Blades Edge crest shown on the minimap"
+                  width={44}
+                  height={44}
+                />
               </li>
               <li className="addon-step">
                 <span className="addon-step-num">4</span>
@@ -185,26 +195,41 @@ export default function AddonPage() {
               </p>
               <ul>
                 <li>
-                  <strong>Other guildies</strong> only see the character name,
-                  class, and level you post or join with, or the alt you offer to
-                  bring along. They cannot see your professions or which
-                  character is <Keep>your main on My Roster.</Keep>
+                  <strong>Other guildies</strong>{' '}
+                  only see the character name, class, and level you post or join
+                  with, or the alt you{' '}
+                  <Keep>offer to bring along.</Keep>
                 </li>
                 <li>
-                  <strong>The guild master</strong> receives your characters&apos;
-                  names, classes, levels, professions, and which one is your main
-                  privately in-game to keep our guild roster and website up to
-                  date, along with weekly <Keep>counts of requests and groups.</Keep>
+                  <strong>Your own roster</strong>{' '}
+                  shows all of your characters, levels, classes, and professions
+                  on <strong>My Roster</strong>{' '}
+                  for your eyes only — that stays on your computer and is{' '}
+                  <Keep>never sent to anyone else.</Keep>
                 </li>
                 <li>
-                  <strong>Linked accounts</strong> share your roles and alts only
-                  between the accounts you <Keep>explicitly choose to link yourself.</Keep>
+                  <strong>Usage stats</strong>{' '}
+                  send weekly counts of requests and groups (with your character
+                  names) to the guild master so we can see how the add-on is
+                  doing. If you prefer your stats anonymous, check{' '}
+                  <strong>Leave my name out of usage stats</strong>{' '}
+                  in <strong>Options</strong>.
                 </li>
                 <li>
-                  <strong>You&apos;re in control:</strong> Everything stays inside
-                  World of Warcraft, nothing else is collected, and you can turn
-                  off character sharing or check <strong>Leave my name out</strong>{' '}
-                  at the <Keep>bottom of Options anytime you like.</Keep>
+                  <strong>Have multiple accounts?</strong>{' '}
+                  Link them in <strong>My Roster</strong>{' '}
+                  so you can get a heads-up on your main when a guildie needs
+                  help in a dungeon that an alt on another account can fill. Your
+                  roles and alts only share between{' '}
+                  <Keep>the accounts you link yourself.</Keep>
+                </li>
+                <li>
+                  <strong>Everything stays inside World of Warcraft</strong>{' '}
+                  — nothing else is collected, and you{' '}
+                  <Keep>
+                    stay in control from <strong>Options</strong>{' '}
+                    anytime.
+                  </Keep>
                 </li>
               </ul>
             </div>
