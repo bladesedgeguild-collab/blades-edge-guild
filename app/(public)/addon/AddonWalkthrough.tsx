@@ -23,16 +23,14 @@ function keepLastWords(text: string, count = 5) {
 
 function ShotFigure({
   shot,
-  featured,
   onOpen,
 }: {
   shot: WalkthroughShot
-  featured?: boolean
   onOpen: () => void
 }) {
   return (
     <figure
-      className={`addon-shot${featured ? ' addon-shot-featured' : ''}${shot.wide ? ' addon-shot-wide' : ''}`}
+      className={`addon-shot${shot.wide ? ' addon-shot-wide' : ''}`}
     >
       <button
         type="button"
@@ -107,22 +105,21 @@ function ShotLightbox({
 }
 
 export function AddonFeaturedShot({ shot }: { shot: WalkthroughShot }) {
-  const [open, setOpen] = useState(false)
-  const titleId = useId()
-
   return (
     <section className="addon-featured" aria-labelledby="addon-featured-board">
       <h2 id="addon-featured-board" className="addon-visually-hidden">
         {shot.title}
       </h2>
-      <ShotFigure shot={shot} featured onOpen={() => setOpen(true)} />
-      {open && (
-        <ShotLightbox
-          shot={shot}
-          titleId={titleId}
-          onClose={() => setOpen(false)}
-        />
-      )}
+      <figure className="addon-shot addon-shot-featured">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={shot.src} alt={shot.alt} />
+        <div className="addon-shot-body">
+          <div className="addon-shot-heading">
+            <h3>{shot.title}</h3>
+          </div>
+          <figcaption>{keepLastWords(shot.caption)}</figcaption>
+        </div>
+      </figure>
     </section>
   )
 }
