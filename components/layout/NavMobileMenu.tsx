@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { NotificationBell } from './NotificationBell'
 
@@ -18,6 +18,8 @@ export function NavMobileMenu({ isLoggedIn, isOfficer, displayName, charColor, a
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const router = useRouter()
+  const pathname = usePathname()
+  const addonActive = pathname === '/addon' || pathname.startsWith('/addon/')
 
   useEffect(() => {
     if (!open) return
@@ -69,6 +71,13 @@ export function NavMobileMenu({ isLoggedIn, isOfficer, displayName, charColor, a
               <Link href="/guildies" className="nav-mobile-link" onClick={() => setOpen(false)}>Guildies</Link>
               <Link href="/dungeons" className="nav-mobile-link" onClick={() => setOpen(false)}>Dungeons</Link>
               <Link href="/events" className="nav-mobile-link" onClick={() => setOpen(false)}>Events</Link>
+              <Link
+                href="/addon"
+                className={`nav-mobile-link nav-mobile-addon-link${addonActive ? ' nav-mobile-addon-link-active' : ''}`}
+                onClick={() => setOpen(false)}
+              >
+                Add-on
+              </Link>
               {isOfficer && (
                 <Link href="/officers" className="nav-mobile-link" onClick={() => setOpen(false)}>Officers</Link>
               )}
@@ -99,6 +108,13 @@ export function NavMobileMenu({ isLoggedIn, isOfficer, displayName, charColor, a
               <Link href="/recruit" className="nav-mobile-link" style={{ color: '#1aff6e' }} onClick={() => setOpen(false)}>Join</Link>
               <Link href="/dungeons" className="nav-mobile-link" onClick={() => setOpen(false)}>Dungeons</Link>
               <Link href="/events" className="nav-mobile-link" onClick={() => setOpen(false)}>Events</Link>
+              <Link
+                href="/addon"
+                className={`nav-mobile-link nav-mobile-addon-link${addonActive ? ' nav-mobile-addon-link-active' : ''}`}
+                onClick={() => setOpen(false)}
+              >
+                Add-on
+              </Link>
               <Link href="/login" className="nav-mobile-link" style={{ color: '#c9961a' }} onClick={() => setOpen(false)}>Login</Link>
             </>
           )}
