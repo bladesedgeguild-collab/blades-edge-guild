@@ -177,7 +177,8 @@ export default function AddonPage() {
               </p>
               <ul>
                 <li>
-                  <strong>Guildies with the add-on</strong> can see your characters&apos; names,
+                  <strong>Guildies with the add-on</strong>{' '}
+                  can see your characters&apos; names,
                   classes, levels, professions, and which character is your main, so everyone
                   knows who is joining the group they posted for that night.
                 </li>
