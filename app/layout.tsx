@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 import { LFGBanner } from '@/components/layout/LFGBanner'
 import { GUILD } from '@/lib/guild-config'
@@ -31,6 +32,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <LFGBanner />
         {children}
+        <Analytics />
       </body>
     </html>
   )
