@@ -247,20 +247,17 @@
   font-size: 0.92em;
 }
 
-.addon-step-crest {
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
+.addon-step h3:has(.addon-inline-crest) {
+  line-height: 1.7;
 }
 
-.addon-step-crest-icon {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
-  max-width: none;
+.addon-inline-crest {
+  display: inline-block;
+  width: 1.55em;
+  height: 1.55em;
+  vertical-align: -0.35em;
+  margin: 0 0.25em;
   object-fit: contain;
-  flex-shrink: 0;
-  align-self: center;
 }
 
 .addon-shot-heading {
@@ -530,24 +527,5 @@
   .addon-step {
     grid-template-columns: 1fr;
     gap: 0.35rem;
-  }
-
-  .addon-step-crest {
-    grid-template-columns: minmax(0, 1fr) 44px;
-    align-items: start;
-  }
-
-  .addon-step-crest .addon-step-num {
-    grid-column: 1;
-  }
-
-  .addon-step-crest .addon-step-copy {
-    grid-column: 1;
-  }
-
-  .addon-step-crest-icon {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: center;
   }
 }
