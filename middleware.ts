@@ -38,7 +38,9 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/login') ||
     pathname.startsWith('/recruit') ||
     pathname === '/events' ||
-    pathname.startsWith('/events/')
+    pathname.startsWith('/events/') ||
+    pathname === '/addon' ||
+    pathname.startsWith('/downloads/')
 
   if (isExemptPath) {
     return supabaseResponse
