@@ -8,8 +8,8 @@ import {
 } from './AddonWalkthrough'
 import './addon.css'
 
-const DOWNLOAD_HREF = '/downloads/BladesEdge-0.9.9.zip'
-const DOWNLOAD_NAME = 'BladesEdge-0.9.9.zip'
+const DOWNLOAD_HREF = '/downloads/BladesEdge-0.9.10.zip'
+const DOWNLOAD_NAME = 'BladesEdge-0.9.10.zip'
 
 function Keep({ children }: { children: React.ReactNode }) {
   return <span className="addon-keep">{children}</span>
@@ -18,7 +18,7 @@ function Keep({ children }: { children: React.ReactNode }) {
 export const metadata: Metadata = {
   title: 'Blades Edge Looking for Group Add-on | Blades Edge',
   description:
-    'Download the Blades Edge in-game Looking for Group add-on v0.9.9 and find guildies for dungeons, quests, and PvP without spamming guild chat.',
+    'Download the Blades Edge in-game Looking for Group add-on v0.9.10 and find guildies for dungeons, quests, and PvP without spamming guild chat.',
 }
 
 const FEATURED_SHOT: WalkthroughShot = {
@@ -85,7 +85,7 @@ export default function AddonPage() {
         <div className="page-container addon-hero-frame">
           <div className="addon-hero-copy">
             <p className="addon-eyebrow">
-              WoW Forever · <span>v0.9.9</span> · In-game guild add-on
+              WoW Forever · <span>v0.9.10</span> · In-game guild add-on
             </p>
             <h1>Blades Edge Looking for Group Add-on</h1>
             <p className="addon-lead">
@@ -96,14 +96,14 @@ export default function AddonPage() {
             </p>
             <div className="addon-hero-actions">
               <a className="addon-download" href={DOWNLOAD_HREF} download={DOWNLOAD_NAME}>
-                Download BladesEdge 0.9.9 (.zip)
+                Download BladesEdge 0.9.10 (.zip)
               </a>
               <a className="addon-jump" href="#walkthrough">
                 See what to expect
               </a>
             </div>
             <p className="addon-meta">
-              v0.9.9 · 6.3 MB ·{' '}
+              v0.9.10 · 6.3 MB ·{' '}
               <Keep>Alliance &lt;Blades Edge&gt; &amp; Horde &lt;Blades Ædge&gt;</Keep>
             </p>
           </div>
